@@ -5,7 +5,7 @@
 // Claude reports its use with every answer, so this asks for one word. Codex
 // writes its own into its session files. Neither number is an estimate.
 import {spawnSync} from 'node:child_process';
-import {closeSync, fstatSync, openSync, readdirSync, readSync, statSync} from 'node:fs';
+import {closeSync, fstatSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync} from 'node:fs';
 import {homedir, tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -26,11 +26,30 @@ function* objects(text) {
 }
 
 function claude() {
- const {stdout, error} = spawnSync(
-  'claude',
-  ['-p', '--model', 'haiku', '--max-turns', '1', '--output-format', 'stream-json', '--verbose'],
-  {input: 'Reply with the single word ok.', encoding: 'utf8', timeout: 50_000, cwd: tmpdir()}
- );
+ // A folder of its own, and the user's settings only: nothing another
+ // program left in the shared temporary folder is read as project settings.
+ const folder = mkdtempSync(join(tmpdir(), 'agent-credits-'));
+ let stdout, error;
+ try {
+  ({stdout, error} = spawnSync(
+   'claude',
+   [
+    '-p',
+    '--setting-sources',
+    'user',
+    '--model',
+    'haiku',
+    '--max-turns',
+    '1',
+    '--output-format',
+    'stream-json',
+    '--verbose'
+   ],
+   {input: 'Reply with the single word ok.', encoding: 'utf8', timeout: 50_000, cwd: folder}
+  ));
+ } finally {
+  rmSync(folder, {recursive: true, force: true});
+ }
  if (error) return unknown(error.message);
  let info;
  for (const o of objects(stdout)) if (o.type === 'rate_limit_event') info = o.rate_limit_info;
