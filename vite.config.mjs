@@ -29,7 +29,9 @@ let fronts;
 export default defineConfig({
  build: {
   minify: 'terser',
-  terserOptions: {ecma: 2022, module: true, compress: {passes: 3}},
+  // Vite targets Safari 16 and newer. Let the minifier reuse block
+  // names across loops without its legacy Safari 10 scoping workaround.
+  terserOptions: {ecma: 2022, module: true, safari10: false, compress: {passes: 3}},
   // The historical sources and the map of finished buildings are pages of
   // their own, opened without the 3D city.
   // With two pages the polyfill would be a shared file, one more request at
