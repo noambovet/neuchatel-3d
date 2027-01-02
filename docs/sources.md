@@ -1,6 +1,6 @@
 # What is measured
 
-Follow [the shared source and verification rules](contributing.md#choosing-evidence). The geography, building, terrain and regional imagery scripts share raw files under `~/.cache/neuchatel-3d` by default. Set `NEUCHATEL_CACHE` to an external directory for a fresh edition. Before regenerating imagery check whether the provider's RapidEye lake-centre attribution applies to the specific mosaic, including areas hidden by water. Verify cantonal licences per layer before importing.
+Follow [the shared source and verification rules](adding-to-the-city.md#choosing-evidence). The geography, building, terrain and regional imagery scripts share raw files under `~/.cache/neuchatel-3d` by default. Set `NEUCHATEL_CACHE` to an external directory for a fresh edition. Before regenerating imagery check whether the provider's RapidEye lake-centre attribution applies to the specific mosaic, including areas hidden by water. Verify cantonal licences per layer before importing.
 
 ### Live traffic
 
@@ -1327,12 +1327,19 @@ Each note records the measurements, interpretations and references for one place
 - [Escalier du Château 4 and Rue du Château 12](places/escalier4.md). The surveyed walls and hipped corner remain. The author's photographs supply the pink entrance, shuttered bays, fanlight and roof lights.
 - [Faubourg de l’Hôpital 4 and 6](places/hopital4.md). Street fronts from the author's own ground photographs (private). The lower openings are estimates.
 - [Faubourg de l’Hôpital 21](places/hopital21.md). The surveyed walls and roof remain. The author's photographs show the court and garden fronts. The short sides and partly hidden roof details are estimates.
+- [Faubourg de l’Hôpital 61 and 63](places/faubourghopital61.md). The openings on the south front and west gable follow JoachimKohler-HB’s 2016 photograph. Colours and roof projections are estimates.
 - [The waterfront at Rue Pury](places/puryquay.md). Three surveyed shells retain their walls and roofs. The author's photographs inform the stonework, shutters, balconies and dormers. The hidden returns are estimates.
 - [Grand-Rue 2](places/grandrue2.md). The surveyed street walls and roof carry a shop, shuttered windows and four dormers estimated from the author's photographs and SWISSIMAGE.
 - [Rue du Château 7 and 9](places/chateau7.md). The surveyed walls and roofs remain in place. The author's photographs inform the two street fronts, with the partly hidden left bay of 9 estimated from its neighbour.
 - [Rue du Musée 1, the former Grand Hôtel Bellevue](places/bellevue.md). swissBUILDINGS3D keeps its corners, ground and wall top. Storeys, bays and the glazed top floor are read off the author's photographs of two sides; the other two repeat them.
 - [Rue des Sablons 35](places/sablons35.md). The surveyed shell of numbers 35 to 39 carries curved balconies, glazed bays and a ground floor of shops estimated from the author's photographs. The ends and most of the back are estimates.
 - [Rue Jehanne-de-Hochberg 19](places/hochberg19.md). Three shuttered bays and a row of dormers on the west end, estimated from the author's own ground photographs (private).
+- [Rue du Coq-d'Inde 20](places/coqdinde20.md). Four bays measured from Wikimedia Commons, Neuchâtel, Switzerland - panoramio (177).jpg, Patrick Nouhailler's…, 2013, CC BY-SA 3.0. Balcony depth and colours are estimates.
+- [Rue du Pommier 9](places/pommier9.md). Window spacing and arch proportions measured from Wikimedia Commons, Neuchâtel, Switzerland - panoramio (176).jpg, Patrick Nouhailler's…, 2013, CC BY-SA 3.0. Lower sills and colours are estimates.
+- [Rue du Château 11](places/chateau11.md). The north-east front with its door and tall chimney, estimated from Wikimedia Commons photographs by Patrick Nouhailler and Ben Bender (CC BY-SA 3.0) and the author's own photographs (private).
+- [Rue du Château 23](places/chateau23.md). Seven bays and five arches measured from the author's private photograph against the surveyed north wall. Portal feet, dormers and colours are estimates.
+- [Rue de la Collégiale 1](places/collegiale1.md). Shutters and blind openings measured from the author's private photograph against the surveyed corner and eaves. Roof fittings and colours are estimates.
+- [Rue du Coq-d'Inde 2](places/coqdinde2.md). The three-bay south gable with its shop ground floor and street clock, estimated from a Wikimedia Commons photograph by Ben Bender (CC BY-SA 3.0) and the author's own photographs (private).
 - [Chemin de la Boine 27](places/boine27.md). Garden elevation and mansard details estimated from the author's own ground photographs (private).
 - [Rue des Sablons 30 and 32](places/sablons30.md). Twin entrances and shuttered fronts beneath a shared ridge, including the east end of no. 32.
 - [Rue du Régional 1 / Rue de l’Évole 35a](places/regional1.md). The yellow corner house with blue shutters. The balcony stack is visible in profile. The lake side is an estimate.
@@ -1340,10 +1347,12 @@ Each note records the measurements, interpretations and references for one place
 - [Rue des Terreaux 2](places/terreaux2.md). Shuttered windows, shopfronts and the stone portal at the bend, estimated from the author's own ground photographs (private).
 - [Faubourg du Lac 7 and 9](places/lac7.md). The two upper fronts on Place du Port, estimated from the author's own ground photographs (private).
 - [Rue du Seyon 22](places/seyon22.md). The bakery on the corner of Rue des Chavannes. The surveyed shell carries two elevations estimated from the author's photographs.
+- [Rue du Trésor 2](places/tresor2.md). The yellow corner house with its buttress, estimated from the author's own photographs (private). Wall ends and eaves come from the survey.
 - [The Évole chimney](places/evole-chimney.md). swissBUILDINGS3D keeps its axis, width and top. The wider foot is read off SWISSIMAGE; joints and aerials are estimates.
 - [Thermes romains de Serrières](places/thermes-serrieres.md). SWISSIMAGE for the plan of the garden, the author's photograph for the wall and the panel. No Roman wall is drawn, because none is shown on site; heights are estimates.
 - [Terrains des Charmettes](places/charmettes.md). SWISSIMAGE for the turf, the lines, the goals, the masts and the fence line; the swisstopo height service for the level of the turf. Every height above the turf is an estimate: no photograph was available.
 - [Terraced houses, Rue de l'Évole 36–50](places/evole-terraces.md). swissBUILDINGS3D keeps the eight volumes. SWISSIMAGE gives the roofs, gardens and street layout, the author's photographs the material and the tiers. The second terrace band, the storey heights and every fitting are estimates.
+- [Rue de l’Evole 69a](places/evole69a.md). The openings, balconies and awnings follow a 2023 photograph by 1904.CC. Colours and depths are estimates.
 - [La Case à Chocs](places/case-a-chocs.md). swissBUILDINGS3D keeps every volume of the former brewery. The pink block's Évole side, the east of the quay front and all window sizes are interpreted.
 - [La Maladière](places/maladiere.md)
 - [Maison du Prussien](places/prussien.md). The surveyed half-hips and terrace remain. The author’s photographs guide the shutters, bandstand and mill wheel. The rail follows the mapped walk.
@@ -3643,7 +3652,7 @@ Follow `#puryest`, `#seyonbas`, `#hallesouest` and `#ruechateau` from Place Pury
 
 Noam Bovet built a Blender model of the Collégiale, the Château and the
 Hochberg terraces from the contributors' own photographs, taken on site.
-Its numbered milestones (M7 to M33 in the notes of `docs/contributing.md`)
+Its numbered milestones (M7 to M33 in the notes below)
 are stages of that one model. The model and the photographs stay outside
 the repository. Only selected geometry is included, as positions and
 indices without textures, images or Blender metadata:
@@ -3785,6 +3794,23 @@ and connector contribute grade only, removing coincident paving textures. Setts,
 transition are illustrative. The Swiss flag takes its cloth, pale metal
 pole and close-fitting hoist from the supplied reference photograph. The reference photographs stay outside the site and source
 download.
+### Seasons and imported parts: what is interpreted
+
+These notes were written with the changes they describe and were kept first in the contribution guide.
+
+**Seasons.** Deciduous crowns disappear in winter, conifers retain their needle sprays; procedural grass flowers, leaf litter and camera-local snowfall need no downloaded textures. Tree species and snow coverage are illustrative, not survey data. Spring shrubs and flower stems are instanced within mapped parks; meadow flowers are shaded across the grass. A geographically batched GPU leaf emitter is registered for every deciduous tree, with per-tree shedding density and speed; the far tier draws at least three leaves per tree and nearby tiers draw more. Evergreens do not emit. Autumn drifts use instanced leaves beneath selected deciduous crowns, with golden-green turf across vegetation masks. The measured city structure is retained. Curved tapering winter boughs and near-camera twig meshes, cupped plant petals with separate pollen centres and foliage, and small illustrative spring fruit trees reuse indexed geometry. Apple/citrus species and exact placement are illustrative rather than identified by survey; ripe oranges in spring are a requested visual interpretation, not typical local outdoor phenology. Autumn yellowing is applied across vegetation hues, not to neutral stone or roads.
+
+**Leaves and porch.** Broadleaf spray outlines and the south vestibule arch triangles in `milestone33Porch.ts` come from the supplied Neuchatel Milestone 33 Blender model; the glaze and castle plaster palette is adapted from its materials; the Collégiale retains its golden Hauterive stone. The earlier Collegiale scene supplies the folded five-vertex broadleaf shape and its material variation. Close views also instance actual five-vertex folded leaf meshes adapted from the earlier Blender file; further trees keep alpha-spray LODs.
+
+**Stone.** The Collégiale limestone retains softer joints and scattered rose/red iron-oxide discoloration based on the supplied description; the individual fire-mark locations are interpreted, not surveyed. The M23 corbel profile is scaled to the measured gallery, and the credited photo of the escutcheons is projected onto the stone shader rather than an overlaid plane.
+
+**Terraces.** Terrace coping, worn risers and gravel transition finishes reinterpret M15–M18 on the surveyed walls and step flights. The exact M7/M9/M18/M20 terrace, upper MERGE lawn, stair, bed, curbing and fountain mesh vertices and indices are extracted from the supplied milestone (without textures, reference images or raw Blender metadata) and registered to the measured M23 facade corner; a footprint mask removes underlying hill relief. Perimeter planting is newly fitted to the surfaces, with smaller herbs within their original soil beds.
+
+**Spires and roofs.** M28/M29 octagonal spires, parapet details, turret domes and flashing are imported as millimetre-quantized indexed geometry; their height and alignment are matched to the surveyed tower centres, and overlapping cap triangles removed. Main roof courses remain on measured shells using consistent church axes. These are local interpretations, not new survey.
+
+**Café terrace.** The upper café terrace uses three spaced sets of selected M21 table/chair geometry, supporting curve meshes, original MERGE curb/gate pier and spearhead geometry. The remaining railing supports and open hinged gate are fitted interpretations. Lower-bed flowers are scattered only across copied soil top triangles, with fewer visible through summer and autumn.
+
+**Hochberg.** Hochberg includes the source M12 sidewalk and curbs. The local 25 cm hill patch replaces the previous fragment mask and follows the low adjacent terrace elevation beneath the copied slabs; a narrow gravel shoulder connects the lower staircase. Continuous fitted railings replace the detached spearhead/curve fragments.
 
 ## Pedestrians
 
