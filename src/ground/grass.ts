@@ -1,12 +1,16 @@
 import * as T from 'three';
 import type {CameraGround} from './cameraGround';
 import {randomSequence} from './planting';
+import {parts} from '../roads/passages';
 import {seasonAppearance} from './season';
 
 // Reuse one half-metre square. Randomly turn it at each location, keeping
 // its roots on the local slope. The outer blades arch away from the centre.
 export function shortGrass(ground: CameraGround, phone: boolean, lawn: (x: number, z: number) => boolean) {
  const radius = phone ? 7 : 9;
+ const openings = parts('opening')
+  .map(value => (typeof value === 'string' ? value : value()))
+  .join('');
  const rand = randomSequence(3527);
  // A jittered root in every cell keeps adjacent fans overlapping. The
  // shorter blades between the curved ones need just one triangle each.
@@ -62,7 +66,13 @@ export function shortGrass(ground: CameraGround, phone: boolean, lawn: (x: numbe
    '#include <normal_fragment_begin>\nnormal*=faceDirection;'
   );
   s.uniforms.grassRange = {value: radius};
+  // The passages cut openings in the ground. Cut the blades with them.
+  const varyings = 'varying float courtHeight; varying vec2 metres;\n';
+  s.fragmentShader =
+   varyings +
+   s.fragmentShader.replace('#include <clipping_planes_fragment>', openings + '\n#include <clipping_planes_fragment>');
   s.vertexShader =
+   varyings +
    'uniform float grassRange; attribute float tuft;\n' +
    s.vertexShader.replace(
     '#include <begin_vertex>',
@@ -73,6 +83,8 @@ export function shortGrass(ground: CameraGround, phone: boolean, lawn: (x: numbe
    hash+=dot(hash,hash.yzx+33.33);
    vec3 jitter=fract((hash.xxy+hash.yzz)*hash.zyx);
    vec2 land=(instanceMatrix*vec4(position,1.)).xz;
+   metres=land;
+   courtHeight=root.y;
    float growth=.9+.12*sin(3.1*land.x+1.5*land.y)*cos(2.8*land.y);
    transformed.xz+=(jitter.xy-.5)*.066;
    transformed.xz+=position.y*vec2(.23,.06)*growth;
@@ -116,6 +128,12 @@ export function shortGrass(ground: CameraGround, phone: boolean, lawn: (x: numbe
    for (let x = cx - radius + 0.25; x < cx + radius; x += 0.5)
     for (let z = cz - radius + 0.25; z < cz + radius; z += 0.5) {
      if ((x - cx) ** 2 + (z - cz) ** 2 >= radius * radius || !lawn(x, z)) continue;
+     // Blades lean past their patch. Keep a patch only when the eight
+     // around it are lawn too, so none reaches a path, a wall or a kerb.
+     let inside = true;
+     for (let i = 0; i < 9 && inside; i++)
+      if (i !== 4) inside = lawn(x + 0.5 * ((i % 3) - 1), z + 0.5 * (Math.floor(i / 3) - 1));
+     if (!inside) continue;
      const y = ground.height(x, z);
      if (Math.abs(y - eye.y) > radius + 1 || y < 0.2 || (ground.roofs?.top(x, z) ?? -Infinity) > y) continue;
      const a = 4 * (ground.height(x + 0.25, z) - y),

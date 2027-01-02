@@ -254,9 +254,16 @@ export function courtyardDetail(
    const a = Math.floor(x - centres[i][0] + 200),
     b = Math.floor(z - centres[i][1] + 140);
    if (a < 0 || a >= 400 || b < 0 || b >= 280) continue;
-   const bits = data[2 * ((1200 + (b >> 1)) * stride + i * 200 + (a >> 1)) + 1];
-   const code = (bits >> (2 * (a & 1) + 4 * (b & 1))) & 3;
-   if (code) return !!(code & 1);
+   const code = (a: number, b: number) =>
+    a < 0 || a >= 400 || b < 0 || b >= 280
+     ? 0
+     : (data[2 * ((1200 + (b >> 1)) * stride + i * 200 + (a >> 1)) + 1] >> (2 * (a & 1) + 4 * (b & 1))) & 3;
+   // Bit 1 says the ground shows from above. Grass recorded under a road,
+   // a stair or a wall has bit 0 alone. A strip of open grass under three
+   // metres wide is a gap between things in the survey, not a lawn. The
+   // coarse park map never speaks for ground inside a surveyed district.
+   for (let k = 0; k < 9; k++) if (code(a + (k % 3) - 1, b + Math.floor(k / 3) - 1) !== 3) return false;
+   return true;
   }
   return data[2 * (Math.floor((z + 2500) / 3) * stride + Math.floor((x + 3000) / 3))] > 235;
  }
