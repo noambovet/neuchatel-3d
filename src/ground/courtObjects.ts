@@ -119,7 +119,7 @@ export function rebuild(
       b = 0.24 * t;
      const n = positions.length / 3;
      const sx = edge && !j ? 0.102 : 0.025 + 0.047 * rand(),
-      sz = 0.012 + 0.022 * rand();
+      sz = 0.022 + 0.029 * rand();
      const angle = rand() * Math.PI;
      point(u + sx * (rand() - 0.5), v + sz * (rand() - 0.5), h, r, g, b);
      for (let k = 0; k < 4; k++) {
