@@ -440,8 +440,8 @@ export function prepareHill(
  // trunks on the downhill bank and narrow these three crowns.
  for (const tree of district.trees) {
   if ([-96.17, -90.71, -85.48].includes(tree[0]) && tree[1] < -190 && tree[1] > -215) {
-   tree[0] += 2.6;
-   tree[2] = 2.6;
+   tree[0] += 3.05;
+   tree[2] = 2.4;
   }
  }
  g.hill = data;

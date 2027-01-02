@@ -14,8 +14,8 @@ function walk(k: Kit) {
   edge = 0xb6aa93;
  const pebble = new IcosahedronGeometry(1),
   stem = new Vector3(0, 0, 1);
- const leaves = createIndividualLeaves(54, 0.18).deleteAttribute('color'),
-  bloom = createIndividualLeaves(24, 0.32).deleteAttribute('color');
+ const leaves = createIndividualLeaves(22, 0.24).deleteAttribute('color'),
+  bloom = createIndividualLeaves(10, 0.42).deleteAttribute('color');
  const crown = new IcosahedronGeometry(1, 1);
  const greens = [0x748544, 0x566d32, 0x8a934e, 0x5b743e];
  for (let i = 0; i < ronde.length - 1; i++) {
@@ -65,6 +65,14 @@ function walk(k: Kit) {
       pitch
      );
     }
+   }
+   // Stone apron through the gap in the west wall. The bearing sits
+   // below the first panel, leaving the upper surface clear.
+   if (i === 1) {
+    k.box([L, -0.36, 0], [0.45, 0.59, 1.71], edge);
+    k.box([L, -0.49, 0], [0.62, 0.16, 1.85], stone);
+    k.box([L, -0.071, 0], [0.22, 0.08, 1.48], steel);
+    return;
    }
    if (bridge) {
     for (const s of [-1, 1]) {
@@ -143,7 +151,7 @@ function walk(k: Kit) {
       const tone = greens[Math.floor(random() * 4)];
       k.add(crown, [x, y, z], side > 0 ? 0x394927 : 0x53592a, 'leaves', [r, height * 0.73, r * 0.81]);
       k.fine(d => {
-       for (let q = 0; q < 6; q++) {
+       for (let q = 0; q < 5; q++) {
         const angle = q * 2.4 + x,
          dy = random() * 0.68;
         const tip: [number, number, number] = [
@@ -152,7 +160,7 @@ function walk(k: Kit) {
          z + r * 0.55 * Math.sin(angle)
         ];
         d.add(pebble, tip, dy > 0.38 ? 0x53622b : 0x3b4b24, 'leaves', [r * 0.51, height * 0.35, r * 0.42]);
-        d.add(leaves, tip, dy > 0.4 ? tone : 0x536531, 'leaves', [r * 0.74, height * 0.67, r * 0.62]);
+        d.add(leaves, tip, dy > 0.4 ? tone : 0x536531, 'leaves', [r * 0.78, height * 0.68, r * 0.65]);
        }
        if (side > 0 || random() < 0.46) return;
        for (let j = 0; j < 5; j++) {
@@ -180,14 +188,18 @@ function walk(k: Kit) {
    if (i === 11 || i === 22) return;
    const posts = Math.ceil(L / 1.65);
    // Close the inside wedge of each bend with a stone landing.
-   if (i > 6 && i < 22) k.post([0, -0.21, 0], h, h, 0.39, 0x918878, 16);
+   if (!n && i > 6 && i < 22) k.post([0, -0.35, 0], h, h, 0.39, edge, 16);
    for (const s of [-1, 1]) {
     const z = s * h;
-    strip(z, 0.105, 0.31, 0.135, edge);
+    if (n) {
+     // Cover the exposed tread ends with a continuous stone stringer.
+     strip(z, 0.11, 0.46, 0.14, edge, 0);
+     strip(z, 0.16, 0.055, 0.155, cream, 0);
+    } else strip(z, 0.105, 0.31, 0.135, edge);
     if (i === 23 || (s > 0 && !n && i !== 5)) continue;
     // Return the two outside rails into the jambs at the threshold.
     if (i === 25) k.bar([0, 1.03, z], [-0.4, 1.03, s * 0.92], 0.028, iron, 6);
-    const fence = garden || (i >= 8 && !n);
+    const fence = i === 0 || garden || (i >= 8 && !n);
     for (let j = 0; j <= posts; j++) {
      const x = (j * L) / posts;
      k.post([x, level(x) + 0.52, z], 0.024, 0.024, 1.04, iron, 6);

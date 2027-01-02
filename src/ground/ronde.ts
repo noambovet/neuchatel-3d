@@ -36,7 +36,7 @@ export const flights: Record<number, number> = {6: 18, 18: 6, 19: 6, 23: 9, 25: 
 
 // Project onto the nearest segment, including the tight turns at the gates.
 // The camera follows the pitch rather than bouncing up each individual rise.
-function nearest(x: number, z: number, r: number, first = 0) {
+function nearest(x: number, z: number, r: number, first = 0, ease = false) {
  let best = r * r,
   h: number | undefined;
  for (let i = first; i < ronde.length - 1; i++) {
@@ -48,14 +48,17 @@ function nearest(x: number, z: number, r: number, first = 0) {
   const d = (x - a - dx * t) ** 2 + (z - b - dz * t) ** 2;
   if (d < best) {
    best = d;
-   h = y + (w - y) * t;
+   // Ease into the pitch over the first and last half tread. Keep the
+   // survey and terrain linear, and leave level landings exactly level.
+   const f = ease && flights[i] ? Math.min(t, 1 - t) * flights[i] : 1;
+   h = y + (w - y) * (f < 0.5 ? t + ((t < 0.5 ? -1 : 1) * f * (1 - 2 * f) ** 2) / flights[i] : t);
   }
  }
  return h;
 }
 export function rondeHeight(x: number, z: number) {
  if (x < -205 || x > -83 || z < -243 || z > -177) return;
- return nearest(x, z, 0.69);
+ return nearest(x, z, 0.69, 0, true);
 }
 export function rondeFloor(x: number, y: number, z: number) {
  const h = rondeHeight(x, z);
@@ -71,8 +74,8 @@ export function rondeGrade(t: TerrainGrid) {
    const x = t.minX + i * dx,
     z = t.minZ + j * dz;
    if (dx > 1 && z > -226) continue;
-   if (x < -151 && (x > -194 || dx > 1)) continue;
-   const h = nearest(x, z, dx > 1 ? 4 : 1.32, x < -194 ? 0 : 6);
+   if (x < -151 && (x > -188 || dx > 1)) continue;
+   const h = nearest(x, z, dx > 1 ? 4 : 1.32, x < -188 ? 0 : 6);
    if (h === undefined) continue;
    const at = j * t.columns + i;
    t.heights[at] = Math.min(t.heights[at], 429 + h - (dx > 1 ? 1.1 : 0.15));

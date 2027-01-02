@@ -1595,7 +1595,7 @@ function animate(now: number) {
  else {
   // In a narrow gallery the walls are 0.4 m away: a metre would cut them open.
   const {x, y, z} = camera.position,
-   near = passageDetails.narrow(x, y, z) === undefined ? 1 : 0.2;
+   near = passageDetails.narrow(x, y, z) === undefined && rondeHeight(x, z) === undefined ? 1 : 0.2;
   if (camera.near !== near) {
    camera.near = near;
    camera.updateProjectionMatrix();

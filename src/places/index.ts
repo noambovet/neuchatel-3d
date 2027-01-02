@@ -389,7 +389,9 @@ export async function createPlaces(
   const scale = Math.tan((camera.fov * Math.PI) / 360) / 0.445;
   for (const item of fine) {
    const {group, box} = item;
-   const distance = box.distanceToPoint(camera.position) * scale;
+   // The rampart fittings are small leaves and cobbles. Keep the shrubs,
+   // deck and guardrails in the base pass while the gallery is in view.
+   const distance = box.distanceToPoint(camera.position) * scale * (group.name === 'ronde fittings' ? 2.5 : 1);
    item.near = distance < (item.near ? 240 : 215);
    group.visible = maximum || (moving ? distance < (group.visible ? 135 : 115) : item.near);
    if (group === portFine && !port?.visible) group.visible = false;

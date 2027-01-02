@@ -12,13 +12,25 @@ test('The 24 m span stays level and the floor follows every turn and rise', () =
  for (let i = 0; i < ronde.length - 1; i++) {
   const [x, y, z] = ronde[i],
    [u, w, v] = ronde[i + 1];
+  let previous = y;
   for (let j = 0; j <= 50; j++) {
    const t = j / 50,
     h = y + t * (w - y);
    const floor = rondeFloor(x + t * (u - x), h + 1.8, z + t * (v - z));
-   assert.ok(Math.abs(floor - h) < 0.001, 'segment ' + i + ' sample ' + j);
+   const easing = flights[i] && j > 0 && j < 50;
+   assert.ok((floor - previous) * (w - y) >= -1e-10);
+   previous = floor;
+   assert.ok(Math.abs(floor - h) < (easing ? 0.014 : 0.001), 'segment ' + i + ' sample ' + j);
   }
-  if (flights[i]) assert.ok(Math.abs(w - y) / flights[i] < 0.19);
+  if (flights[i]) {
+   const rise = Math.abs(w - y) / flights[i];
+   assert.ok(rise < 0.19);
+   for (const end of [0, 1]) {
+    const t = end + ((end ? -1 : 1) * 0.1) / flights[i];
+    const floor = rondeFloor(x + t * (u - x), y + t * (w - y) + 1.8, z + t * (v - z));
+    assert.ok(Math.abs(floor - (end ? w : y)) < rise * 0.05);
+   }
+  }
  }
  assert.equal(rondeFloor(a[0], a[1] - 5, a[2]), undefined);
  assert.equal(rondeFloor(a[0], a[1] + 10, a[2]), undefined);
@@ -89,7 +101,7 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
    const z = p0[2] + tangent[2] * ((minU + maxU) / 2 + side * d);
    assert.ok(Math.abs(terraceHeight(x, z) - high) < 0.001);
   }
-  const width = side > 0 ? 1.57 : 0.5;
+  const width = side > 0 ? 1.922 : 0.5;
   const rim = [];
   for (const kind of ['soil', 'stone']) {
    const p = groups[kind].p;
@@ -98,7 +110,7 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
     const x = ox + p[j],
      z = oz - p[j + 1],
      d = side * across(x, z);
-    if (d < 0.9 || d > 2.65 || Math.hypot(x - a, z - b) > 3.6 || p[j + 2] + 35 < 33.37 || p[j + 2] + 35 > 33.59)
+    if (d < 0.9 || d > 2.94 || Math.hypot(x - a, z - b) > 4.25 || p[j + 2] + 35 < 33.37 || p[j + 2] + 35 > 33.59)
      continue;
     points.push(d);
     if (kind === 'stone') rim.push((x - a) * tangent[2] - (z - b) * tangent[0]);
@@ -106,6 +118,7 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
    assert.ok(points.length && Math.min(...points) > 0.98 && Math.max(...points) < 1.01 + width);
    if (kind === 'stone') assert.ok(Math.abs(Math.max(...points) - Math.min(...points) - width) < 0.002);
   }
-  assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - 2.2) < 0.002);
+  assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - (side > 0 ? 2.75 : 2.2)) < 0.002);
+  assert.ok(Math.abs(Math.min(...rim) - (side > 0 ? -0.36 : 0.19)) < 0.005);
  }
 });
