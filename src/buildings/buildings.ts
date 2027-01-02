@@ -150,6 +150,13 @@ export function loadBuildings(
    // Rue des Sablons 30 and 32 share a brown tiled roof.
    if (roof && /^ID_(62549294|2848463E)/.test(building.id))
     for (let i = range.firstVertex; i < end; i++) g.getAttribute('color').setXYZ(i, 0.17, 0.099, 0.072);
+   // Rue de la Balance 4. Estimated brown tile, and the off-white render on the sides.
+   if (roof && building.id.startsWith('ID_C74F56FF'))
+    for (let i = range.firstVertex; i < end; i++) g.getAttribute('color').setXYZ(i, 0.15, 0.082, 0.055);
+   if (!roof && building.id.startsWith('ID_C74F56FF')) {
+    const color = new THREE.Color(0xf0e6cc);
+    for (let i = range.firstVertex; i < end; i++) g.getAttribute('color').setXYZ(i, color.r, color.g, color.b);
+   }
    // Escalier du Château 2. Only the stepped street wall lies in this strip.
    if (!roof && building.id.startsWith('ID_5957E98D')) {
     const street = (i: number) => Math.abs(position.getZ(i) + 153.32 - 0.668 * (position.getX(i) + 75.86)) < 0.32;
