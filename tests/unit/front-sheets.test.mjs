@@ -106,8 +106,7 @@ function problems({walls}) {
  }
  return found;
 }
-function projection({left, wall, eaves}, triangles, length, dx, dz) {
- const faces = project(left, triangles, length, dx, dz);
+function projection({wall, eaves}, faces, length) {
  let worst = 0;
  const steps = Math.ceil(length / 0.05);
  for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) {
@@ -126,8 +125,23 @@ function projection({left, wall, eaves}, triangles, length, dx, dz) {
  return worst;
 }
 
+// Maximum excess in metres on existing fronts, by wall index. Remove as repaired.
+const knownRoofExcess = new Map([
+ ['chateau11-place.ts', {0: 0.229}],
+ ['chateau15-place.ts', {0: 0.043}],
+ ['chateau23-place.ts', {0: 0.289}],
+ ['collegiale1-place.ts', {0: 0.345, 1: 0.27, 2: 0.069, 3: 0.197, 4: 0.199, 5: 0.3, 6: 0.335, 7: 0.206}],
+ ['coqdinde2-place.ts', {4: 0.096}],
+ ['coqdinde20-place.ts', {0: 0.247}],
+ ['hopital18-place.ts', {0: 0.082}],
+ ['hopital68-place.ts', {2: 0.02}],
+ ['pommier9-place.ts', {0: 0.172}],
+ ['seyon22-place.ts', {3: 0.096}],
+ ['tresor2-place.ts', {0: 0.12, 1: 0.059, 3: 0.055, 5: 0.098}]
+]);
+
 /** Where a sheet leaves the surveyed walls, or faces into the house. */
-function astray({walls}, building) {
+function astray({walls}, building, name = building.id) {
  const triangles = survey(building, 'walls'),
   lines = triangles.flatMap(([a, b, c]) => [
    [a, b],
@@ -136,11 +150,12 @@ function astray({walls}, building) {
   ]),
   roof = survey(building, 'roofs'),
   found = [];
- for (const [n, {left, right, dormers}] of walls.entries()) {
+ for (const [n, {left, right, wall, dormers}] of walls.entries()) {
   const length = Math.hypot(right[0] - left[0], right[1] - left[1]),
    dx = (right[0] - left[0]) / length,
    dz = (right[1] - left[1]) / length;
-  const depth = projection(walls[n], triangles, length, dx, dz);
+  const faces = project(left, triangles, length, dx, dz);
+  const depth = projection(walls[n], faces, length);
   if (blocked(walls[n], building, length, dx, dz))
    found.push(`wall ${n} faces another building within 1.5 m over most of its area`);
   if (depth > paintOffset)
@@ -151,6 +166,30 @@ function astray({walls}, building) {
    if (off > 0.35) found.push(`wall ${n} is ${off.toFixed(2)} m off the survey at ${Math.round(t * 100)} %`);
   }
   if (facesIn(walls[n], roof, length, dx, dz)) found.push(`wall ${n} faces into the house. Swap left and right`);
+  const steps = Math.ceil(length / 0.05);
+  let lowest = Infinity,
+   highest = -Infinity;
+  for (let i = 0; i < steps; i++) {
+   const at = ((i + 0.5) * length) / steps;
+   const p = [left[0] + dx * at - dz * paintOffset, left[1] + dz * at + dx * paintOffset];
+   const y = Math.max(...roof.map(t => heightAt(t, p)));
+   // A bare end has no roof here. A parapet or taller wing has surveyed wall above it.
+   if (!Number.isFinite(y) || faces.some(f => Math.abs(heightAt(f, [at, y + 0.05])) < 0.1)) {
+    highest = Infinity;
+    continue;
+   }
+   lowest = Math.min(lowest, y);
+   highest = Math.max(highest, y);
+  }
+  // Allow 5 cm locally, but even 1 cm along the whole run shows as a stripe on Rue Coulon.
+  // Château 13 fills in the roof behind its level cornice (docs/places/chateau13.md).
+  const filled = name === 'chateau13-place.ts' && n < 3 && wall[1] <= 30.02;
+  const excess = wall[1] - lowest;
+  const known = knownRoofExcess.get(name)?.[n] ?? 0;
+  if (!filled && (excess > 0.05 || wall[1] > highest + 0.01) && Number(excess.toFixed(3)) > known)
+   found.push(
+    `${name} wall ${n}: painted top at ${wall[1].toFixed(3)} m is ${excess.toFixed(3)} m above the roof at ${lowest.toFixed(3)} m`
+   );
   if (!dormers) continue;
   const {list, out, y, h} = dormers;
   for (const {at} of list) {
@@ -196,7 +235,7 @@ for (const [name, {sheet, place}] of fronts)
    assert.deepEqual(conflicts, []);
   });
   await t.test('stands on the surveyed walls, facing out', () => {
-   assert.deepEqual(astray(sheet, found[0]), []);
+   assert.deepEqual(astray(sheet, found[0], name), []);
    const [, base, , , ridge] = found[0].bounds;
    for (const y of measure(place.draw).heights) assert.ok(y > base - 0.5 && y < ridge + 2, `a piece at ${y}`);
    if (!sheet.target) return;
@@ -233,6 +272,19 @@ for (const [name, {sheet, place}] of fronts)
    }
   });
  });
+
+test('paint stays below the roof at a low corner and along a whole run of eaves', () => {
+ for (const [name, high, low] of [
+  ['balance4-place.ts', 19.9, 19.45],
+  ['coulon10-place.ts', 19.95, 19.75]
+ ]) {
+  const {sheet} = fronts.find(([file]) => file === name)[1];
+  const building = manifest.buildings.find(b => b.id.startsWith('ID_' + sheet.survey));
+  const at = top => astray({walls: sheet.walls.map(w => ({...w, wall: [w.wall[0], top]}))}, building, name).join();
+  assert.match(at(high), /wall 1: painted top .* above the roof/);
+  assert.doesNotMatch(at(low), /painted top/);
+ }
+});
 
 test('the checks notice the usual mistakes', () => {
  const chateau12 = {left: [-106.02, -140.24], right: [-85.04, -150.38], wall: [20.1, 33.8]};

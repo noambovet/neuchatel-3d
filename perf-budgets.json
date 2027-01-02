@@ -11,10 +11,10 @@
   },
   "Render · phone · lake": {
    "triangles": 6800000,
-   "geometryBytes": 225000000
+   "geometryBytes": 230000000
   },
   "Render · phone · panorama": {
-   "geometryBytes": 225000000
+   "geometryBytes": 230000000
   }
  },
  "build": {
@@ -23,7 +23,7 @@
    "NOTICES.txt": 20200,
    "apple-touch-icon.png": 1870,
    "assets/README.md": 1857,
-   "assets/architecture.pack": 9900000,
+   "assets/architecture.pack": 10050000,
    "assets/architectureWorker.js": 2780,
    "assets/belfast_sunset_puresky_2k.hdr": 4654469,
    "assets/bellevaux.json.pack": 25458,
@@ -41,8 +41,8 @@
    "assets/district.json.pack": 8852,
    "assets/followWalk.js": 5500,
    "assets/geography.json.pack": 335000,
-   "assets/ground.bin": 5150000,
-   "assets/ground.pack": 2400000,
+   "assets/ground.pack": 2440000,
+   "assets/ground.bin": 5350000,
    "assets/hill-heights.bin.pack": 181520,
    "assets/hill.json.pack": 6721,
    "assets/historic-surfaces.json.pack": 2559,
@@ -52,7 +52,7 @@
    "assets/index.css": 35400,
    "assets/kloppenheim_06_puresky_2k.hdr": 4523082,
    "assets/landmarks.json.pack": 89000,
-   "assets/nearPlaces.js": 154000,
+   "assets/nearPlaces.js": 185000,
    "assets/pastCity.js": 64500,
    "assets/plan.js": 2720,
    "assets/qwantani_night_puresky_2k.hdr": 5570435,
@@ -194,7 +194,7 @@
    "assets/followWalk.js": 2820,
    "assets/index.js": 700000,
    "assets/index.css": 7900,
-   "assets/nearPlaces.js": 60500,
+   "assets/nearPlaces.js": 72000,
    "assets/pastCity.js": 28400,
    "assets/plan.js": 1370,
    "assets/residents.js": 16900,
@@ -523,7 +523,7 @@
     "geometries": 700,
     "textures": 100,
     "programs": 112,
-    "geometryBytes": 385000000,
+    "geometryBytes": 400000000,
     "texturePixels": 106000000
    }
   },
@@ -534,7 +534,7 @@
     "geometries": 172,
     "textures": 60,
     "programs": 92,
-    "geometryBytes": 225000000,
+    "geometryBytes": 230000000,
     "texturePixels": 49000000
    },
    "panorama": {
