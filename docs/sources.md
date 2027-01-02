@@ -3942,6 +3942,14 @@ is redistributed.
   forms, leaf atlas, grass blades, rock fractures and moss are procedural.
   Outcrops follow the viewer terrain below the rampart. Their individual
   ledges and rubble are estimates and do not change walking heights.
+- Close grass across the map uses the existing parks, courtyard masks and
+  estimated lawn interiors. A green colour test on the existing swisstopo
+  orthophoto supplies a 3 m fallback. It cannot distinguish all meadows
+  from tree canopies. The street triangles, tapered sidewalk profiles,
+  Jardin Anglais paths and beds, water, vineyards and roof cells limit
+  planting. The near mask uses 10 cm pixels and a 32 cm road buffer.
+  The supplied reference informed the palette and blade form. No reference
+  imagery is bundled. Distant grass uses the shared terrain shader.
 - Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
   to (-254.78, -155.43). Coordinates are metres east and south from
   E 2561200, N 1204500. Estimated deck levels are 470.12 and 475.22 m LN02

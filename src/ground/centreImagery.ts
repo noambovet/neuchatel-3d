@@ -4,6 +4,24 @@ import {releaseImageAfterUpload} from '../rendering/releaseCopies';
 
 // The hill and terrain share one 4K texture. Ground and roofs also share
 // the centre image. Decode before WebGL upload, including the Y flip.
+// One bit per 3 m cell for the close vegetation pass. Keep no second
+// image after upload. ImageBitmapLoader already turned its rows over.
+export let grassCells: Uint8Array | undefined;
+function markGrass(image: ImageBitmap | HTMLImageElement | HTMLCanvasElement) {
+ const canvas = document.createElement('canvas');
+ canvas.width = 2000;
+ canvas.height = 1340;
+ const c = canvas.getContext('2d');
+ if (!c) return;
+ if (image instanceof ImageBitmap) c.setTransform(1, 0, 0, -1, 0, 5000 / 3);
+ c.drawImage(image, 0, 0, 2000, 5000 / 3);
+ const {data} = c.getImageData(0, 0, 2000, 1340);
+ grassCells = new Uint8Array(335000);
+ for (let i = 0; i < data.length; i += 4) {
+  const g = data[i + 1];
+  if (g > 65 && g > data[i] + 13 && g > data[i + 2] + 19) grassCells[i >> 5] |= 1 << ((i >> 2) & 7);
+ }
+}
 const photos = new Map<string, THREE.Texture>();
 export function cityPhoto(url: string) {
  const cached = photos.get(url);
@@ -22,6 +40,7 @@ export function cityPhoto(url: string) {
  releaseImageAfterUpload(texture);
  photos.set(url, texture);
  const assign = (image: ImageBitmap | HTMLImageElement | HTMLCanvasElement) => {
+  if (url === '/data/orthophoto-4k.jpg') markGrass(image);
   texture.image = image;
   texture.needsUpdate = true;
  };

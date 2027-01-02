@@ -1,3 +1,4 @@
+import {lawnMask} from './lawnMask';
 import {outcrops} from './princesRock';
 import * as T from 'three';
 import type {Geography} from '../data/geography';
@@ -9,7 +10,7 @@ import {foliageTime} from './vegetation';
 const V = T.Vector3,
  tau = Math.PI * 2;
 type Point = T.Vector3;
-type Ground = Pick<CameraGround, 'height'>;
+type Ground = Pick<CameraGround, 'height' | 'roofs'>;
 
 // Footprint from geography.json. Index the walk margins once, including the
 // plinth of the bridge, the gravel forks and the retaining-wall stair.
@@ -169,15 +170,15 @@ function twigMap() {
  return map;
 }
 
-function vegetationMaterial(grass: boolean, phone: boolean) {
+function vegetationMaterial(grass: boolean, phone: boolean, solid = false) {
  const material = new T.MeshStandardMaterial({
-  map: grass ? null : twigMap(),
+  map: grass || solid ? null : twigMap(),
   side: T.DoubleSide,
   vertexColors: true,
-  alphaTest: grass ? 0 : 0.19,
+  alphaTest: grass || solid ? 0 : 0.19,
   roughness: 0.84
  });
- material.customProgramCacheKey = () => 'princes' + grass + phone;
+ material.customProgramCacheKey = () => 'princes' + grass + phone + solid;
  material.onBeforeCompile = s => {
   s.uniforms.gardenTime = foliageTime;
   s.uniforms.gardenSeason = seasonAppearance;
@@ -232,10 +233,85 @@ function vegetationMaterial(grass: boolean, phone: boolean) {
  return material;
 }
 
+// Fold leaves around a vein. Five secondary twigs diverge from the
+// shoot, with leaves in alternating pairs instead of a faceted envelope.
+export function shootGeometry(family: number) {
+ const random = treeRandom(3224, family);
+ const xyz: number[] = [],
+  rgb: number[] = [],
+  uv: number[] = [],
+  indices: number[] = [];
+ function vertex(p: Point, tone: number) {
+  xyz.push(...p);
+  rgb.push(tone, tone, tone);
+  uv.push((family + 0.5) / 3, 0.5);
+ }
+ function stick(a: Point, b: Point, w: number) {
+  const i = xyz.length / 3;
+  for (const p of [a, b]) {
+   vertex(p.clone().add(new V(-w, 0, 0)), 0.26);
+   vertex(p.clone().add(new V(w, 0, 0)), 0.34);
+   vertex(p.clone().add(new V(0, 0, w)), 0.32);
+  }
+  indices.push(i, i + 1, i + 3, i + 3, i + 1, i + 4, i + 2, i, i + 5, i + 5, i, i + 3);
+ }
+ stick(new V(), new V(0, 0.93, 0), 0.009);
+ for (let j = 0; j < 6; j++) {
+  const a = j * 2.4,
+   axis = new V(Math.cos(a), 0, Math.sin(a));
+  const start = new V(0, 0.12 + 0.137 * j, 0),
+   end = start.clone().addScaledVector(axis, 0.29 - 0.037 * j);
+  end.y += 0.21 + 0.11 * random();
+  stick(start, end, 0.005);
+  for (let k = 0; k < 12; k++) {
+   const t = 0.08 + 0.082 * k;
+   const origin = start.clone().lerp(end, t);
+   const angle = a + (k % 2 ? 1 : -1) * (0.58 + random() * 0.87);
+   const length = (0.061 + 0.066 * random()) * (family === 2 ? 1.22 : 1);
+   const dir = new V(Math.cos(angle), family === 2 ? 1.04 : 0.57 * random() - 0.08, Math.sin(angle)).normalize();
+   const cross = new V(-Math.sin(angle), random() * 0.94 - 0.47, Math.cos(angle)).multiplyScalar(
+    length * [0.32, 0.37, 0.135][family]
+   );
+   const middle = origin.clone().addScaledVector(dir, length * 0.5);
+   const i = xyz.length / 3;
+   const shade = (0.31 + 0.54 * random()) * (0.6 + origin.y * 0.62);
+   vertex(origin, shade * 0.61);
+   vertex(middle.clone().sub(cross).addScaledVector(dir, -0.011), shade * 0.86);
+   vertex(middle.clone().add(new V(0, 0.009, 0)), shade * 1.15);
+   vertex(middle.clone().add(cross).addScaledVector(dir, 0.009), shade);
+   vertex(origin.clone().addScaledVector(dir, length), shade * 1.18);
+   indices.push(i, i + 1, i + 2, i, i + 2, i + 3, i + 1, i + 4, i + 2, i + 2, i + 4, i + 3);
+  }
+ }
+ const geo = new T.BufferGeometry();
+ for (const [name, values] of [
+  ['position', xyz],
+  ['color', rgb],
+  ['uv', uv]
+ ] as const)
+  geo.setAttribute(name, new T.Float32BufferAttribute(values, name === 'uv' ? 2 : 3));
+ geo.setIndex(indices);
+ geo.computeVertexNormals();
+ return geo;
+}
 // Sort detail into stable batches. The first sprays trace the entire crown,
 // so losing the shorter offshoots never changes a distant plant's profile.
 function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boolean) {
  const plants = shrubs(clear, ground);
+ const scattered = parent.parent?.getObjectByName('Spring shrubs') as T.InstancedMesh | undefined;
+ const distant = scattered?.instanceMatrix.array.slice();
+ const first = plants.length;
+ if (scattered) {
+  const matrix = new T.Matrix4();
+  for (let i = 0; i < scattered.count; i++) {
+   scattered.getMatrixAt(i, matrix);
+   const x = matrix.elements[12],
+    z = matrix.elements[14],
+    r = new V().setFromMatrixScale(matrix).z;
+
+   plants.push({x, y: ground.height(x, z), z, r, h: r * (1.02 + 0.24 * Math.sin(x)), type: i % forms.length});
+  }
+ }
  const leaves = vegetationMaterial(false, phone);
  const stem = new T.CylinderGeometry(0.48, 1, 1, 5, 1, true);
  const up = new V(0, 1, 0),
@@ -251,11 +327,13 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
   for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) + f) / 3);
   return geom;
  });
+ const twigs = [0, 1, 2].map(shootGeometry);
+ const solid = vegetationMaterial(false, phone, true);
  const batches = [0, 1, 2].map(level => {
   const wood = new T.MeshStandardMaterial({color: 0x604933});
-  const meshes = [stem, ...groups].map((geo, i) => {
+  const meshes = [stem, ...(level === 2 ? twigs : groups)].map((geo, i) => {
    const count = i ? 42 * plants.filter(p => forms[p.type][2] === i - 1).length : level === 0 ? plants.length * 28 : 0;
-   const m = new T.InstancedMesh(geo, i ? leaves : wood, count);
+   const m = new T.InstancedMesh(geo, i ? (level === 2 ? solid : leaves) : wood, count);
    m.count = 0;
    m.receiveShadow = true;
    m.castShadow = level === 0;
@@ -269,7 +347,7 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
   const rnd = treeRandom(x, z),
    [, , family, tint, habit] = forms[type];
   const base = new V(x, y - 0.052, z);
-  const color = new T.Color(tint);
+  const color = new T.Color(tint).lerp(new T.Color(0x758058), 0.18);
   function branch(a: Point, b: Point, width: number, level: number) {
    obj.position.lerpVectors(a, b, 0.5);
    obj.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
@@ -293,22 +371,22 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
    const shoulder = base
     .clone()
     .add(new V(0.32 * radius * Math.cos(a), (0.11 + 0.46 * t) * h, 0.32 * radius * Math.sin(a)));
-   const tip = base.clone().add(new V(0.78 * radius * Math.cos(a), (0.22 + 0.52 * t) * h, 0.78 * radius * Math.sin(a)));
+   const tip = base.clone().add(new V(0.72 * radius * Math.cos(a), (0.26 + 0.44 * t) * h, 0.72 * radius * Math.sin(a)));
    branch(base, shoulder, 0.017 * r, 0);
    branch(shoulder, tip, 0.011 * r, 0);
    for (let k = 0; k < 9; k++) {
     const level = k < 3 ? 0 : k < 6 ? 1 : 2;
     const dir = a + k * 2.4;
-    const root = tip.clone().lerp(shoulder, k === 0 ? 0 : rnd() * 0.86);
-    const len = (0.57 + 0.35 * rnd()) * (level === 2 ? 0.58 : 1);
+    const root = tip.clone().lerp(shoulder, k === 0 ? 0 : rnd() * (level === 2 ? 0.28 : 0.86));
+    const len = (0.57 + 0.35 * rnd()) * (level === 2 ? 1 : 0.78);
     obj.position.copy(root);
     obj.rotation.set(0, dir, 0, 'YXZ');
-    obj.rotateX((0.22 + 0.66 * rnd()) * (habit === 4 ? 0.48 : 1));
+    obj.rotateX((0.06 + 0.85 * rnd()) * (habit === 4 ? 0.48 : 1));
     obj.rotateY(2 * rnd() - 0.98);
-    obj.scale.set(r * len * 0.83, h * len * 0.64, r * len * 0.45);
+    obj.scale.set(r * len * 0.77, h * len * 0.57, r * len * 0.74);
     obj.updateMatrix();
     const mesh = batches[level][family + 1];
-    mesh.setColorAt(mesh.count, color.clone().multiplyScalar((0.77 + 0.61 * rnd()) * (0.78 + t * 0.57)));
+    mesh.setColorAt(mesh.count, color.clone().multiplyScalar((0.72 + 0.46 * rnd()) * (0.78 + t * 0.57)));
     mesh.setMatrixAt(mesh.count++, obj.matrix);
    }
   }
@@ -327,6 +405,14 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
   const keys = (phone ? [110, 24, 9] : [165, 42, 16]).map(limit =>
    distances.map(d => (d < limit ? '1' : '0')).join('')
   );
+  // Retain the existing distant silhouettes. Collapse just those
+  // instances which now have detailed branches at the same location.
+  if (scattered && distant && tables[0].key !== keys[0]) {
+   scattered.instanceMatrix.array.set(distant);
+   for (let j = 0; j < scattered.count; j++)
+    if (keys[0][first + j] === '1') scattered.instanceMatrix.array.fill(0, j * 16, j * 16 + 12);
+   scattered.instanceMatrix.needsUpdate = true;
+  }
   for (const {mesh, i, mat, rgb} of tables) {
    const key = keys[Math.floor(i / 4)];
    const table = tables[i];
@@ -352,33 +438,46 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
  };
 }
 
-function tuft() {
+// Tufts share one mesh per distance tier. The near blade has a raised
+// midrib and twists as it bends, so the two faces catch different light.
+export function tuft(fold: boolean) {
  const p: number[] = [],
   c: number[] = [],
   idx: number[] = [],
   normals: number[] = [];
  const rand = treeRandom(1825);
- for (let j = 0; j < 32; j++) {
-  const x = (rand() - 0.5) * 0.21,
-   z = (rand() - 0.5) * 0.21,
+ for (let j = 0; j < (fold ? 52 : 18); j++) {
+  const x = (rand() - 0.5) * 0.17,
+   z = (rand() - 0.5) * 0.17,
    a = tau * rand(),
    s = Math.sin(a),
    u = Math.cos(a);
-  const w = 0.003 + 0.0025 * rand(),
-   h = 0.5 + 0.56 * rand(),
-   lean = 0.025 + 0.087 * rand(),
-   light = 0.69 + 0.55 * rand();
+  const w = (fold ? 0.0042 : 0.006) + 0.002 * rand(),
+   h = 0.55 + 0.63 * rand(),
+   lean = 0.022 + 0.112 * rand(),
+   light = 0.65 + 0.66 * rand(),
+   twist = rand() * 1.9 - 0.95;
   const b = p.length / 3;
-  for (const t of [0, 0.55, 1]) {
-   const d = t * t * lean;
-   for (const k of t === 1 ? [0] : [-1, 1]) {
-    const side = k * w * (1 - t * 0.61);
-    p.push(x + u * side + s * d, h * t - 0.065, z - s * side + u * d);
-    normals.push(0.34 * s, 0.94, 0.34 * u);
-    c.push(light * (0.24 + t * 0.96), light * (0.29 + t * 0.82), 0.23 + 0.61 * t);
+  for (const t of fold ? [0, 0.42, 0.78, 1] : [0, 0.59, 1]) {
+   const d = t * (0.32 + 0.68 * t) * lean;
+   for (const k of t === 1 ? [0] : fold ? [-1, 0, 1] : [-1, 1]) {
+    const side = k * w * (1 - 0.56 * t),
+     ridge = fold && k === 0 && t < 1 ? w * 0.57 : 0;
+    const along = d + ridge + side * Math.sin(twist * t);
+    p.push(x + u * side + s * along, h * t - 0.06, z - s * side + u * along);
+    const l = light * (0.13 + 1.08 * t) * (1 + 0.17 * k);
+    normals.push(0.19 * s + 0.39 * k * u, 0.86, 0.19 * u - 0.39 * k * s);
+    c.push(l * (0.87 + 0.32 * t), l, l * 0.98);
    }
   }
-  idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4);
+  if (fold) {
+   for (let row = 0; row < 2; row++)
+    for (let col = 0; col < 2; col++) {
+     const i = b + 3 * row + col;
+     idx.push(i, i + 1, i + 3, i + 3, i + 1, i + 4);
+    }
+   idx.push(b + 6, b + 7, b + 9, b + 7, b + 8, b + 9);
+  } else idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3, b + 2, b + 3, b + 4);
  }
  const geom = new T.BufferGeometry();
  geom.setAttribute('position', new T.Float32BufferAttribute(p, 3));
@@ -388,65 +487,74 @@ function tuft() {
  return geom;
 }
 
-function lawn(parent: T.Group, clear: Margin, ground: Ground, phone: boolean) {
- const mesh = new T.InstancedMesh(tuft(), vegetationMaterial(true, phone), phone ? 4500 : 10500);
- mesh.frustumCulled = false;
- mesh.count = 0;
- mesh.receiveShadow = true;
- mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
- parent.add(mesh);
- const tiles = new Map<number, {matrix: T.Matrix4; color: T.Color; rank: number}[]>();
- const obj = new T.Object3D();
- function tile(x: number, z: number) {
-  const key = x * 1000 + z,
-   existing = tiles.get(key);
-  if (existing) return existing;
-  const rnd = treeRandom(x, z),
-   out = [];
-  const margin = clear(x + 0.5, z + 0.5);
-  for (let i = 0; i < 49 && margin > -0.8; i++) {
-   const u = x + ((i % 7) + rnd()) / 7,
-    v = z + (Math.floor(i / 7) + rnd()) / 7;
-   const edge = margin > 0.95 ? 1 : clear(u, v);
-   if (edge < 0.24) continue;
-   const patch = Math.sin(u * 0.86 + Math.sin(v * 3)) * 0.19 + 0.17 * Math.cos(v * 1.72 + u * 0.44) + 0.5;
-   const height = (0.093 + 0.087 * rnd() + patch * 0.05) * Math.min(1, 0.36 + edge);
-   obj.position.set(u, ground.height(u, v) - 0.003, v);
-   obj.rotation.y = rnd() * tau;
-   obj.scale.set(1, height, 1);
-   obj.updateMatrix();
-   const color = new T.Color(0x345d35).lerp(new T.Color(0x708c48), patch * 0.61).multiplyScalar(0.68 + 0.68 * rnd());
-   out.push({matrix: obj.matrix.clone(), color, rank: rnd()});
-  }
-  tiles.set(key, out);
-  return out;
- }
- const last = new V(Infinity, 0, 0);
- return (eye: Point) => {
-  if (last.distanceToSquared(eye) < 0.55) return;
-  last.copy(eye);
-  const radius = phone ? 10 : 17;
+function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Ground, phone: boolean) {
+ const material = vegetationMaterial(true, phone);
+ const meshes = [true, false].map(fold => {
+  const mesh = new T.InstancedMesh(tuft(fold), material, fold ? (phone ? 1600 : 3200) : phone ? 5100 : 13800);
+  mesh.name = fold ? 'Folded grass' : 'Meadow grass';
+  mesh.frustumCulled = false;
   mesh.count = 0;
-  if (tiles.size > 1500) {
-   for (const key of tiles.keys()) {
-    const x = Math.round(key / 1000),
-     z = key - x * 1000;
-    if (Math.hypot(x - eye.x, z - eye.z) > radius + 3) tiles.delete(key);
-   }
+  mesh.receiveShadow = true;
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  parent.add(mesh);
+  return mesh;
+ });
+ const last = new V(Infinity, 0, 0),
+  obj = new T.Object3D();
+ const color = new T.Color(),
+  bright = new T.Color(0x537249);
+ const radius = phone ? 10 : 17;
+ return (eye: Point) => {
+  if (last.distanceToSquared(eye) < 0.25 && mask.current()) return;
+  last.copy(eye);
+  for (const mesh of meshes) {
+   mesh.count = 0;
+   mesh.visible = false;
   }
+  if (eye.y - ground.height(eye.x, eye.z) > radius + 4) return;
+  mask.update(eye.x, eye.z);
   for (let x = Math.floor(eye.x - radius); x <= eye.x + radius; x++)
    for (let z = Math.floor(eye.z - radius); z <= eye.z + radius; z++) {
     const d = Math.hypot(x + 0.5 - eye.x, z + 0.5 - eye.z);
-    if (d > radius || Math.abs(ground.height(x, z) - eye.y) > radius) continue;
-    for (const {matrix, color, rank} of tile(x, z)) {
-     if (rank > (phone ? 10 : 18) / (d * d) || mesh.count >= mesh.instanceMatrix.count) continue;
-     mesh.setMatrixAt(mesh.count, matrix);
+    if (d > radius || ground.height(x, z) < 0.18 || (ground.roofs?.floor(x + 0.5, z + 0.5) ?? -Infinity) > -Infinity)
+     continue;
+    const rnd = treeRandom(x, z);
+    for (let i = 0; i < 64; i++) {
+     const u = x + ((i % 8) + rnd()) / 8,
+      v = z + (Math.floor(i / 8) + rnd()) / 8;
+     const rank = rnd(),
+      t = rnd(),
+      angle = rnd(),
+      brightness = rnd();
+     const lift = mask.sample(u, v);
+     if (lift < 0) continue;
+     const dist = (u - eye.x) ** 2 + (v - eye.z) ** 2;
+     const near = dist < (phone ? 6 : 13) * (0.72 + 0.55 * t);
+     if (!near && rank > (phone ? 11 : 26) / Math.max(1, dist)) continue;
+     const mesh = meshes[near ? 0 : 1];
+     if (mesh.count >= mesh.instanceMatrix.count) continue;
+     const patch = Math.sin(u * 0.86 + Math.sin(v * 3)) * 0.19 + 0.17 * Math.cos(v * 1.72 + u * 0.44) + 0.5;
+     const height = (lift ? 0.093 : 0.143) + 0.075 * t + patch * 0.056;
+     const y = ground.height(u, v);
+     if (y < 0.18) continue;
+     obj.position.set(u, y + lift - 0.009, v);
+     obj.rotation.y = angle * tau;
+     obj.scale.set(1, height, 1);
+     obj.updateMatrix();
+     color
+      .setHex(0x2c4932)
+      .lerp(bright, patch * 0.82)
+      .multiplyScalar(0.67 + 0.65 * brightness);
+     mesh.setMatrixAt(mesh.count, obj.matrix);
      mesh.setColorAt(mesh.count++, color);
     }
    }
-  mesh.visible = mesh.count > 0;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  for (const mesh of meshes)
+   if (mesh.count) {
+    mesh.visible = true;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.instanceColor!.needsUpdate = true;
+   }
  };
 }
 
@@ -455,23 +563,22 @@ export function createGarden(
  ground: Ground,
  vegetation: T.Object3D,
  landscape: T.Object3D,
- phone: boolean
+ phone: boolean,
+ roads: T.Mesh,
+ vines: number[][][]
 ) {
  const group = new T.Group();
  group.name = 'Princes garden';
  const clear = margins(g);
- const plants = understory(group, clear, ground, phone),
-  grass = lawn(group, clear, ground, phone);
  vegetation.add(group);
+ const plants = understory(group, clear, ground, phone),
+  grass = lawn(vegetation, lawnMask(g, roads, landscape.userData.groundCover, vines), ground, phone);
  const rocks = outcrops(ground);
  landscape.add(rocks);
  const centre = new V(-307, 36, -129);
  return (eye: Point) => {
-  group.visible = eye.distanceTo(centre) < 180;
-  rocks.visible = group.visible;
-  if (group.visible) {
-   plants(eye);
-   grass(eye);
-  }
+  rocks.visible = eye.distanceTo(centre) < 180;
+  plants(eye);
+  grass(eye);
  };
 }

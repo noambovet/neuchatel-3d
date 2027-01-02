@@ -62,12 +62,7 @@ export const courtFinish = `
   vec2 q=metres+vec2(300.,108.);
   float verge=smoothstep(0.,2.,-q.y+.0038*q.x*q.x)* (1.-smoothstep(33.,42.,abs(q.x)));
   float grassCover=max(park,verge);
-  float mottling=clumps(metres*.105)+.4*clumps(metres*.45);
-  vec3 base=mix(vec3(.036,.079,.029),vec3(.088,.148,.056),smoothstep(-.37,.38,mottling));
-  vec2 roots=mat2(.78,.625,-.625,.78)*metres;
-  float blades=clumps(roots*vec2(45.,17.))*(1.-smoothstep(.016,.068,pixel));
-  vec3 sward=base*(1.+.56*clumps(roots*.68)+.34*clumps(roots*4.)+.81*blades);
-  sward+=vec3(.023,.016,.003)*smoothstep(.21,.48,mottling+blades*.25);
+  vec3 sward=turf(vec3(.031,.068,.023),metres,pixel,.5);
   diffuseColor.rgb=mix(diffuseColor.rgb,sward,
    grassCover*smoothstep(0.,8.,min(67.-abs(metres.x+310.),40.-abs(metres.y+135.))));
  }
@@ -173,6 +168,15 @@ export function courtyardDetail(
   canvas.height = height;
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(image, 0, 0);
+  // The western boundary of the court map used to leave a square of
+  // paving across the Princes lawn. Walks here have their own meshes.
+  const park = g.parks?.find(p => p[0][0] === -355.65);
+  if (park) {
+   ctx.beginPath();
+   for (const [x, z] of park) ctx.lineTo(x + 300, z + 400);
+   ctx.fillStyle = 'black';
+   ctx.fill();
+  }
   const data = ctx.getImageData(0, 0, width, height).data;
   cells = new Uint8Array(width * height);
   for (let i = 0; i < cells.length; i++) {

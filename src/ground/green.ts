@@ -17,6 +17,9 @@ float clumps(vec2 p){
 vec3 turf(vec3 base,vec2 p,float pixel,float mown){
  vec2 q=mat2(.8,.6,-.6,.8)*p;
  float patchiness=clumps(q*.35);
+ // Dark root litter under the 3D sward, retaining local light and shade.
+ vec3 root=vec3(.034,.079,.029)*clamp(.50+3.1*base.g,.55,1.32);
+ base=mix(root,base,.12+.88*smoothstep(.06,.85,pixel));
  float tuft=clumps(p*3.7)*(1.-smoothstep(.09,.32,pixel));
  float blade=grain(floor(q*vec2(27.,13.)))*(1.-smoothstep(.02,.082,pixel));
  float swath=sin(q.y*1.24+patchiness)*mown;
@@ -27,7 +30,7 @@ vec3 turf(vec3 base,vec2 p,float pixel,float mown){
   *smoothstep(.05,.4,stem.y)*(1.-smoothstep(.65,.98,stem.y))*(1.-smoothstep(.014,.065,pixel));
  tips*=.42+seed*.7;
  float dry=smoothstep(.11,.47,patchiness+tuft*.6+blade*.18);
- return base*(vec3(.91,.94,.97)+vec3(.45,.15,-.09)*dry+(.46*patchiness+.57*tuft+.63*blade+.68*tips+.035*swath)
+ return base*(vec3(.91,.94,.97)+vec3(.31,.095,-.055)*dry+(.46*patchiness+.57*tuft+.63*blade+.68*tips+.035*swath)
   *(1.-smoothstep(.42,1.7,pixel))+vec3(.18,.03,-.07)*patchiness);
 }
 vec3 looseGround(vec3 base,vec2 p,float pixel,float gravel){
@@ -42,7 +45,7 @@ vec3 looseGround(vec3 base,vec2 p,float pixel,float gravel){
 // centre.jpg (3 pixels/m, upper left at 300,-400). Exclude the temporary
 // structures, shore, paths and car park. These are approximate interiors,
 // not surveyed boundaries. Feather inward and retain the photo's shadows.
-const lawns = [
+export const lawns = [
  [
   [805, -187],
   [829, -209],

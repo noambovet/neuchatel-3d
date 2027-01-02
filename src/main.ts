@@ -388,15 +388,19 @@ async function init() {
   const crops = fieldRows(geography, plants, measured.data.buildings, ground);
   layers.vegetation.add(...crops);
   const trees = plantDistrict(district, geography, layers.vegetation);
-  // Only request the garden detail when approaching the park.
+  // Load close vegetation on descent, or for the Princes overview.
   let garden: ((eye: THREE.Vector3) => void) | undefined;
   sceneDetail = (camera, moving, maximum, inMotion) => {
    const eye = camera.position;
-   if (!garden && Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165) {
+   roadNetwork.updatePavements(eye);
+   if (
+    !garden &&
+    (Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165 || eye.y - ground.height(eye.x, eye.z) < 24)
+   ) {
     garden = () => {};
     void import('./ground/princesGarden').then(
      ({createGarden}) => {
-      garden = createGarden(geography, ground, vegetation, landscape, phone);
+      garden = createGarden(geography, ground, vegetation, landscape, phone, roadNetwork, plants.vineyards);
       garden(camera.position);
       pipeline.sceneChanged();
       renderer.shadowMap.needsUpdate = true;
@@ -407,7 +411,7 @@ async function init() {
    }
    garden?.(eye);
    buildings.updateTrim(camera, maximum);
-   roadNetwork.updatePavements(camera.position);
+
    trees(camera, moving, maximum);
    vegetation.updateCrowns(camera, moving && !maximum);
    for (const mesh of crops) {
