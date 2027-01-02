@@ -388,7 +388,24 @@ async function init() {
   const crops = fieldRows(geography, plants, measured.data.buildings, ground);
   layers.vegetation.add(...crops);
   const trees = plantDistrict(district, geography, layers.vegetation);
+  // Only request the garden detail when approaching the park.
+  let garden: ((eye: THREE.Vector3) => void) | undefined;
   sceneDetail = (camera, moving, maximum, inMotion) => {
+   const eye = camera.position;
+   if (!garden && Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165) {
+    garden = () => {};
+    void import('./ground/princesGarden').then(
+     ({createGarden}) => {
+      garden = createGarden(geography, ground, vegetation, landscape, phone);
+      garden(camera.position);
+      pipeline.sceneChanged();
+      renderer.shadowMap.needsUpdate = true;
+      wake();
+     },
+     () => newVersion()
+    );
+   }
+   garden?.(eye);
    buildings.updateTrim(camera, maximum);
    roadNetwork.updatePavements(camera.position);
    trees(camera, moving, maximum);

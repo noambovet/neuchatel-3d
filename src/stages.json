@@ -1,4 +1,5 @@
 [
+ {"id":"princesgarden","area":"castle","name":"Pont des Princes","eye":[-268,39,-133],"target":[-266,41,-151],"fov":55,"hour":14},
  {"id":"princes","area":"castle","name":"Parc des Princes","eye":[-304,107,-48],"target":[-302,32,-120],"fov":55,"hour":14},
  {"id":"sablons35","area":"town","name":"Rue des Sablons 35","eye":[209,53,-598],"target":[206,60,-612],"fov":75,"hour":14},
  {"id":"hochberg19","area":"castle","name":"Rue Jehanne-de-Hochberg 19 · West façade","eye":[-440,41,-32],"target":[-417.4,36.7,-43],"fov":57,"hour":17},

@@ -1,6 +1,4 @@
-import {BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, IcosahedronGeometry, Shape} from 'three';
-import {createIndividualLeaves} from '../ground/foliageGeometry';
-import {treeRandom} from '../ground/planting';
+import {ExtrudeGeometry, Shape} from 'three';
 import {motorcar} from '../moving/motorcar';
 import {princesDeck} from '../roads/raisedWalks';
 import {iron, type Kit, type Place} from './shared/kit';
@@ -141,111 +139,6 @@ function parking(k: Kit) {
  });
 }
 
-// A shaded shrub layer with short grasses on its sunny side. All samples
-// follow the slope. Keep the path widths and the two bridge landings clear.
-function understorey(k: Kit) {
- const paths = k.g.roads.filter(
-  r => r.points.some(([x, z]) => x > -385 && x < -245 && z > -172 && z < -96) && !r.tunnel
- );
- function clear(x: number, z: number, radius: number) {
-  return paths.every(({points, kind}) =>
-   points.every(([a, b], i) => {
-    if (!i) return true;
-    const u = points[i - 1][0] - a,
-     v = points[i - 1][1] - b;
-    const t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1)));
-    return (
-     Math.hypot(x - a - u * t, z - b - v * t) > radius + (kind === 'residential' ? 6 : kind === 'service' ? 1.9 : 1.1)
-    );
-   })
-  );
- }
- const core = new IcosahedronGeometry(1, 1),
-  spray = createIndividualLeaves(72, 0.085);
- // Kit batches take either a vertex colour or a per-instance tint.
- spray.deleteAttribute('color');
- const blades = new BufferGeometry(),
-  stems: number[] = [],
-  random = treeRandom(32148545);
- for (let j = 0; j < 24; j++) {
-  const a = j * 2.4,
-   r = random() * 0.21,
-   x = r * Math.cos(a),
-   z = r * Math.sin(a),
-   h = 0.09 + random() * 0.19;
-  const u = Math.cos(a),
-   v = Math.sin(a);
-  stems.push(
-   x - 0.011 * v,
-   -0.035,
-   z + 0.011 * u,
-   x + 0.011 * v,
-   -0.035,
-   z - 0.011 * u,
-   x + u * h * 0.52,
-   h,
-   z + v * h * 0.52
-  );
- }
- blades.setAttribute('position', new Float32BufferAttribute(stems, 3));
- blades.computeVertexNormals();
- for (const [cx, cz, reach] of [
-  [-355, -110, 6],
-  [-346, -133, 7],
-  [-333, -115, 4],
-  [-320, -124, 6],
-  [-309, -139, 5],
-  [-300, -115, 4],
-  [-284, -119, 6],
-  [-270, -113, 5],
-  [-265, -133, 5],
-  [-281, -156, 4],
-  [-259, -146, 4],
-  [-260, -151, 3],
-  [-263, -156, 3],
-  [-274, -139, 4],
-  [-293, -150, 4]
- ]) {
-  const rand = treeRandom(cx, cz);
-  for (let j = 0; j < 13; j++) {
-   const a = j * 2.4,
-    d = Math.sqrt(rand()) * reach,
-    x = cx + Math.cos(a) * d,
-    z = cz + Math.sin(a) * d * 0.64,
-    r = 0.4 + rand() * 0.69;
-   if (!clear(x, z, r)) continue;
-   const h = k.height(x, z),
-    height = r * (0.75 + rand() * 0.6);
-   if (Math.abs(h - k.height(x + 0.45, z)) > 1.3) continue;
-   k.at([x, h, z], rand() * 6.28, () => {
-    k.fine(local => {
-     local.add(core, [0, height * 0.36, 0], j % 2 ? 0x354a21 : 0x415624, 'leaves', [r * 0.84, height * 0.68, r * 0.74]);
-     for (let n = 0; n < 3; n++) {
-      const angle = n * 2.1;
-      local.add(
-       spray,
-       [Math.cos(angle) * 0.39 * r, height * (0.55 + rand() * 0.22), Math.sin(angle) * 0.32 * r],
-       [0x607932, 0x4e6b2c, 0x768538, 0x49602a][(n + j) % 4],
-       'leaves',
-       [r * 0.65, height * 0.66, r * 0.63]
-      );
-     }
-    });
-   });
-  }
-  for (let j = 0; j < 28; j++) {
-   const x = cx + (rand() - 0.5) * reach * 2,
-    z = cz + (rand() - 0.5) * reach * 1.5;
-   if (!clear(x, z, 0.2)) continue;
-   k.fine(local =>
-    local.at([x, k.height(x, z), z], rand() * 6.28, () => {
-     local.add(blades, [0, 0, 0], j % 4 ? 0x718138 : 0x97884a, 'leaves', [1, 0.6 + rand() * 0.8, 1]);
-    })
-   );
-  }
- }
-}
-
 export const place: Place = {
  limestone: true,
  grade(g) {
@@ -266,7 +159,6 @@ export const place: Place = {
    k.bar([0, 34.38, 0.67], [5.95, 32.65, 0.67], 0.034, iron);
    for (let i = 0; i <= 4; i++) k.post([i * 1.48, 33.89 - i * 0.43, 0.67], 0.028, 0.028, 1.02, iron, 6);
   });
-  understorey(k);
   for (const [x, z, yaw] of [
    [-357, -113, 0.4],
    [-324, -115, 0.1],

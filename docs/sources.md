@@ -3938,7 +3938,10 @@ is redistributed.
   illustrate occupancy. This is not a parking inventory.
 - Gravel widths and planting interpret the ground views and SWISSIMAGE.
   The prepared survey trees stay in place. Additional crowns, shrubs,
-  tufts, ivy, seats and surface colours are illustrative.
+  tufts, ivy, seats and surface colours are illustrative. The twelve shrub
+  forms, leaf atlas, grass blades, rock fractures and moss are procedural.
+  Outcrops follow the viewer terrain below the rampart. Their individual
+  ledges and rubble are estimates and do not change walking heights.
 - Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
   to (-254.78, -155.43). Coordinates are metres east and south from
   E 2561200, N 1204500. Estimated deck levels are 470.12 and 475.22 m LN02
