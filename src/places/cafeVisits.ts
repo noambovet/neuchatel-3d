@@ -42,8 +42,18 @@ const threshold: Point = [-128.85, -150.31];
 const north: Point = [-127.9, -152.28];
 const middle: Point = [-126.1, -150.05];
 const routes: Point[][] = [
- [street, threshold, north, [-125.79, -152.5], [-125.72, -153.34]],
- [street, threshold, north, [-124.81, -152.37], [-124.26, -153.34]],
+ // Both pass west of the eighth table, then between it and the first.
+ [street, threshold, north, [-126, -152.6], [-125.85, -153.1], [-125.72, -153.34]],
+ [
+  street,
+  threshold,
+  north,
+  [-126.05, -152.62],
+  [-125.95, -153.05],
+  [-125.45, -153.14],
+  [-124.7, -153.12],
+  [-124.26, -153.34]
+ ],
  [street, threshold, middle, [-125.48, -149.25]],
  [street, threshold, middle, [-125.46, -148.04], [-125.37, -147.65]]
 ];

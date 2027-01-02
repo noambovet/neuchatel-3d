@@ -98,7 +98,23 @@ test('the café balcony meets the upper landing and keeps its furniture off the 
 
 test('every five live minutes café staff and customers exchange with a new group', () => {
  const actor = {point: new T.Vector3(), heading: new T.Vector3(), blend: 0, seat: 0, travel: 0, pace: 0};
- for (let i = 0; i < 6; i++) {
+ // Two of each six are staff. They come out for a short service round and
+ // are otherwise inside, and only the group on duty serves.
+ for (let i = 4; i < 6; i++)
+  for (const [round, on, off] of [
+   [0, i, i + 6],
+   [1, i + 6, i]
+  ]) {
+   let served = 0;
+   for (let time = round * 300; time < round * 300 + 300; time += 0.5) {
+    assert.equal(cafeStep(off, time, actor), false);
+    if (!cafeStep(on, time, actor)) continue;
+    served++;
+    assert.equal(actor.seat, 0);
+   }
+   assert.ok(served > 0, 'The staff on duty never come out');
+  }
+ for (let i = 0; i < 4; i++) {
   assert.ok(cafeStep(i, 0, actor));
   assert.equal(actor.blend, 1);
   assert.equal(stairCafeFloor(actor.point.x, actor.point.z), cafeHeight(actor.point.z));
