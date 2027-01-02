@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roundBend, stairBed} from '../../src/ground/parvis.ts';
+import {roundBend} from '../../src/ground/parvis.ts';
 
 test('the Collégiale walk eases the bend without detaching either end or changing neighbouring kerbs', () => {
  const {curbs} = JSON.parse(readFileSync('public/data/hill.json', 'utf8'));
@@ -26,7 +26,7 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
  grid.heights = Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2), v => 429 + v / 1000);
  const flights = grid.flights.filter(f => [31584708, 31584711].includes(f.id));
  assert.equal(flights.length, 2);
- for (const f of flights) stairBed(grid, f);
+ // The shipped grid already includes the stair bed and landing.
  // PlaneGeometry splits each cell at the bottom-left to top-right diagonal.
  function surface(x, z) {
   const u = 2 * (x - grid.minX),
@@ -110,4 +110,38 @@ test('the Hochberg stairhead meets the café walk across the full flight', async
    const id = data[Math.floor((grid.minZ + grid.depth - z) * scale) * info.width + Math.floor((x - grid.minX) * scale)];
    assert.ok(id === 118 || id === 188, 'landing at ' + x + ',' + z + ' has material ' + id);
   }
+});
+
+test('lower stair has a clear apron and a car-sized path around the turn', async () => {
+ const {data, info} = await sharp('public/data/hill-paving.png').greyscale().raw().toBuffer({resolveWithObject: true});
+ const grid = JSON.parse(readFileSync('public/data/hill.json'));
+ const [[a, b], [x, z]] = grid.flights.find(f => f.id === 31584711).points;
+ const l = Math.hypot(x - a, z - b),
+  c = (z - b) / l,
+  s = (x - a) / l,
+  scale = info.width / grid.width;
+ function at(d, t) {
+  const i = Math.floor((x + c * d + s * t - grid.minX) * scale);
+  const j = Math.floor((grid.minZ + grid.depth - z + s * d - c * t) * scale);
+  return data[j * info.width + i];
+ }
+ // Sample the walking strip at five-centimetre intervals across the flight.
+ for (let i = -30; i <= 30; i++)
+  for (let j = 0; j <= 60; j++) assert.ok([118, 188].includes(at(i * 0.05, j * 0.025)), 'landing ' + i + ',' + j);
+ // Sweep a 4.2 by 1.8 m rectangle along a cubic through the inside
+ // of the bend. This checks the paving layout only.
+ for (let j = 0; j <= 60; j++) {
+  const t = j / 60,
+   u = 1 - t;
+  const d = 0.98 * u ** 3 + 3 * u * u * t * 0.98 + 3 * u * t * t * 4 + t ** 3 * 10;
+  const h = 10 * u ** 3 + 3 * u * u * t * 4.5 + 3 * u * t * t * 4 + t ** 3 * 1.55;
+  const dx = 2 * u * t * (4 - 0.98) + t * t * 6,
+   dy = -5.5 * u * u - u * t - 2.45 * t * t;
+  const len = Math.hypot(dx, dy);
+  for (let i = -21; i <= 21; i++)
+   for (let k = -9; k <= 9; k++) {
+    const id = at(d + (dx * i - dy * k) / len / 10, h + (dy * i + dx * k) / len / 10);
+    assert.ok([76, 78, 246].includes(id), 'vehicle over pavement at ' + j);
+   }
+ }
 });

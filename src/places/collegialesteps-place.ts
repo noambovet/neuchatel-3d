@@ -165,7 +165,12 @@ function staircase(k: Kit) {
      .add(new T.Vector3(0, h, 0))
      .toArray();
    k.bar(post(0, 1), post(1, 1), 0.019, iron);
-   for (let i = 0; i <= 4; i++) k.bar(post(i / 4, 0.19), post(i / 4, 1), 0.014, iron);
+   for (let i = 0; i <= 4; i++) {
+    const t = 0.025 + (0.95 * i) / 4;
+    k.bar(post(t, 0.18), post(t, 1), 0.014, iron);
+    k.post(post(t, 0.238), 0.05, 0.04, 0.035, iron, 8);
+   }
+   for (const t of [0, 1]) k.bar(post(t, 1), post(t, 0.89), 0.019, iron);
   }
  }
  const top: P = [-194.2, 42.28, -127.9];
@@ -229,9 +234,24 @@ function plaza(k: Kit) {
    k.box([-0.19, 0.94, 0], [0.22, 0.065, 0.14], 0x292627);
   });
  }
+ // Short iron grate on the channel beyond the landing.
+ const [gx, gz] = [-188.25, -118.93];
+ k.at([gx, k.height(gx, gz) + 0.014, gz], 0.495, () => {
+  k.box([0, 0, 0], [0.38, 0.027, 0.16], 0x343636);
+  for (let i = -4; i <= 4; i++) k.box([i * 0.038, 0.015, 0], [0.014, 0.008, 0.12], 0x161e1d);
+ });
+ // Fallen leaves around the tree bed. Keep the open corner clear.
+ for (let i = 0; i < 85; i++) {
+  const a = i * 2.4,
+   r = 1.58 + k.random() * 0.45;
+  const x = -187.4 + r * Math.cos(a),
+   z = -126.7 + r * Math.sin(a);
+  if (z < -128.05 || z > -125.1) continue;
+  k.at([x, 37.508, z], a, () => k.box([0, 0, 0], [0.052, 0.009, 0.026], [0x9b652b, 0xb99750, 0x786230][i % 3]));
+ }
  // Raised gravel behind the curved retaining cheek.
  k.at([-187.4, 37.52, -126.7], 0.46, () => {
-  k.box([0, 0.018, 0], [2.36, 0.11, 2.26], 0x806e55);
+  k.box([0, 0.018, 0], [2.36, 0.11, 2.26], 0x655039);
   for (const i of [-1, 1]) {
    k.box([i * 1.21, 0.07, 0], [0.08, 0.19, 2.42], 0xab9673);
    k.box([0, 0.07, i * 1.17], [2.34, 0.19, 0.08], 0xab9673);
@@ -298,14 +318,15 @@ function stairPlanting(k: Kit) {
  ]) {
   const lower = y < 38;
   for (const t of lower
-   ? [0.08, 0.15, 0.24, 0.45, 0.53, 0.6, 0.77, 0.83, 0.9]
+   ? [0.09, 0.13, 0.18, 0.26, 0.52, 0.57, 0.63, 0.84, 0.88]
    : [0.045, 0.078, 0.11, 0.25, 0.29, 0.33, 0.48, 0.52, 0.56, 0.72, 0.76, 0.89, 0.92]) {
    if (offset < 0 && t > 0.52) continue;
    const progress = lower ? t : t < 0.5 ? Math.min(0.5, t / 0.9) : Math.max(0.5, (t - 0.1) / 0.9);
+   const side = offset + (lower ? (k.random() - 0.5) * 0.2 : 0);
    shrub(
-    [x + t * dx - 0.88 * offset, y + dy * progress - 0.07, z + t * dz + 0.475 * offset],
-    lower ? 0.29 : 0.18,
-    (lower ? 0.52 : 0.38) + k.random() * 0.25
+    [x + t * dx - 0.88 * side, y + dy * progress - 0.07, z + t * dz + 0.475 * side],
+    lower ? 0.16 + k.random() * 0.135 : 0.18,
+    (lower ? 0.26 : 0.38) + k.random() * 0.25
    );
   }
  }

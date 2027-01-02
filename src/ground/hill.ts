@@ -1,7 +1,6 @@
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
-import {stairBed} from './parvis';
 import {hillGround} from './hillGround';
 import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
@@ -116,27 +115,28 @@ function construction(data: Hill) {
  // Round the tip at the last tree, then return to the lower stair cheek.
  const island = route([
   [-191.54, -127.07],
-  [-183.2, -129.35],
-  [-182.5, -129.36],
-  [-182.04, -129.04],
-  [-181.9, -128.56],
-  [-182.1, -128.08],
+  ...Array.from({length: 17}, (_, i) => {
+   const t = i / 16,
+    u = 1 - t;
+   return [-183.55 * u * u - 362.04 * t * u - 182.6 * t * t, -129.26 * u * u - 260.04 * t * u - 127.5 * t * t];
+  }),
   [-188.21, -120.92]
  ]);
+ const coping = new THREE.Color(0xb4a181);
  for (let i = 0; i < island.length - 1; i++) {
   slab(island, i, 0.34, 37.78, 37.78, 4.6, rock);
-  slab(island, i, 0.38, 37.84, 37.84, 0.08, cap);
+  slab(island, i, 0.355, 37.84, 37.84, 0.08, coping);
   const a = island[i].clone().setY(37.5),
    b = island[i + 1].clone().setY(37.5);
   const center = new V(-188.21, 37.5, -120.92);
-  if (i < island.length - 2) quad(a, b, center, center, sett);
+  if (i < island.length - 2) quad(a, b, center, center, new THREE.Color(0x968568));
  }
  for (const wall of data.walls) {
   if (wall.id === 31584674) continue; // Replaced by the pitched kerb below.
   const path = route(wall.points);
   if (wall.id === 31584672) {
    slab(path, 0, 0.34, 37.78, 37.78, 4.6, rock);
-   slab(path, 0, 0.38, 37.84, 37.84, 0.08, cap);
+   slab(path, 0, 0.355, 37.84, 37.84, 0.08, coping);
    continue;
   }
   for (let i = 0; i < path.length - 1; i++) {
@@ -294,14 +294,21 @@ function construction(data: Hill) {
    '#include <color_fragment>',
    `#include <color_fragment>
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
-   vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(dot(vBlock.xz,normalize(vec2(-n.z,n.x)+.00001)),vBlock.y);
+   vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(abs(n.x)>abs(n.z)?vBlock.z:vBlock.x,vBlock.y);
    bool stairs=vBlock.x< -187.&&vBlock.x> -204.&&vBlock.z> -142.&&vBlock.z< -118.;
    bool granite=stairs&&abs(diffuseColor.r-diffuseColor.b)<.035;
    bool rubble=!granite&&vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
+   bool gravel=abs(vBlock.y-37.5)<.002&&vBlock.x> -192.&&vBlock.x< -181.&&vBlock.z> -130.&&vBlock.z< -120.;
+   if(granite&&vBlock.y<37.7){
+    uv=mat2(.88,.474,-.474,.88)*vBlock.xz;
+    if(abs(n.y)<.5)uv.y=vBlock.y;
+    float j=fract(uv.x/1.24+.41*floor(vBlock.y*6.46));
+    diffuseColor.rgb*=.85+.15*smoothstep(.0,.013,min(j,1.-j));
+   }
    if(rubble){
     uv*=1.28;
-    uv+=vec2(.038*sin(uv.y*12.+uv.x*2.),.021*sin(uv.x*4.+uv.y*5.));
-    diffuseColor.rgb*=vec3(.78,.8,.83);
+    uv+=vec2(.023*sin(uv.y*12.+uv.x*2.),.013*sin(uv.x*4.+uv.y*5.));
+    diffuseColor.rgb*=vec3(.72,.77,.82)*(.94+.06*sin(uv.x*2.1+uv.y)*sin(uv.y*3.));
    }
    vec2 tile=uv/(stairs&&!rubble?vec2(.56,.29):vec2(.58,.286));
    vec2 aa=fwidth(tile);
@@ -310,7 +317,8 @@ function construction(data: Hill) {
    vec2 edge=smoothstep(vec2(.012),aa+.025,min(fract(tile),1.-fract(tile)));
    float tone=fract(sin(dot(floor(tile),vec2(71.1,92.2)))*8732.);
    float wear=fract(sin(dot(floor(uv*(granite?vec2(106.):vec2(24.,31.))),vec2(17.1,73.2)))*43758.5)-.5;
-   diffuseColor.rgb*=1.+(granite?0.:1.)*(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+(granite?.12:.10)*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
+   if(gravel)diffuseColor.rgb*=.94+.47*wear+.14*sin(uv.x*3.)*cos(uv.y*4.);
+   else diffuseColor.rgb*=1.+(granite?0.:1.)*(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+(granite?.12:.10)*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
    `
   );
  };
@@ -358,21 +366,6 @@ export function prepareHill(
  data.heights = Array.from(new Uint16Array(buffer), y => 429 + y / 1000);
  donjonGrade(data);
  gradeHochberg(data, district);
- // Remove the DEM shoulder from the carriageway outside the tree island.
- for (let x = -191; x <= -180; x += 0.5)
-  for (let z = -131; z <= -118; z += 0.5) {
-   const i = (z - data.minZ) * 2 * data.columns + (x - data.minX) * 2;
-   const across = x + 188.21 - 0.54 * (z + 120.92);
-   if (across < -0.1) continue;
-   if (z > -126.45 - 0.27 * (x + 191.54) && z < -121.8 - 1.16 * (x + 188.21)) {
-    data.heights[i] = 429 + 37.42;
-    continue;
-   }
-   const road = 34.05 + 0.09 * (x + 188) - 0.03 * (z + 121);
-   const border = Math.min(across * 2, (-180 - x) * 2, (z + 131) * 2, -118 - z);
-   data.heights[i] = THREE.MathUtils.lerp(data.heights[i], 429 + road, THREE.MathUtils.smoothstep(border, 0, 1.8));
-  }
- for (const f of data.flights) stairBed(data, f);
  // This crown was centred on the old slope. Seat the trunk in the bed.
  const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
  if (tree) tree.splice(0, tree.length, -187.4, -126.7, 2.85, 0, 0, 37.59);

@@ -3,7 +3,7 @@
 // All sections are in local metres. No imagery enters this raster.
 import sharp from 'sharp';
 import {readFileSync, writeFileSync} from 'node:fs';
-import {roundBend} from '../src/ground/parvis.ts';
+import {roundBend, stairBed} from '../src/ground/parvis.ts';
 import {angle, along, walkWidth, setback} from '../src/ground/parvisLayout.ts';
 
 const root = new URL('../public/data/', import.meta.url);
@@ -111,8 +111,30 @@ fill(bays, [
 const inside = inner.slice(15),
  outside = outer.slice(97);
 fill(road, [...inside, ...west.slice(0, 34), ...outside, ...east.slice(0, 16)]);
-// Continue up the split paths on either side of the stairhead.
-for (const path of [inner, west, outer, east]) {
+// One tangent chain from the parking curve past the stair foot.
+// The local axes run towards the island and downhill respectively.
+const length = Math.hypot(3.24, 6.02),
+ c = 6.02 / length,
+ sn = 3.24 / length;
+const toe = (d, t) => [-190.03 + c * d + sn * t, -120.1 - sn * d + c * t];
+function cubic(a, b, c, d) {
+ return Array.from({length: 32}, (_, i) => {
+  const t = i / 32,
+   u = 1 - t;
+  return a.map((v, k) => u ** 3 * v + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t ** 3 * d[k]);
+ });
+}
+const curve = [
+ ...cubic(inner[96], toe(6.2, 0.25), toe(4, 1.74), toe(1.4, 1.74)),
+ toe(0.4, 1.74),
+ ...cubic(toe(-0.38, 1.74), toe(-1.34, 1.74), toe(-1.38, 2.88), toe(-1.34, 3.86)),
+ ...cubic(toe(-1.34, 3.86), toe(-1.3, 5), toe(-1.22, 5.9), west[8]),
+ west[8]
+];
+const continuous = [...inner.slice(0, 96), ...curve, ...west.slice(9)];
+fill(road, [...curve, toe(2, 5.8), toe(6, 4), toe(9.5, 2)]);
+fill(walk, [...curve, toe(-2.44, 6.88), toe(-2.6, -0.26), toe(1.94, -0.26), toe(8.9, -2.12)]);
+for (const path of [continuous, outer, east]) {
  const house = path === outer;
  const offset = (x, z) => (house && z < -115 ? setback(along(x, z)) : 0);
  const width = (x, z) => offset(x, z) + walkWidth;
@@ -121,20 +143,9 @@ for (const path of [inner, west, outer, east]) {
  band(kerb, path, offset, (x, z) => offset(x, z) + 0.16);
  band(gutter, path, -0.14, 0);
 }
-// Turn the inside walk across the stair foot. The cobbled crossing is
-// flush, with its granite edging on the road side only.
-const apron = [
- inner.at(-3),
- inner.at(-2),
- inner.at(-1),
- [-189.16, -119.46],
- [-190.1, -118.7],
- west[0],
- west[1],
- west[2]
-];
-band(walk, apron, 0, walkWidth);
-band(kerb, apron, 0, 0.16);
+// Single transverse sill and a narrow gravel strip outside the rail.
+band(kerb, [toe(1.6, 0.065), toe(-1.6, 0.065)], -0.22, 0.09);
+fill(32, [toe(-1.64, -0.05), toe(-2.37, -0.05), toe(-2.37, -6.7), toe(-1.64, -6.7)]);
 // Continue the house-side route across the short opening at the café stairs.
 const mouth = [outer.at(-2), outer.at(-1), east[0], east[1]];
 band(walk, mouth, 0, walkWidth);
@@ -230,5 +241,48 @@ if (process.argv.includes('--grade')) {
    const target = 34960 + 58 * s + 15 * (Math.abs(Math.abs(d) - 2.175) - 2.175);
    grid.writeUInt16LE(Math.round(old + (target - old) * t * t * (3 - 2 * t)), i);
   }
+ data.heights = Array.from({length: grid.length / 2}, (_, i) => 429 + grid.readUInt16LE(i * 2) / 1000);
+ const smooth = v => {
+  const u = Math.min(1, Math.max(0, v));
+  return u * u * (3 - 2 * u);
+ };
+ // Remove the DEM shoulder from the carriageway outside the tree island.
+ for (let x = -191; x <= -180; x += 0.5)
+  for (let z = -131; z <= -118; z += 0.5) {
+   const i = (z - data.minZ) * 2 * data.columns + (x - data.minX) * 2;
+   const across = x + 188.21 - 0.54 * (z + 120.92);
+   if (across < -0.1) continue;
+   if (z > -126.45 - 0.27 * (x + 191.54) && z < -121.8 - 1.16 * (x + 188.21)) {
+    data.heights[i] = 429 + 37.42;
+    continue;
+   }
+   const road = 34.05 + 0.09 * (x + 188) - 0.03 * (z + 121);
+   const border = Math.min(across * 2, (-180 - x) * 2, (z + 131) * 2, -118 - z);
+   data.heights[i] = data.heights[i] + (429 + road - data.heights[i]) * smooth(border / 1.8);
+  }
+ for (const f of data.flights) stairBed(data, f);
+
+ // Feather the bottom into the lane. Match the final tread plane
+ // within the last half cell so no terrain triangle cuts a riser.
+ for (let x = -195; x <= -184; x += 0.5)
+  for (let z = -123; z <= -114; z += 0.5) {
+   const d = (x + 190.03) * c - (z + 120.1) * sn,
+    t = (x + 190.03) * sn + (z + 120.1) * c;
+   // Bring the shoulder outside the west cheek down smoothly to the
+   // landing, including the last half-metre cell beside the façade.
+   if (d < -2.25 && t > -2.6) {
+    const i = 2 * ((z - data.minZ) * data.columns + x - data.minX);
+    const blend =
+     smooth((-d - 2.25) / 0.8) * smooth((d + 5.7) / 1.4) * smooth((t + 2.6) / 1.5) * smooth((4.5 - t) / 2.2);
+    const height = 33.988 + Math.max(0, -t) * 0.52 - 0.016 * Math.max(0, t);
+    data.heights[i] += (429 + height - data.heights[i]) * blend;
+   }
+   if (t < -0.72) continue;
+   const i = 2 * ((z - data.minZ) * data.columns + x - data.minX);
+   const w = smooth((3.85 - Math.abs(d)) / 1.65) * smooth((4.35 - t) / 2.45);
+   const level = 429 + 33.988 - 0.016 * Math.max(0, t - 0.38);
+   data.heights[i] += (level - data.heights[i]) * w;
+  }
+ data.heights.forEach((h, i) => grid.writeUInt16LE(Math.round((h - 429) * 1000), i * 2));
  writeFileSync(path, grid);
 }
