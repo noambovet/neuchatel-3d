@@ -216,10 +216,10 @@ export const studies: Row[] = [
   'Patrice Allanfranchini · Neuchâtel 1642–1942',
   'Trois siècles d’iconographie · livre imprimé',
   [
-   'Gates, houses and three town plans',
-   'Portes, maisons et trois plans de ville',
-   'Tore, Häuser und drei Stadtpläne',
-   'Porte, case e tre piante della città'
+   'Gates, lost buildings, Seyon bridges and three town plans',
+   'Portes, bâtiments disparus, ponts du Seyon et trois plans de ville',
+   'Tore, verschwundene Bauten, Seyonbrücken und drei Stadtpläne',
+   'Porte, edifici scomparsi, ponti del Seyon e tre piante della città'
   ],
   ''
  ],
