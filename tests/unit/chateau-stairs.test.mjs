@@ -28,16 +28,40 @@ function surveyMeshes(filter, types) {
 }
 
 test('the fitted Château stairs join at the turn and clear the surveyed house walls and eaves', () => {
- const flight = fitChateauStairs(json('hill.json').flights);
- const upper = flight.get(27358278),
-  lower = flight.get(498101388);
- assert.deepEqual(upper.at(-1), lower[0]);
+ const {flights, landings} = json('hill.json');
+ const flight = fitChateauStairs(flights, landings);
+ // Street to fountain: 41 risers, a landing, 18, the long landing across the turn, 43 and 6.
+ const pieces = [...flight.keys()];
+ assert.deepEqual(
+  pieces.map(piece => piece.count ?? 'landing'),
+  [41, 'landing', 18, 'landing', 43, 6]
+ );
+ assert.deepEqual(
+  pieces.map(piece => piece.id),
+  [27358278, undefined, 27358278, undefined, 498101388, 498101389]
+ );
+ const turn = flight.get(pieces[3]);
+ assert.ok(turn.some(({rampart}) => Math.hypot(rampart.x + 95.07, rampart.z + 163.66) < 3));
+ for (let i = 1; i < pieces.length; i++) {
+  const above = flight.get(pieces[i - 1]).at(-1),
+   below = flight.get(pieces[i])[0];
+  assert.equal(above, below);
+  assert.deepEqual(above, below);
+ }
  const ground = chateauStairSurface(flight);
  const meshes = surveyMeshes(/^ID_(1E977585|92D1257E|A52F4B9C|FED5AA95)/, ['walls', 'roofs']);
- for (const [id, rows] of flight) {
+ for (const [piece, rows] of flight) {
+  const id = piece.id ?? 'landing';
+  assert.equal(rows.length - 1, piece.count ?? rows.length - 1);
   for (let i = 0; i < rows.length - 1; i++) {
    const a = rows[i],
     b = rows[i + 1];
+   // No tread of the two upper ways is stretched across a landing or pinched in a bend.
+   if (piece.id === 27358278 || piece.id === 498101388)
+    for (const edge of ['rampart', 'houses']) {
+     const going = Math.hypot(a[edge].x - b[edge].x, a[edge].z - b[edge].z);
+     assert.ok(going > 0.18 && going < 0.7, `Flight ${id}, tread ${i}, ${edge} going ${going}`);
+    }
    const level = treadLevel(a, b);
    for (const along of [0.07, 0.25, 0.5, 0.75, 0.93]) {
     const p = a.rampart.clone().lerp(b.rampart, along),
@@ -59,8 +83,9 @@ test('the fitted Château stairs join at the turn and clear the surveyed house w
 });
 
 test('the café balcony meets the upper landing and keeps its furniture off the stair flight', () => {
- const fitted = fitChateauStairs(json('hill.json').flights);
- const first = fitted.get(27358278);
+ const {flights, landings} = json('hill.json');
+ const fitted = fitChateauStairs(flights, landings);
+ const first = fitted.get(flights.find(f => f.id === 27358278));
  const ground = chateauStairSurface(fitted);
  const [start] = first;
  const atRail = stairCafeFloor(start.houses.x, start.houses.z + 0.1);

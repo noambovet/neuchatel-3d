@@ -12,6 +12,8 @@ import {
  section,
  treadLevel,
  type HillFlight,
+ type HillLanding,
+ type StairPiece,
  type StairSection
 } from './chateauStairs';
 import {stairCafeFloor} from '../places/stairCafeLayout';
@@ -27,23 +29,24 @@ interface Hill extends TerrainGrid {
  replaced: number[];
  walls: {id: number; points: Path}[];
  flights: HillFlight[];
- // Each point is east, south, width and level.
- landings: {points: Path; plain?: number}[];
+ landings: HillLanding[];
  curbs: Path[];
  retainingEdge: Path;
 }
 const V = THREE.Vector3;
 
 type HangingLantern = {wall: THREE.Vector3; shade: THREE.Vector3};
-function hangingLanterns(flights: Map<number, StairSection[]>): HangingLantern[] {
- // Distances behind the stair edge to the surveyed façade at bracket height.
+function hangingLanterns(flights: Map<StairPiece, StairSection[]>): HangingLantern[] {
+ // Piece from the street (41 risers, landing, 18, landing, 43) and its row,
+ // then the distance behind the stair edge to the surveyed façade at bracket height.
+ const pieces = [...flights.values()];
  return [
-  [27358278, 24, 0.42],
-  [27358278, 46, 0.46],
-  [498101388, 8, 0.4],
-  [498101388, 28, 0.41]
- ].flatMap(([id, i, reach]) => {
-  const row = flights.get(id)?.[i];
+  [0, 38, 0.42],
+  [2, 18, 0.46],
+  [4, 4, 0.4],
+  [4, 26, 0.41]
+ ].flatMap(([piece, i, reach]) => {
+  const row = pieces[piece]?.[i];
   if (!row) return [];
   const outward = row.houses.clone().sub(row.rampart).normalize();
   return [
@@ -55,7 +58,7 @@ function hangingLanterns(flights: Map<number, StairSection[]>): HangingLantern[]
  });
 }
 
-function construction(data: Hill, fitted: Map<number, StairSection[]>, lanterns: HangingLantern[]) {
+function construction(data: Hill, fitted: Map<StairPiece, StairSection[]>, lanterns: HangingLantern[]) {
  const positions: number[] = [],
   colors: number[] = [],
   stairCoords: number[] = [];
@@ -130,6 +133,47 @@ function construction(data: Hill, fitted: Map<number, StairSection[]>, lanterns:
    quad(a.clone().add(u), a.clone().add(v), b.clone().add(v), b.clone().add(u), iron);
   }
  }
+ // Stone cheeks along both edges of a fitted row, and the round rail with
+ // its posts where there is one.
+ function cheeks(a: StairSection, b: StairSection, end: boolean, posts?: (edge: 'rampart' | 'houses') => number) {
+  for (const edge of ['rampart', 'houses'] as const) {
+   const aa = a[edge],
+    bb = b[edge];
+   const lengthA = a.rampart.distanceTo(a.houses),
+    lengthB = b.rampart.distanceTo(b.houses);
+   const inward = edge === 'rampart' ? 'houses' : 'rampart';
+   const borderA = aa
+    .clone()
+    .lerp(a[inward], 0.085 / lengthA)
+    .setY(aa.y + 0.225);
+   const borderB = bb
+    .clone()
+    .lerp(b[inward], 0.085 / lengthB)
+    .setY(bb.y + 0.225);
+   const rimA = aa.clone().setY(aa.y + 0.225),
+    rimB = bb.clone().setY(bb.y + 0.225);
+   if (edge === 'rampart') block(rimA, borderA, borderB, rimB, 0.82, cap, rock);
+   else block(borderA, rimA, rimB, borderB, 0.82, cap, rock);
+   if (!posts) continue;
+   const from = borderA.clone().lerp(rimA, 0.67),
+    to = borderB.clone().lerp(rimB, 0.67);
+   roundBar(from.clone().setY(aa.y + 1.01), to.clone().setY(bb.y + 1.01), 0.023);
+   const bars = posts(edge);
+   for (let j = 0; j < bars; j++) {
+    const p = from.clone().lerp(to, j / bars);
+    roundBar(p, p.clone().add(new V(0, 0.785, 0)), bars > 1 ? 0.012 : 0.018);
+   }
+   if (end) roundBar(to, to.clone().setY(bb.y + 1.01), 0.018);
+  }
+ }
+ const pieces = [...fitted.values()];
+ // Whether the piece before each fitted piece, walking down, has a rail.
+ const railAbove = new Map<StairPiece, boolean>();
+ let rail = false;
+ for (const piece of fitted.keys()) {
+  railAbove.set(piece, rail);
+  if ('rail' in piece) rail = piece.rail;
+ }
  function route(points: Path) {
   return points.map(([x, z]) => new V(x, sampleGrid(data, x, z), z));
  }
@@ -176,9 +220,11 @@ function construction(data: Hill, fitted: Map<number, StairSection[]>, lanterns:
   // The final mapped way is the sloping footway from the last tread to
   // the fountain junction. It follows the surveyed ground below the stairs.
   if (f.id === 1436510440) continue;
-  const rows = fitted.get(f.id);
+  const rows = fitted.get(f);
   if (rows) {
-   if (f.id === 27358278) {
+   // The flight from the street: the first piece of the fitted stair.
+   const street = rows === pieces[0];
+   if (street) {
     const [a, b] = rows;
     const top = treadLevel(a, b);
     const towardStreet = a.rampart.clone().sub(b.rampart).setY(0).normalize();
@@ -215,40 +261,17 @@ function construction(data: Hill, fitted: Map<number, StairSection[]>, lanterns:
      wornEdge,
      wornRiser
     );
-    for (const edge of ['rampart', 'houses'] as const) {
-     const aa = a[edge],
-      bb = b[edge];
-     const lengthA = a.rampart.distanceTo(a.houses),
-      lengthB = b.rampart.distanceTo(b.houses);
-     const inward = edge === 'rampart' ? 'houses' : 'rampart';
-     const borderA = aa
-      .clone()
-      .lerp(a[inward], 0.085 / lengthA)
-      .setY(aa.y + 0.225);
-     const borderB = bb
-      .clone()
-      .lerp(b[inward], 0.085 / lengthB)
-      .setY(bb.y + 0.225);
-     const rimA = aa.clone().setY(aa.y + 0.225),
-      rimB = bb.clone().setY(bb.y + 0.225);
-     if (edge === 'rampart') block(rimA, borderA, borderB, rimB, 0.82, cap, rock);
-     else block(borderA, rimA, rimB, borderB, 0.82, cap, rock);
-     if (!f.rail) continue;
-     const from = borderA.clone().lerp(rimA, 0.67),
-      to = borderB.clone().lerp(rimB, 0.67);
-     roundBar(from.clone().setY(aa.y + 1.01), to.clone().setY(bb.y + 1.01), 0.023);
-     const bars =
-      f.id === 498101389
-       ? Number(i % 2 === 0)
-       : edge === 'houses' && f.id === 27358278 && i < 10
-         ? 4
-         : Number(i % 3 === 0);
-     for (let j = 0; j < bars; j++) {
-      const p = from.clone().lerp(to, j / bars);
-      roundBar(p, p.clone().add(new V(0, 0.785, 0)), bars === 4 ? 0.012 : 0.018);
-     }
-     if (i === rows.length - 2) roundBar(to, to.clone().setY(bb.y + 1.01), 0.018);
-    }
+    // A post about every 1.6 m, and close balusters beside the café
+    // for the first 4.3 m from the street.
+    cheeks(
+     a,
+     b,
+     i === rows.length - 2,
+     f.rail
+      ? edge =>
+         f.id === 498101389 ? Number(i % 2 === 0) : edge === 'houses' && street && i < 14 ? 2 : Number(i % 5 === 0)
+      : undefined
+    );
    }
    continue;
   }
@@ -291,7 +314,21 @@ function construction(data: Hill, fitted: Map<number, StairSection[]>, lanterns:
  // same low side walls. Each end runs 0.4 m under the next tread, a hair
  // lower, to close the wedge where the stair bends. A plain one is the
  // sloping sett ramp beside the steps, with no side walls.
- for (const {points, plain} of data.landings) {
+ // The two between the fitted flights take their edges from the same fit,
+ // between the surveyed walls, and carry on the rail of the flight above.
+ for (const landing of data.landings) {
+  const {points, plain} = landing;
+  const rows = fitted.get(landing);
+  if (rows) {
+   for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i],
+     b = rows[i + 1];
+    const lift = (p: THREE.Vector3) => p.clone().setY(p.y + 0.03);
+    block(lift(a.rampart), lift(a.houses), lift(b.houses), lift(b.rampart), 0.57, sett, riser);
+    cheeks(a, b, i === rows.length - 2, railAbove.get(landing) ? () => Number(i % 3 === 0) : undefined);
+   }
+   continue;
+  }
   const path = points.map(([x, z, , y]) => new V(x, y, z));
   if (!plain)
    for (const [end, next] of [
@@ -457,7 +494,7 @@ export function prepareHill(
  }
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);
- const fitted = fitChateauStairs(data.flights);
+ const fitted = fitChateauStairs(data.flights, data.landings);
  const lanterns = hangingLanterns(fitted);
  const light = groundLight(
   data,

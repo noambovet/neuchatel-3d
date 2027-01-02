@@ -3713,8 +3713,10 @@ leave the gate, stair and seating approaches clear. The lower south
 gallery windows are drawn only where their sills clear the terrace.
 Flower counts follow the viewer date.
 
-The upper flight of Escalier du Château (OpenStreetMap way 27358278)
-keeps its mapped step count and existing fitted levels. The treads, rounded
+The upper way of Escalier du Château (OpenStreetMap way 27358278) keeps
+its 59 mapped risers, as the flights of 41 and 18 between the landings
+described under [31 December 2026](#escalier-du-château-31-december-2026),
+and takes its levels from them. The treads, rounded
 iron rails and adjoining terrace wall finish are interpretations of the
 contributors' stair and masonry photographs. Both the fitted wall and the
 surveyed outer face (swissBUILDINGS3D `ID_92D1257E-3EE9-4239-ADA8-111DAD784CF9`)
@@ -3735,9 +3737,12 @@ stair-side grass shoulder and upper lantern relocation are fitted to the
 annotated view. Low mulch sits under the larger berry shrubs, and the four
 terrace trees follow the open gravel beside the beds.
 
-Two flights of Escalier du Château retain their mapped tread counts and
-fitted end levels. Cross-sections follow the gap between the
-swissBUILDINGS3D house walls, eaves and the terrace rampart. The positions
+The flights of Escalier du Château retain their mapped riser totals (41
+and 18 on the upper way, 43 and 6 below) and the levels of their ends and
+landings. Cross-sections of flights and landings follow the gap between the
+swissBUILDINGS3D house walls, eaves and the terrace rampart, measured along
+the mapped ways. Where two pieces meet at a bend they share one mitred row,
+and the nearest treads turn a little each (winders, an interpretation). The positions
 of the stone cheeks and hanging iron lanterns are fitted interpretations.
 The four lanterns take their style from the stair photographs and illuminate
 the route at dusk. The stair-side verge meets the foot of the west return, with a gravel finish
