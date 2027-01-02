@@ -4,17 +4,17 @@
    "data/geography.json": 3368097
   },
   "Compressed script bytes": {
-   "assets/index.js": 690000
+   "assets/index.js": 700000
   },
   "Render · desktop · lake": {
    "triangles": 12368364
   },
   "Render · phone · lake": {
    "triangles": 6800000,
-   "geometryBytes": 224000000
+   "geometryBytes": 225000000
   },
   "Render · phone · panorama": {
-   "geometryBytes": 224000000
+   "geometryBytes": 225000000
   }
  },
  "build": {
@@ -32,6 +32,7 @@
    "assets/buildings.css": 2140,
    "assets/buildings-manifest.json.pack": 242000,
    "assets/buildings.bin.pack": 2107462,
+   "assets/cafeVisits.js": 1850,
    "assets/cityFlight.js": 10000,
    "assets/collegiale-blend.mesh.bin": 159000,
    "assets/courtObjects.js": 10900,
@@ -55,7 +56,7 @@
    "assets/pastCity.js": 62000,
    "assets/plan.js": 2720,
    "assets/qwantani_night_puresky_2k.hdr": 5570435,
-   "assets/residents.js": 37400,
+   "assets/residents.js": 38000,
    "assets/residents.bin": 950000,
    "assets/residents.webp": 150000,
    "assets/roofMap.css": 2420,
@@ -65,6 +66,8 @@
    "assets/shore-distance.bin.pack": 106000,
    "assets/sources.css": 13300,
    "assets/sources.js": 53000,
+   "assets/stairCafe.js": 11500,
+   "assets/stairCafeWing.js": 3500,
    "assets/terrain-core.json.pack": 157615,
    "assets/terrainWorker.js": 92500,
    "assets/trace.js": 1680,
@@ -176,7 +179,7 @@
    "sitemap.xml": 33200,
    "sources.html": 1660,
    "whats-new.html": 4220,
-   "whats-new.json": 50400,
+   "whats-new.json": 51000,
    "(total)": 116000000
   },
   "gzip": {
@@ -185,19 +188,22 @@
    "assets/benchmark.js": 1685,
    "assets/buildings.js": 3920,
    "assets/buildings.css": 980,
+   "assets/cafeVisits.js": 1020,
    "assets/cityFlight.js": 4640,
    "assets/courtObjects.js": 5200,
    "assets/followWalk.js": 2820,
-   "assets/index.js": 690000,
+   "assets/index.js": 700000,
    "assets/index.css": 7900,
    "assets/nearPlaces.js": 55000,
    "assets/pastCity.js": 27400,
    "assets/plan.js": 1370,
-   "assets/residents.js": 16600,
+   "assets/residents.js": 16900,
    "assets/roofMap.css": 1010,
    "assets/roofMap.js": 2540,
    "assets/sources.css": 3880,
    "assets/sources.js": 23000,
+   "assets/stairCafe.js": 5300,
+   "assets/stairCafeWing.js": 1950,
    "assets/terrainWorker.js": 28600,
    "assets/trace.js": 700,
    "assets/traffic.js": 23400,
@@ -528,7 +534,7 @@
     "geometries": 172,
     "textures": 60,
     "programs": 92,
-    "geometryBytes": 224000000,
+    "geometryBytes": 225000000,
     "texturePixels": 49000000
    },
    "panorama": {
@@ -537,7 +543,7 @@
     "geometries": 270,
     "textures": 70,
     "programs": 98,
-    "geometryBytes": 224000000,
+    "geometryBytes": 225000000,
     "texturePixels": 49000000
    },
    "pury": {

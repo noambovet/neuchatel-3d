@@ -256,6 +256,7 @@ async function init() {
   water.geometry = new THREE.ShapeGeometry(shape);
   const hill = prepareHill(geography, district, hillData);
   hillLayers = hill.setLayers;
+  ground.stairFloor = hill.stairFloor;
   const streetPlan = gradePlaces(geography);
   const west = westStreets(geography);
   // The worker can assemble the surrounding mountains while we build the city.
@@ -402,6 +403,7 @@ async function init() {
   const trees = plantDistrict(district, geography, layers.vegetation);
   sceneDetail = (camera, moving, maximum, inMotion) => {
    buildings.updateTrim(camera, maximum);
+   hill.detail(camera, maximum);
    roadNetwork.updatePavements(camera.position);
    trees(camera, moving, maximum);
    vegetation.updateCrowns(camera, moving && !maximum);
