@@ -270,7 +270,7 @@ export function terraceFlowers(group: T.Object3D) {
   const n = b.clone().sub(a).cross(c.clone().sub(a));
   if (n.z < 0.025 || n.z < Math.abs(n.x) * 3 || n.z < Math.abs(n.y) * 3) continue;
   const trough = a.z === -1.525; // Recessed soil beside the tower stair.
-  const count = Math.ceil(n.z * (trough ? 32 : 14));
+  const count = Math.ceil(n.z * (trough ? 17 : 14));
   for (let i = 0; i < count; i++) {
    let u = rand(),
     v = rand();
@@ -289,7 +289,9 @@ export function terraceFlowers(group: T.Object3D) {
    dummy.scale.setScalar(trough ? 0.7 + rand() * 0.46 : 0.74 + rand() * 0.72);
    dummy.updateMatrix();
    const tier = i % 5 === 0 ? 0 : i % 3 === 0 ? 1 : 2;
-   sets[tier * 6 + Math.floor(rand() * 6)].push(dummy.matrix.clone());
+   // Bands of rose, lavender and white follow the long axis of both beds.
+   const hue = trough ? 2 + (Math.floor(3 * (p.x * 0.52 - p.y * 0.85 + rand() * 0.24)) % 3) : Math.floor(rand() * 6);
+   sets[tier * 6 + hue].push(dummy.matrix.clone());
   }
  }
  const mat = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.86, side: T.DoubleSide});

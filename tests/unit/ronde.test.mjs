@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3} from 'three';
+import {createServer} from 'vite';
 import {setTerraceSurfaces, terraceHeight, ox, oz} from '../../src/ground/terraceHeight.ts';
 import {advance, walkingHeight} from '../../src/app/walking.ts';
 import {flights, ronde, rondeFloor, rondeGrade} from '../../src/ground/ronde.ts';
@@ -82,6 +84,13 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
  const [[a, low, b], [u, high, v]] = ronde.slice(-2);
  const [x, level, z] = ronde.at(-3);
  assert.equal(level, low);
+ assert.equal(level, 31.435);
+ for (const i of [23, 25]) {
+  const [px, py, pz] = ronde[i],
+   [qx, qy, qz] = ronde[i + 1];
+  assert.ok(Math.abs((qy - py) / flights[i] - 0.175) < 1e-6);
+  assert.ok(Math.abs(Math.hypot(qx - px, qz - pz) / flights[i] - 0.278) < 1e-6);
+ }
  assert.equal(rondeFloor((a + x) / 2, low + 1.6, (b + z) / 2), low);
  assert.ok(Math.abs(terraceHeight(a, b) - low) < 0.001);
  assert.ok(Math.abs(terraceHeight(u + 0.08, v + 0.13) - high) < 0.001);
@@ -101,7 +110,7 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
    const z = p0[2] + tangent[2] * ((minU + maxU) / 2 + side * d);
    assert.ok(Math.abs(terraceHeight(x, z) - high) < 0.001);
   }
-  const width = side > 0 ? 1.922 : 0.5;
+  const width = side > 0 ? 1.922 : 0.65;
   const rim = [];
   for (const kind of ['soil', 'stone']) {
    const p = groups[kind].p;
@@ -113,12 +122,73 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
     if (d < 0.9 || d > 2.94 || Math.hypot(x - a, z - b) > 4.25 || p[j + 2] + 35 < 33.37 || p[j + 2] + 35 > 33.59)
      continue;
     points.push(d);
-    if (kind === 'stone') rim.push((x - a) * tangent[2] - (z - b) * tangent[0]);
+    const along = (x - a) * tangent[2] - (z - b) * tangent[0];
+    if (kind === 'stone') rim.push(along);
+    if (along < 0.06) assert.ok(d > 1.32, 'clear of the oak post');
    }
    assert.ok(points.length && Math.min(...points) > 0.98 && Math.max(...points) < 1.01 + width);
    if (kind === 'stone') assert.ok(Math.abs(Math.max(...points) - Math.min(...points) - width) < 0.002);
   }
-  assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - (side > 0 ? 2.75 : 2.2)) < 0.002);
-  assert.ok(Math.abs(Math.min(...rim) - (side > 0 ? -0.36 : 0.19)) < 0.005);
+  assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - 2.75) < 0.002);
+  assert.ok(Math.abs(Math.min(...rim) + 0.352) < 0.005);
+ }
+});
+
+test('The rendered stair ends meet the flat turn across its width and stay between the curbs', async () => {
+ const server = await createServer({
+  configFile: false,
+  appType: 'custom',
+  server: {middlewareMode: true, ws: false, watch: null},
+  optimizeDeps: {noDiscovery: true}
+ });
+ try {
+  const {Kit} = await server.ssrLoadModule('/src/places/shared/kit.ts');
+  const {place} = await server.ssrLoadModule('/src/places/ronde-place.ts');
+  const kit = new Kit({});
+  place.draw(kit);
+  const mesh = new Mesh(kit.batches.solid.build(), new MeshBasicMaterial({side: DoubleSide}));
+  function height(x, z, level, up = false) {
+   const ray = new Raycaster(new Vector3(x, level + 0.5, z), new Vector3(0, up ? 1 : -1, 0));
+   return ray.intersectObject(mesh)[0]?.point.y;
+  }
+  function point(i, t, offset) {
+   const [a, , b] = ronde[i],
+    [u, , v] = ronde[i + 1];
+   const length = Math.hypot(u - a, v - b);
+   return [a + (u - a) * t + (offset * (v - b)) / length, b + (v - b) * t - (offset * (u - a)) / length];
+  }
+  for (const i of [23, 25]) {
+   for (const offset of [-0.62, 0.62]) {
+    for (let j = 0; j <= 200; j++) {
+     const [x, z] = point(i, j / 200, offset);
+     const [u, v] = point(i, j / 200, 0);
+     const y = ronde[i][1] + 1.8;
+     assert.ok(Math.abs(rondeFloor(x, y, z) - rondeFloor(u, y, v)) < 1e-5, 'same pitch across each tread');
+    }
+   }
+   for (let j = 0; j < flights[i]; j++) {
+    const h = ronde[i][1] + (j + 1) * 0.175;
+    const t = (j + 0.5) / flights[i];
+    for (const offset of [-0.668, 0, 0.668]) assert.ok(Math.abs(height(...point(i, t, offset), h) - h) < 0.0001);
+    const left = height(...point(i, t, -0.68), h);
+    const right = height(...point(i, t, 0.68), h);
+    assert.ok(left > h && Math.abs(left - right) < 0.0001);
+   }
+  }
+  const level = ronde[24][1];
+  for (const offset of [-0.62, 0, 0.62]) {
+   const [x, z] = point(23, 1, offset),
+    [u, v] = point(25, 0, offset);
+   for (const t of [0.005, 0.5, 0.995]) {
+    const px = x + t * (u - x),
+     pz = z + t * (v - z);
+    assert.ok(Math.abs(height(px, pz, level) - level) < 0.0001, 'flat and closed across the turn');
+    assert.equal(rondeFloor(px, level + 1.6, pz), level);
+    const ceiling = height(px, pz, level, true);
+    if (ceiling !== undefined) assert.ok(ceiling - level > 1.9, 'clear under the lintel');
+   }
+  }
+ } finally {
+  await server.close();
  }
 });

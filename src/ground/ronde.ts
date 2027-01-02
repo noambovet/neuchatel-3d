@@ -27,9 +27,10 @@ export const ronde: [number, number, number][] = [
  [-87.1, 29.52, -193],
  [-86.35, 29.72, -188.4],
  [-86.095, 29.86, -184.8],
- // A level stone landing spans the turn under the oak frame.
- [-85.7085, 31.4, -182.319],
- [-85.539, 31.4, -181.859],
+ // Both pitches use a 278 mm going and 175 mm rise. Only the flat
+ // landing turns. Its two edges are also in the terrace contact mesh.
+ [-85.709874, 31.435, -182.327818],
+ [-85.543072, 31.435, -181.86598],
  [-83.943, 33.36, -179.26]
 ];
 export const flights: Record<number, number> = {6: 18, 18: 6, 19: 6, 23: 9, 25: 11};
@@ -47,6 +48,15 @@ function nearest(x: number, z: number, r: number, first = 0, ease = false) {
   const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)));
   const d = (x - a - dx * t) ** 2 + (z - b - dz * t) ** 2;
   if (d < best) {
+   // At an inside corner the approach or landing can be nearest while
+   // the walker is still on a tread. Clip both at the transverse ends.
+   if (ease && (i === 22 || i === 24)) {
+    const [px, , pz] = ronde[i - 1],
+     [qx, , qz] = ronde[i + 2];
+    if (i === 24 && (x - a) * (px - a) + (z - b) * (pz - b) > 0) continue;
+    if ((x - u) * (qx - u) + (z - v) * (qz - v) >= -1e-9) continue;
+   }
+   if (ease && i >= 23 && d > 0.63 ** 2) continue;
    best = d;
    // Ease into the pitch over the first and last half tread. Keep the
    // survey and terrain linear, and leave level landings exactly level.
@@ -83,7 +93,13 @@ export function rondeGrade(t: TerrainGrid) {
 }
 
 // Apertures in two solid surveyed shells. Keep the wall above each lintel.
-export const rondeOpenings = `
+// The extra cut at the stepped base follows the oak frame. The ceiling
+// rises along the tunnel and meets both jambs at the same height.
+export const rondeOpenings = /* glsl */ `
 if(abs(vCityPos.x+120.78)<1.18 && abs(vCityPos.z+241.82)<.92 && vCityPos.y>37.7 && vCityPos.y<40.5)discard;
-if(vCityPos.y>29.3 && vCityPos.y<32.55+.16*(vCityPos.z+187.9) && abs(vCityPos.z+184.6)<4.1 && abs(vCityPos.x+85.8065-.115*(vCityPos.z+182.2935))<.92)discard;
+if(vCityPos.y>29.3 && abs(vCityPos.z+184.6)<4.1){
+ vec2 portal=vCityPos.xz+vec2(85.8065,182.2935);
+ if(vCityPos.y<32.55+.153*(vCityPos.z+187.9+.5*(vCityPos.x+86.45)) &&
+    (abs(portal.x-.115*portal.y)<.92 || (abs(portal.y)<.93 && abs(portal.x-.614*portal.y)<1.08))) discard;
+}
 `;

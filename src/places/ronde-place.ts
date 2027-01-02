@@ -1,6 +1,6 @@
 import {treeRandom} from '../ground/planting';
 import {createIndividualLeaves} from '../ground/foliageGeometry';
-import {BoxGeometry, IcosahedronGeometry, Quaternion, Vector3} from 'three';
+import {BoxGeometry, ExtrudeGeometry, IcosahedronGeometry, Quaternion, Shape, Vector3} from 'three';
 import {flights, ronde} from '../ground/ronde';
 import {unitBox} from './shared/batch';
 import {type Kit, type Place, cream, stone, iron} from './shared/kit';
@@ -8,6 +8,52 @@ import {type Kit, type Place, cream, stone, iron} from './shared/kit';
 // Keep the rails, stairs and walking surface on one profile. Local +z
 // faces the castle. The same section is seen from both sides of the ravine.
 export const place: Place = {live: true, draw: walk};
+
+// The two uphill flights share a single section. Extrude across the stair
+// so the bevel ends at the inner face of the stone, even at the first rise.
+function towerStair(k: Kit, length: number, rise: number, n: number, outside: boolean) {
+ const run = length / n,
+  step = rise / n;
+ const face = new Shape();
+ face.moveTo(0, -0.24);
+ for (let j = 0; j < n; j++) {
+  const x = j * run,
+   y = (j + 1) * step;
+  face.lineTo(x, y - 0.005);
+  face.lineTo(x + 0.005, y);
+  face.lineTo(x + run, y);
+ }
+ face.lineTo(length, rise - 0.24);
+ k.add(new ExtrudeGeometry(face, {depth: 1.34, bevelEnabled: false}), [0, 0, -0.67], 0xc8bca6);
+
+ // Vertical ends sit square on the landing. The last tread levels out
+ // against the stone turn inside and runs flush into the gravel outside.
+ const side = new Shape();
+ side.moveTo(0, -0.35);
+ side.lineTo(0, step + 0.04);
+ side.lineTo(length - run, rise + 0.04);
+ side.lineTo(length, rise + (outside ? 0 : 0.04));
+ side.lineTo(length, rise - 0.35);
+ const curb = new ExtrudeGeometry(side, {depth: 0.15, bevelEnabled: false});
+ for (const s of [-1, 1]) {
+  const z = s * 0.745;
+  k.add(curb, [0, 0, z - 0.075], cream);
+  if (!outside) continue;
+  // Set both end posts in from the ends of the stone. Return the rail
+  // to its jamb at this height, allowing for the deeper right oak foot.
+  const inset = 0.075;
+  const rail = (x: number) => 1.03 + (x / length) * rise;
+  k.bar([inset, rail(inset), z], [s > 0 ? -0.29 : -0.105, rail(inset), s * 0.91], 0.028, iron, 8);
+  k.bar([inset, rail(inset), z], [length - inset, rail(length - inset), z], 0.028, iron, 8);
+  for (const x of [inset, length / 2, length - inset]) {
+   const top = rail(x);
+   const base = Math.min((x / length) * rise + step + 0.04, rise + ((length - x) / run) * 0.04);
+   k.post([x, (top + base) / 2, z], 0.024, 0.024, top - base, iron, 8);
+   k.post([x, base, z], 0.053, 0.053, 0.076, iron, 8);
+  }
+ }
+}
+
 function walk(k: Kit) {
  const steel = 0x343336,
   wood = 0x473128,
@@ -17,6 +63,7 @@ function walk(k: Kit) {
  const leaves = createIndividualLeaves(22, 0.24).deleteAttribute('color'),
   bloom = createIndividualLeaves(10, 0.42).deleteAttribute('color');
  const crown = new IcosahedronGeometry(1, 1);
+ const sprig = createIndividualLeaves(38, 0.23).deleteAttribute('color');
  const greens = [0x748544, 0x566d32, 0x8a934e, 0x5b743e];
  for (let i = 0; i < ronde.length - 1; i++) {
   const [a, y, b] = ronde[i],
@@ -28,8 +75,28 @@ function walk(k: Kit) {
    garden = i >= 14 && i < 22;
   const width = gallery ? 1.84 : bridge ? 1.43 : i >= 22 ? 1.49 : 1.65;
   const h = width / 2;
-  // The terrace mesh carries the stone landing under the oak frame.
-  if (i === 24) continue;
+  // Join the two square flight ends. Only this horizontal slab turns.
+  if (i === 24) {
+   for (const side of [-1, 0, 1]) {
+    const landing = new Shape();
+    for (const flight of [i - 1, i + 1]) {
+     const [x, , z] = ronde[flight],
+      [ex, , ez] = ronde[flight + 1];
+     const angle = Math.atan2(ex - x, ez - z);
+     const inner = flight < i;
+     for (const sign of inner ? [-1, 1] : [1, -1]) {
+      const d = side * h + sign * (side ? 0.075 : 0.67);
+      const px = (inner ? ex : x) + Math.cos(angle) * d,
+       pz = (inner ? ez : z) - Math.sin(angle) * d;
+      if (inner && sign < 0) landing.moveTo(px, pz);
+      else landing.lineTo(px, pz);
+     }
+    }
+    const slab = new ExtrudeGeometry(landing, {depth: 0.27, bevelEnabled: false}).rotateX(Math.PI / 2);
+    k.add(slab, [0, y + (side ? 0.04 : 0), 0], side ? cream : 0xc8bca6);
+   }
+   continue;
+  }
   k.at([a, y, b], Math.atan2(b - v, u - a), () => {
    const level = (x: number) => (rise * x) / L;
    const pitch = new Quaternion().setFromAxisAngle(stem, Math.atan2(rise, L));
@@ -44,6 +111,7 @@ function walk(k: Kit) {
     );
    }
    const n = flights[i];
+   if (i >= 23) return towerStair(k, L, rise, n, i === 25);
    if (n) {
     for (let j = 0; j < n; j++) {
      const at = ((j + 0.5) * L) / n,
@@ -196,9 +264,7 @@ function walk(k: Kit) {
      strip(z, 0.11, 0.46, 0.14, edge, 0);
      strip(z, 0.16, 0.055, 0.155, cream, 0);
     } else strip(z, 0.105, 0.31, 0.135, edge);
-    if (i === 23 || (s > 0 && !n && i !== 5)) continue;
-    // Return the two outside rails into the jambs at the threshold.
-    if (i === 25) k.bar([0, 1.03, z], [-0.4, 1.03, s * 0.92], 0.028, iron, 6);
+    if (s > 0 && !n && i !== 5) continue;
     const fence = i === 0 || garden || (i >= 8 && !n);
     for (let j = 0; j <= posts; j++) {
      const x = (j * L) / posts;
@@ -243,7 +309,7 @@ function walk(k: Kit) {
  for (const tower of [true, false]) {
   const half = 0.92;
   for (const side of [-1, 0, 1]) {
-   const lining = new BoxGeometry(1, 1, 1, 1, tower && side ? 3 : 1, tower || side ? 1 : 12);
+   const lining = new BoxGeometry(1, 1, 1, 1, 1, tower || side ? 1 : 12);
    const p = lining.attributes.position;
    for (let j = 0; j < p.count; j++) {
     const end = p.getX(j) > 0;
@@ -254,14 +320,9 @@ function walk(k: Kit) {
      : end
        ? -120.41 + 0.585 * Math.max(0, z + 241.877)
        : -121.35 + 0.585 * Math.max(0, z + 241.59);
-    const top = tower ? 32.55 + 0.16 * (z + 187.9) : 40.5;
+    const top = tower ? (end ? 33.45 : 32.55) : 40.5;
     const y = side && p.getY(j) < 0 ? (tower ? 29.3 : 37.7) : top + 0.06 * p.getY(j);
-    // The upper storey steps back from the base of the tower.
-    if (tower && side && end && p.getY(j) < 0.5) {
-     const lower = p.getY(j) < 0;
-     p.setXYZ(j, x, p.getY(j) === -0.5 ? y : 32.737, lower ? -181.956 - 0.464 * offset : z);
-    } else if (tower && side && Math.abs(p.getY(j)) < 0.5) p.setXYZ(j, x, top - (p.getY(j) < 0 ? 0.32 : 0.08), z);
-    else p.setXYZ(j, x, y, z);
+    p.setXYZ(j, x, y, z);
    }
    lining.computeVertexNormals();
    k.add(lining, [0, 0, 0], side ? 0xa3957b : 0x978b76);
@@ -278,6 +339,18 @@ function walk(k: Kit) {
   k.box([0, -0.081, -0.098], [1.85, 0.17, 0.31], shade);
   k.box([0, 0.034, 0.105], [2.43, 0.045, 0.032], shade);
   for (const s of [-1, 1]) {
+   // The stone beds turn around the oak feet. Low evergreen mounds
+   // remain in winter when the seasonal blossoms are withdrawn.
+   for (let z = 0.36; z < 2.71; z += 0.21) {
+    for (let u = z < 0.7 ? 1.462 : 1.188; u < (s > 0 ? 1.53 : 2.61 + z * 0.0625); u += 0.26) {
+     const r = 0.122 + k.random() * 0.045;
+     const centre: [number, number, number] = [s * (u + (k.random() - 0.5) * 0.066), -0.048, z + k.random() * 0.065];
+     const height = 0.082 + k.random() * 0.082;
+     k.add(crown, centre, 0x344321, 'leaves', [r * 0.82, height * 0.7, r * 0.79]);
+     const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), k.random() * 6.28);
+     k.add(sprig, centre, greens[Math.floor(k.random() * 4)], 'leaves', [r, height, r], turn);
+    }
+   }
    const x = s * 1.065;
    k.box([x, -1.25, -0.07], [0.31, 2.5, 0.3], oak);
    k.box([s * 0.932, -1.22, 0.077], [0.046, 2.44, 0.045], worn);

@@ -10,9 +10,11 @@ Beyond the gallery the route drops to the north gate, turns around the tip of th
 
 Open `#look/-86.095,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
 
-The last flight runs perpendicular to the tower through the midpoint of the south façade. The garden entrance stays in place. The passage turns slightly inside the tower to meet the new stair axis. The terrace paving meets the wall just behind the oak posts on both sides. Looking down the stairs, the left bed runs 2.75 m along the stair to within 15 cm of the tower. It widens from 1.75 m at the tower to 1.92 m at the terrace end to follow the retaining wall. The right trough remains 0.50 m wide and 2.20 m long. Their rims stand 22 cm above the gravel. The two stair flights meet on a level stone landing 49 cm long on the centreline. Both terrace rails return into the oak jambs. The inner flight has no rails. These dimensions are model design choices.
+The last flight runs perpendicular to the tower through the midpoint of the south façade. The garden entrance stays in place. From the garden, nine rises lead to a flat turn of about 22.7° beneath the oak frame, then eleven rises reach the terrace. Both flights use 175 mm risers, 278 mm treads and 5 mm bevels. The stone borders are 15 cm wide on either side of a 1.34 m clear stair. The landing measures 49 cm on the centreline. Raising it 35 mm made the two pitches equal without moving either end of the route. The terrace rails end at the oak jambs. The inner flight has no rails.
 
-The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The oak posts, strapped lintel and 2.8 m rise of the terrace window are design choices for the model. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
+Looking down the stairs, the left bed follows the angled retaining wall and widens to 1.92 m. The right trough measures 65 cm across. Both beds are 2.75 m long and reach within 15 cm of the tower, with recesses around the projecting wooden feet. Their limestone rims stand 22 cm above the gravel. Low evergreen mounds remain visible when the seasonal flowers disappear. These dimensions and planting choices are illustrative.
+
+The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The oak posts, strapped lintel and 2.8 m rise of the terrace window are design choices for the model. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centreline within 69 cm on either side, narrowing to 63 cm on the tower flights and landing to clear the stone edges. Outside that strip the ordinary ground and roof checks apply.
 
 ## What the distances mean
 
@@ -34,7 +36,7 @@ The table uses LV95 metres and LN02 heights. Values are model controls rounded f
 | 133.6 m | Garden walk | 2561101.0 | 1204716.0 | 462.32 | Straight exposed run. Check fence offset and extent of rounded paving. |
 | 146.6–151.8 m | Garden steps | 2561109.9 | 1204700.1 | 458.10 | Low point followed by a slight rise. Two groups of six are provisional. |
 | 164.2 m | Tower entrance | 2561113.7 | 1204688.4 | 458.72 | Check the lining and the true soffit in the passage. |
-| 170.3–170.8 m | Recessed landing | 2561114.3–2561114.5 | 1204682.3–1204681.9 | 460.40 | Level across the turn under the arch. |
+| 170.3–170.8 m | Recessed landing | 2561114.3–2561114.5 | 1204682.3–1204681.9 | 460.435 | Model level across the turn under the oak frame. |
 | 173.8 m | Upper landing | 2561116.1 | 1204679.3 | 462.36 | Tie to the existing gravel. Verify the last tread at both edges. |
 
 ## Construction and review plan
