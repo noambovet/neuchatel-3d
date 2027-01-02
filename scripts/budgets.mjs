@@ -97,11 +97,17 @@ const triangles = plan =>
  Object.values(plan?.batches ?? {}).reduce((sum, batch) => sum + batch.indices / 3, 0) +
  (plan?.terrace ? triangles(plan.terrace) : 0);
 /** Per landmark of the unpacked architecture.pack: the triangles drawn at every distance
- * (its main parts, without paving) and the near-only ones (`k.fine`). */
+ * (its main parts, without paving) and the others: the near-only ones (`k.fine`) and, for a
+ * front with a light version, the body that version replaces beyond 430 m. */
 export function landmarkTriangles(pack) {
  const {places} = JSON.parse(pack.subarray(4, 4 + pack.readUInt32LE(0)));
  return Object.fromEntries(
-  Object.entries(places).map(([id, place]) => [id, [triangles(place), triangles(place.close)]])
+  Object.entries(places).map(([id, place]) => [
+   id,
+   place.light
+    ? [triangles(place.light), triangles(place) + triangles(place.close)]
+    : [triangles(place), triangles(place.close)]
+  ])
  );
 }
 /** The landmarks whose always-drawn triangles grew the most since the limits were recorded. */
@@ -128,7 +134,7 @@ export function gateLandmarks(triangles, old = {}, recording = update, problems 
    found.join('\n') +
     '\n Grew the most since the limit was recorded: ' +
     (grownLandmarks(counts, old.counts) || 'no landmark') +
-    '.\n Put small parts inside k.fine(...), see docs/contributing.md. Every landmark: node scripts/check-budgets.mjs --landmarks'
+    '.\n Put small parts inside k.fine(...), see docs/adding-to-the-city.md. Every landmark: node scripts/check-budgets.mjs --landmarks'
   );
  return JSON.stringify(limits) === JSON.stringify(old.limits) ? old : {limits, counts};
 }

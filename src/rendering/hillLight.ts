@@ -5,7 +5,7 @@ import type {TerrainGrid} from '../data/geography';
 // Red stores lantern falloff, green canopy occlusion and blue ground cover.
 export const lampsOn = {value: 0},
  treesOn = {value: 1};
-export function groundLight(g: TerrainGrid & {lanterns: number[][]}, data: District) {
+export function groundLight(g: TerrainGrid & {lanterns: number[][]}, data: District, hanging: THREE.Vector3[] = []) {
  const w = g.width * 4,
   h = g.depth * 4,
   bytes = new Uint8Array(w * h * 4);
@@ -26,6 +26,7 @@ export function groundLight(g: TerrainGrid & {lanterns: number[][]}, data: Distr
  for (const [x, z] of g.lanterns) spot(x, z, 9, 0, 1);
  // The lantern over the landing hangs from a cable.
  spot(-194.2, -127.9, 8, 0, 0.83);
+ for (const {x, z} of hanging) spot(x, z, 5, 0, 0.89);
  for (const [x, z, r] of data.trees) {
   spot(x, z, r * 1.28, 1, 0.53);
   spot(x, z, 1.15, 1, 0.9);

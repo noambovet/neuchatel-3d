@@ -312,29 +312,12 @@ data.lanterns = [
  [-139.5, -169.75],
  [-156.12, -139.81],
  [-181.6, -129.55],
- [-121.75, -158.5],
- [-110.5, -158.7],
+ [-125.32, -158.88],
  [-123, -196],
  [-134, -209],
  [-140.2, -146.9],
  [-208, -150]
 ];
-// Extend the two stone landings underneath adjacent treads once,
-// when processing a fresh survey. The ramp has no overlap.
-if (!data.island)
- for (const {points, plain} of data.landings) {
-  if (plain) continue;
-  for (const [end, near] of [
-   [points[0], points[1]],
-   [points.at(-1), points.at(-2)]
-  ]) {
-   const dx = end[0] - near[0],
-    dz = end[1] - near[1],
-    k = 0.4 / Math.hypot(dx, dz);
-   end[0] = +(end[0] + dx * k).toFixed(4);
-   end[1] = +(end[1] + dz * k).toFixed(4);
-  }
- }
 // Rounded tip of the planting island between the two streets.
 data.island = [
  [-191.54, -127.07],

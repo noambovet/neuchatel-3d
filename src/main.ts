@@ -21,6 +21,7 @@ import {Sky} from 'three/addons/objects/Sky.js';
 import {photographicSky} from './rendering/atmosphere';
 import {createWater} from './rendering/water';
 import {lakeShape} from './places/breakwater';
+import {shortGrass} from './ground/grass';
 import {createTerrain, createRoads} from './ground/terrain';
 import {keepArray, releaseArraysAfterUpload} from './rendering/releaseCopies';
 import {graphicsLost} from './app/switches';
@@ -67,7 +68,7 @@ import {sunToggle} from './app/sunToggle';
 import {savePhoto} from './app/savePhoto';
 import {openFeedback} from './app/feedback';
 import {newVersion} from './app/newVersion';
-import {welcome} from './app/welcome';
+import {welcome, welcomeMenu} from './app/welcome';
 import {createDaylight} from './rendering/daylight';
 import {swissHour} from './rendering/solar';
 import {lakeReflection} from './rendering/lakeReflection';
@@ -161,6 +162,7 @@ const pipeline = createRenderPipeline(renderer, scene, camera, {
   snow,
   ...(fallingLeaves ? [fallingLeaves] : []),
   ...(layers.distant ? [layers.distant] : []),
+  ...(layers.terrain?.children.filter(c => c.userData.excludeFromAO) ?? []),
   ...(layers.vegetation ? layers.vegetation.children.filter(c => c.userData.excludeFromAO) : [])
  ]
 });
@@ -254,13 +256,19 @@ async function init() {
   water.geometry = new THREE.ShapeGeometry(shape);
   const hill = prepareHill(geography, district, hillData);
   hillLayers = hill.setLayers;
+  ground.stairFloor = hill.stairFloor;
   const streetPlan = gradePlaces(geography);
   const west = westStreets(geography);
   // The worker can assemble the surrounding mountains while we build the city.
   const regionalTerrain = createDistantTerrain(geography, ground);
   ground.add(geography.hill!, hill.terrain.geometry.attributes.position.array, true);
   const {group: landscape, districts, detail} = createTerrain(geography, ground, plants, wake);
-  updateCourts = detail.update;
+  const grass = shortGrass(ground, phone, (x, z) => hill.lawn(x, z) ?? detail.lawn(x, z));
+  reflection.paving.push(grass.mesh.material);
+  updateCourts = (eye, travelling) => {
+   detail.update(eye, travelling);
+   grass.update(eye, travelling, detail.cover.version, camera);
+  };
   layers.terrain = landscape;
   landscape.add(hill.terrain);
   const vinePaths = vineyardPaths(geography, plants.vineyards, ground);
@@ -303,6 +311,9 @@ async function init() {
   camera.lookAt(controls.target);
   const early = scene.environment && !renderer.getContext().isContextLost();
   if (early) pipeline.prewarm(phone ? [inView([landscape])] : Object.values(layers));
+  // Compile close grass only when a patch is actually in view.
+  seasonalSurface(grass.mesh, true);
+  landscape.add(grass.mesh);
   await stage('Preparing buildings and landmarks', 'buildings');
   const buildings = loadBuildings(district, geography, measured, ground);
   layers.buildings = buildings.group;
@@ -359,9 +370,11 @@ async function init() {
   if (!phone) {
    const groups = new Map(layers.buildings.children.map(group => [group.name, group]));
    for (const {id, target} of sites) {
-    const group = groups.get(id);
-    if (group && !reflection.extras.includes(group))
-     reflection.places.push({group, target: new THREE.Vector3().fromArray(target)});
+    for (const name of [id, id + ' afar']) {
+     const group = groups.get(name);
+     if (group && !reflection.extras.includes(group))
+      reflection.places.push({group, target: new THREE.Vector3().fromArray(target)});
+    }
    }
   }
   layers.buildings.add(postalTime.dial);
@@ -390,6 +403,7 @@ async function init() {
   const trees = plantDistrict(district, geography, layers.vegetation);
   sceneDetail = (camera, moving, maximum, inMotion) => {
    buildings.updateTrim(camera, maximum);
+   hill.detail(camera, maximum);
    roadNetwork.updatePavements(camera.position);
    trees(camera, moving, maximum);
    vegetation.updateCrowns(camera, moving && !maximum);
@@ -743,7 +757,8 @@ forgetLocation = locationControl(
   flight.returnAngles = {from, to};
   controls.enabled = !fly;
   wake();
- }
+ },
+ () => street && {walker: street, roads: geography.roads, ground, wake}
 );
 function streetZoom(factor: number) {
  if (!street || transition) return;
@@ -803,6 +818,7 @@ shareView(currentView, () => {
  const spot = street?.point;
  return spot && spotHash(spot);
 });
+welcomeMenu();
 const {settingsPanel, settingsButton} = settingsTabs();
 const canvas = renderer.domElement;
 const setHidden = hideControls(canvas, settingsPanel, settingsButton, sunButton);
