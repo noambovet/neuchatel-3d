@@ -19,7 +19,8 @@ function check(t, {files = [name], enabled = true, limits = exact, update = fals
  mkdirSync(join(cwd, 'dist/assets'), {recursive: true});
  for (const file of files) writeFileSync(join(cwd, 'dist/assets', file), body);
  writeFileSync(join(cwd, 'perf-budgets.json'), JSON.stringify({...budgets, phoneDetail: limits}));
- const env = {...process.env, VITE_PHONE_SKIES: '0', VITE_PHONE_DETAIL: enabled ? '1' : '0'};
+ // A worker's FEATURE_BRANCH would refuse --update before the guard under test.
+ const env = {...process.env, FEATURE_BRANCH: '0', VITE_PHONE_SKIES: '0', VITE_PHONE_DETAIL: enabled ? '1' : '0'};
  const result = spawnSync(process.execPath, [checker, ...(update ? ['--update'] : [])], {cwd, env, encoding: 'utf8'});
  assert.ifError(result.error);
  return result;
