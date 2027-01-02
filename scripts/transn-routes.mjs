@@ -1,6 +1,7 @@
 // Compile continuous directed street paths offline. See docs/transn.md for the Overpass query.
 import {readFileSync, writeFileSync} from 'node:fs';
 import {createNetwork, permits} from '../src/moving/network/index.ts';
+import {platformFor} from './transn-platforms.mjs';
 
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const network = createNetwork(read('public/data/traffic-network.json'));
@@ -55,7 +56,8 @@ function match(line, stops) {
  const candidates = stops.map(stop =>
   streets
    .map(e => project(e, anchor(stop)))
-   .filter(c => c && c.error < 80)
+   // A reviewed platform is known: the bus must pass beside it.
+   .filter(c => c && (stop.node ? c.error < 15 && !c.left : c.error < 80))
    .map(c => ({...c, cost: c.error * 9 + (c.left ? 45 : 0) + (penalty(c.edge) - 1) * 35}))
    .sort((a, b) => a.cost - b.cost)
    .slice(0, 18)
@@ -115,7 +117,49 @@ for (const {line, calls, direction} of timetable.patterns) {
  const key = [line, ...calls.map(c => c[0])].join('|');
  if (!keys.has(key)) {
   const stops = calls.map(c => timetable.stops[c[0]]);
-  const {path, calls: offsets} = match(line, stops);
+  // Match on the reviewed platform where there is one. At a first or last
+  // call nothing else tells which side of a square the bus uses.
+  const {path, calls: offsets} = match(
+   line,
+   stops.map((stop, j) => ({...stop, ...platformFor(line, calls[j][0])}))
+  );
+  // Then settle the call beside the platform: within 60 m along the path,
+  // and never past a neighbouring call.
+  calls.forEach(([id], j) => {
+   const platform = platformFor(line, id);
+   if (!platform) return;
+   // A trip that starts here begins at the feed's point. Where the platform
+   // lies further back, start on the street that leads in.
+   for (let k = 0; !j && k < 4; k++) {
+    const first = project(path[0], platform);
+    if (first.at > 0.5) break;
+    const lead = streets
+     .filter(e => e !== path[0] && network.next('bus', e).includes(path[0]))
+     .map(e => project(e, platform))
+     .filter(c => c && !c.left && c.error < first.error)
+     .sort((a, b) => a.error - b.error)[0];
+    if (!lead) break;
+    path.unshift(lead.edge);
+    for (let i = 0; i < offsets.length; i++) offsets[i] += lead.edge.length;
+   }
+   let start = 0,
+    best;
+   for (const edge of path) {
+    if (start < offsets[j] + 60 && start + edge.length > offsets[j] - 60) {
+     const c = project(edge, platform);
+     const at = start + c.at;
+     if (!c.left && Math.abs(at - offsets[j]) <= 60 && (!best || c.error < best.error)) best = {error: c.error, at};
+    }
+    start += edge.length;
+   }
+   const at = best && best.at - platform.short;
+   // Not expected: the match above already passes beside the platform.
+   if (!best || best.error > 15 || at <= (offsets[j - 1] ?? -1) || at >= (offsets[j + 1] ?? Infinity)) {
+    console.error('Platform off the path:', line, direction, id);
+    return;
+   }
+   offsets[j] = at;
+  });
   const marks = offsets.map(x => Math.round(x * 100));
   const legs = [];
   let start = 0;

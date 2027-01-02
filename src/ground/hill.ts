@@ -1,211 +1,92 @@
 import {rondeGrade} from './ronde';
+import {groundCover} from './green';
+import {castleStairLimestone, hochbergRubble} from '../rendering/hochbergFinishes';
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
 import {hillGround} from './hillGround';
-import {groundLight} from '../rendering/hillLight';
+import {groundLight, lampsOn} from '../rendering/hillLight';
+import {
+ chateauStairSurface,
+ fitChateauStairs,
+ flightPath,
+ section,
+ treadLevel,
+ type HillFlight,
+ type HillLanding,
+ type StairPiece,
+ type StairSection
+} from './chateauStairs';
+import {stairCafeFloor} from '../places/stairCafeLayout';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
 import {donjonGrade} from '../roads/donjonPass';
 import type {District} from './district';
 import {collegialeClear} from '../roads/collegialePass';
-import {gradeHochberg, hochbergTerraces, loadHochbergTerraces, onHochberg} from './hochbergTerraces';
+import {
+ gradeHochberg,
+ hochbergTerraces,
+ loadHochbergTerraces,
+ onHochberg,
+ terraceHeight,
+ terraceLawn
+} from './hochbergTerraces';
 
 type Path = number[][];
-interface Flight {
- id: number;
- points: Path;
- start: number;
- end: number;
- width: number;
- count: number;
- rail: boolean;
-}
 interface Hill extends TerrainGrid {
  replaced: number[];
  walls: {id: number; points: Path}[];
- flights: Flight[];
- // Each point is east, south, width and level.
- landings: {points: Path; plain?: number; intermediate?: boolean; lower?: boolean}[];
+ flights: HillFlight[];
+ landings: HillLanding[];
  curbs: Path[];
  retainingEdge: Path;
 }
 const V = THREE.Vector3;
 
-// The mapped axis meets a house corner. Fit the short descent inside the
-// clear strip beside it. Keep the mapped totals and both surveyed levels.
-// The seven/eleven split and the length of the sett break are estimates.
-const bendWidth = 1.94;
-function fitCastleBend(data: Hill) {
- const flight = data.flights.find(f => f.id === 27358278 && f.count === 18);
- if (!flight) return;
- const [a, b] = flight.points;
- const run = Math.hypot(b[0] - a[0], b[1] - a[1]);
- const dx = (b[0] - a[0]) / run,
-  dz = (b[1] - a[1]) / run;
- const width = bendWidth,
-  shift = 1.13,
-  start = -0.32,
-  end = run + 0.48;
- const point = (u: number) => [a[0] + dx * u + dz * shift, a[1] + dz * u - dx * shift];
- const first = point(start),
-  last = point(end);
- for (const {points, plain} of data.landings) {
-  if (plain) continue;
-  for (const p of points) {
-   const match = (q: number[]) => p[0] === q[0] && p[1] === q[1];
-   const join = match(a) ? first : match(b) ? last : undefined;
-   if (join) [p[0], p[1], p[2]] = [join[0], join[1], width];
-  }
- }
- const pause = 1.02,
-  going = (end - start - pause) / flight.count;
- const middle = THREE.MathUtils.lerp(flight.start, flight.end, 7 / flight.count);
- const stop = start + 7 * going;
- const part = (u: number, v: number, top: number, bottom: number, count: number) => ({
-  ...flight,
-  points: [point(u), point(v)],
-  width,
-  start: top,
-  end: bottom,
-  count
- });
- data.flights.splice(
-  data.flights.indexOf(flight),
-  1,
-  part(start, stop, flight.start, middle, 7),
-  part(stop + pause, end, middle, flight.end, 11)
- );
- data.landings.push({points: [stop, stop + pause].map(u => [...point(u), width, middle]), intermediate: true});
-
- // Lower the backing grid under the shifted steps. Blend at the shoulders
- // so the hill cannot show through the treads or bury the landing.
- const col = data.width / (data.columns - 1),
-  row = data.depth / (data.rows - 1);
- for (let j = Math.floor((last[1] - 3 - data.minZ) / row); j <= (first[1] + 3 - data.minZ) / row; j++)
-  for (let i = Math.floor((first[0] - 3 - data.minX) / col); i <= (last[0] + 3 - data.minX) / col; i++) {
-   const x = data.minX + i * col - a[0],
-    z = data.minZ + j * row - a[1];
-   const u = x * dx + z * dz,
-    v = Math.abs(z * dx - x * dz + shift);
-   const d = Math.max(v - width / 2, start - u, u - end);
-   if (d >= 0.85) continue;
-   const steps = THREE.MathUtils.clamp(
-    (u - start - THREE.MathUtils.clamp(u - stop, 0, pause)) / going,
-    0,
-    flight.count
-   );
-   const y = 429 + THREE.MathUtils.lerp(flight.start, flight.end, steps / flight.count) - 0.14;
-   const k = j * data.columns + i;
-   data.heights[k] = THREE.MathUtils.lerp(y, data.heights[k], THREE.MathUtils.smoothstep(d, 0.32, 0.85));
-  }
-}
-
-// Distances along the three mapped ways. Low-gradient patches in the 2025
-// point cloud are landings. Keep 43 + 10 rises and the existing street tie.
-function fitLowerStairs(data: Hill) {
- const ids = [498101388, 498101389, 1436510440];
- const [long, turn, foot] = ids.map(id => data.flights.find(f => f.id === id));
- if (!long || !turn || !foot) return;
- const line = new THREE.CurvePath<THREE.Vector3>();
- const ends: number[] = [];
- for (const f of [long, turn, foot]) {
-  for (let i = 1; i < f.points.length; i++) {
-   const [x, z] = f.points[i - 1],
-    [u, v] = f.points[i];
-   line.add(new THREE.LineCurve3(new V(x, 0, z), new V(u, 0, v)));
-   ends.push(line.getLength());
-  }
- }
- const total = line.getLength(),
-  corner = ends[long.points.length - 2];
- const at = (d: number) => {
-  const p = line.getPoint(d / total);
-  return [p.x, p.z];
- };
- data.flights = data.flights.filter(f => !ids.includes(f.id));
- const segments: number[][] = [];
- let from = 0,
-  start = long.start;
- for (const [to, end, count] of [
-  [2.88, 27.33, 9],
-  [3.87, 27.33, 0],
-  [6.32, 25.83, 9],
-  [7.32, 25.83, 0],
-  [9.07, 24.77, 6],
-  [9.78, 24.77, 0],
-  [11.94, 23.44, 7],
-  [13.74, 23.44, 0],
-  [17.4, 21.4, 12],
-  [corner + 1.76, 21.4, 0],
-  [corner + 4.78, foot.end, turn.count + foot.count],
-  [total, foot.end, 0]
- ]) {
-  const base = from > corner ? turn : long;
-  const points = [from, ...ends.filter(d => d > from + 0.01 && d < to - 0.01), to].map(at);
-  if (count) data.flights.push({...base, start, end, count, points});
-  else data.landings.push({points: points.map(([x, z]) => [x, z, base.width, start]), lower: true});
-  const [x, z] = points[0],
-   [u, v] = points[points.length - 1];
-  segments.push([x, z, u - x, v - z, start, end - start]);
-  from = to;
-  start = end;
- }
- // Recess the old ramp only under the revised runs. Preserve both streets.
- const column = (x: number) => Math.round(((x - data.minX) * (data.columns - 1)) / data.width);
- const row = (z: number) => Math.round(((z - data.minZ) * (data.rows - 1)) / data.depth);
- for (let j = row(-165); j <= row(-142); j++)
-  for (let i = column(-95); i <= column(-75); i++) {
-   const x = data.minX + (i * data.width) / (data.columns - 1),
-    z = data.minZ + (j * data.depth) / (data.rows - 1);
-   let best = 1.65 ** 2;
-   const k = j * data.columns + i;
-   let h = data.heights[k];
-   for (const [a, b, dx, dz, y, rise] of segments) {
-    const t = THREE.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1);
-    const d = (x - a - t * dx) ** 2 + (z - b - t * dz) ** 2;
-    if (d < best) {
-     best = d;
-     h = 429 + y + t * rise - 0.13;
-    }
+type HangingLantern = {wall: THREE.Vector3; shade: THREE.Vector3};
+function hangingLanterns(flights: Map<StairPiece, StairSection[]>): HangingLantern[] {
+ // Piece from the street (41 risers, landing, 18, landing, 43) and its row,
+ // then the distance behind the stair edge to the surveyed façade at bracket height.
+ const pieces = [...flights.values()];
+ return [
+  [0, 38, 0.42],
+  [2, 18, 0.46],
+  [4, 4, 0.4],
+  [4, 26, 0.41]
+ ].flatMap(([piece, i, reach]) => {
+  const row = pieces[piece]?.[i];
+  if (!row) return [];
+  const outward = row.houses.clone().sub(row.rampart).normalize();
+  return [
+   {
+    wall: row.houses.clone().addScaledVector(outward, reach),
+    shade: row.rampart.clone().lerp(row.houses, 0.64)
    }
-   data.heights[k] = THREE.MathUtils.lerp(h, data.heights[k], THREE.MathUtils.smoothstep(best, 1.18 ** 2, 1.65 ** 2));
-  }
+  ];
+ });
 }
 
-// A continuous offset on either side of each route, including turning steps.
-function section(points: THREE.Vector3[], i: number, offset: number) {
- const axis = (a: number, b: number) => {
-  const d = points[b].clone().sub(points[a]);
-  return new V(-d.z, 0, d.x).normalize();
- };
- const p = points[i];
- if (!i) return p.clone().addScaledVector(axis(0, 1), offset);
- if (i === points.length - 1) return p.clone().addScaledVector(axis(i - 1, i), offset);
- const left = axis(i - 1, i),
-  bisect = left
-   .clone()
-   .add(axis(i, i + 1))
-   .normalize();
- return p.clone().addScaledVector(bisect, offset / Math.max(0.65, left.dot(bisect)));
-}
-
-function construction(data: Hill) {
+function construction(data: Hill, fitted: Map<StairPiece, StairSection[]>, lanterns: HangingLantern[]) {
  const positions: number[] = [],
   colors: number[] = [],
-  finishes: number[] = [];
+  stairCoords: number[] = [];
  const rock = new THREE.Color(0xb19d7e),
   cap = new THREE.Color(0xd2c4aa);
  const riser = new THREE.Color(0x877966),
   iron = new THREE.Color(0x353632);
  const tread = new THREE.Color(0xb0a692),
-  sett = new THREE.Color(0x999999);
- const granite = new THREE.Color(0xa6a5a2),
-  nose = new THREE.Color(0xcac8bf);
- function quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, color: THREE.Color) {
+  sett = new THREE.Color(0xa39d90);
+ const wornTread = new THREE.Color(0x929083),
+  wornRiser = new THREE.Color(0x807b6e),
+  wornEdge = new THREE.Color(0x9d978c);
+ function quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, color: THREE.Color, tread = -1) {
+  const across = b.clone().sub(a).setY(0).normalize(),
+   along = d.clone().sub(a).setY(0).normalize();
+  const centre = a.clone().lerp(b, 0.5);
   for (const p of [a, b, c, a, c, d]) {
    positions.push(p.x, p.y, p.z);
-   finishes.push(color === sett ? 1 : color === granite || color === nose || color === iron ? 2 : 0);
    colors.push(color.r, color.g, color.b);
+   stairCoords.push(p.dot(across) - centre.dot(across), p.dot(along) - a.dot(along), tread);
   }
  }
  // Continuous top with capped vertical sides. Offsets are measured from the
@@ -222,33 +103,115 @@ function construction(data: Hill) {
   offset = 0,
   // A landing can narrow from one end to the other.
   width1 = width,
-  offset1 = offset
+  offset1 = offset,
+  tread = -1
  ) {
   const a = section(path, i, offset - width / 2).setY(y0),
    b = section(path, i, offset + width / 2).setY(y0);
   const c = section(path, i + 1, offset1 + width1 / 2).setY(y1),
    d = section(path, i + 1, offset1 - width1 / 2).setY(y1);
+  block(a, b, c, d, depth, top, side, tread);
+ }
+ function block(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+  c: THREE.Vector3,
+  d: THREE.Vector3,
+  depth: number,
+  top: THREE.Color,
+  side: THREE.Color,
+  tread = -1
+ ) {
   const ring = [a, b, c, d],
    bottom = ring.map(p => p.clone().setY(p.y - depth));
-  quad(a, b, c, d, top);
+  quad(a, b, c, d, top, tread);
   for (let k = 0; k < 4; k++) {
    const next = (k + 1) % 4;
    quad(ring[next], ring[k], bottom[k], bottom[next], side);
   }
   quad(bottom[3], bottom[2], bottom[1], bottom[0], side);
  }
- function picket(p: THREE.Vector3) {
-  slab([p.clone().add(new V(-0.01, 0, 0)), p.clone().add(new V(0.01, 0, 0))], 0, 0.02, p.y + 1, p.y + 1, 0.76, iron);
+ // Round forged bars replace the box sections on the upper Château flight.
+ function roundBar(a: THREE.Vector3, b: THREE.Vector3, radius: number) {
+  const axis = b.clone().sub(a).normalize();
+  const radial = new V(1, 0, 0).cross(axis).normalize().multiplyScalar(radius);
+  for (let j = 0; j < 8; j++) {
+   const u = radial.clone().applyAxisAngle(axis, (j * Math.PI) / 4);
+   const v = radial.clone().applyAxisAngle(axis, ((j + 1) * Math.PI) / 4);
+   quad(a.clone().add(u), a.clone().add(v), b.clone().add(v), b.clone().add(u), iron);
+  }
+ }
+ // Stone cheeks along both edges of a fitted row, and the round rail with
+ // its posts where there is one.
+ function cheeks(a: StairSection, b: StairSection, end: boolean, posts?: (edge: 'rampart' | 'houses') => number) {
+  for (const edge of ['rampart', 'houses'] as const) {
+   const aa = a[edge],
+    bb = b[edge];
+   const lengthA = a.rampart.distanceTo(a.houses),
+    lengthB = b.rampart.distanceTo(b.houses);
+   const inward = edge === 'rampart' ? 'houses' : 'rampart';
+   const borderA = aa
+    .clone()
+    .lerp(a[inward], 0.085 / lengthA)
+    .setY(aa.y + 0.225);
+   const borderB = bb
+    .clone()
+    .lerp(b[inward], 0.085 / lengthB)
+    .setY(bb.y + 0.225);
+   const rimA = aa.clone().setY(aa.y + 0.225),
+    rimB = bb.clone().setY(bb.y + 0.225);
+   if (edge === 'rampart') block(rimA, borderA, borderB, rimB, 0.82, cap, rock);
+   else block(borderA, rimA, rimB, borderB, 0.82, cap, rock);
+   if (!posts) continue;
+   const from = borderA.clone().lerp(rimA, 0.67),
+    to = borderB.clone().lerp(rimB, 0.67);
+   roundBar(from.clone().setY(aa.y + 1.01), to.clone().setY(bb.y + 1.01), 0.023);
+   const bars = posts(edge);
+   for (let j = 0; j < bars; j++) {
+    const p = from.clone().lerp(to, j / bars);
+    roundBar(p, p.clone().add(new V(0, 0.785, 0)), bars > 1 ? 0.012 : 0.018);
+   }
+   if (end) roundBar(to, to.clone().setY(bb.y + 1.01), 0.018);
+  }
+ }
+ const pieces = [...fitted.values()];
+ // Whether the piece before each fitted piece, walking down, has a rail.
+ const railAbove = new Map<StairPiece, boolean>();
+ let rail = false;
+ for (const piece of fitted.keys()) {
+  railAbove.set(piece, rail);
+  if ('rail' in piece) rail = piece.rail;
  }
  function route(points: Path) {
   return points.map(([x, z]) => new V(x, sampleGrid(data, x, z), z));
  }
  for (const curb of data.curbs) {
   const path = route(curb);
-  for (let i = 0; i < path.length - 1; i++)
-   // The survey path runs on under the castle gate. Its kerb stops at the wall.
-   if (!collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2))
-    slab(path, i, 0.23, path[i].y + 0.105, path[i + 1].y + 0.105, 0.32, cap, rock);
+  const lift = (p: THREE.Vector3) => {
+   // Continuous paving and a flush dressed kerb are drawn by hillGround.
+   if (p.x > -140 && p.x < -123 && p.z > -176.5 && p.z < -145.2)
+    return (
+     0.105 *
+     Math.max(1 - THREE.MathUtils.smoothstep(p.z, -176.5, -174.8), THREE.MathUtils.smoothstep(p.z, -146.8, -145.2))
+    );
+   // Taper the Chateau kerbs into the shared paving at the fountain.
+   if (p.x > -95 && p.x < -77.7 && p.z > -148 && p.z < -137.5)
+    return 0.105 * (1 - THREE.MathUtils.smoothstep(p.x, -92.5, -87));
+   return 0.105;
+  };
+  for (let i = 0; i < path.length - 1; i++) {
+   const a = path[i],
+    b = path[i + 1];
+   const left = lift(a),
+    right = lift(b);
+   // Leave the passage beneath the castle gate and the fountain crossing open.
+   if (
+    Math.max(left, right) > 0.006 &&
+    !stairCafeFloor(a.x + 0.22, a.z) &&
+    !collegialeClear((a.x + b.x) / 2, (a.z + b.z) / 2)
+   )
+    slab(path, i, 0.23, a.y + left, b.y + right, 0.32, cap, rock);
+  }
  }
  for (const wall of data.walls) {
   const path = route(wall.points);
@@ -262,27 +225,76 @@ function construction(data: Hill) {
   }
  }
  for (const f of data.flights) {
-  const castle = f.id === 27358278 || f.id === 498101388 || f.id === 498101389;
-  const line = new THREE.CurvePath<THREE.Vector3>();
-  for (let i = 1; i < f.points.length; i++) {
-   const [x, z] = f.points[i - 1],
-    [u, v] = f.points[i];
-   line.add(new THREE.LineCurve3(new V(x, 0, z), new V(u, 0, v)));
+  // The final mapped way is the sloping footway from the last tread to
+  // the fountain junction. It follows the surveyed ground below the stairs.
+  if (f.id === 1436510440) continue;
+  const rows = fitted.get(f);
+  if (rows) {
+   // The flight from the street: the first piece of the fitted stair.
+   const street = rows === pieces[0];
+   if (street) {
+    const [a, b] = rows;
+    const top = treadLevel(a, b);
+    const towardStreet = a.rampart.clone().sub(b.rampart).setY(0).normalize();
+    const left = a.rampart.clone().setY(top);
+    const right = a.houses.clone().setY(top);
+    const approach = (p: THREE.Vector3) => {
+     const q = p.clone().addScaledVector(towardStreet, 0.43);
+     return q.setY(THREE.MathUtils.clamp(sampleGrid(data, q.x, q.z), top - 0.12, top + 0.045) + 0.012);
+    };
+    block(approach(left), approach(right), right, left, 0.11, wornTread, rock);
+   }
+   for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i],
+     b = rows[i + 1];
+    const level = treadLevel(a, b);
+    const l = a.rampart.clone().setY(level),
+     r = a.houses.clone().setY(level),
+     nextR = b.houses.clone().setY(level),
+     nextL = b.rampart.clone().setY(level);
+    block(l, r, nextR, nextL, 0.63, wornTread, wornRiser, i);
+    // The nosing sits just above the leading edge of the stone tread.
+    block(
+     nextL
+      .clone()
+      .lerp(l, 0.081)
+      .setY(level + 0.006),
+     nextR
+      .clone()
+      .lerp(r, 0.081)
+      .setY(level + 0.006),
+     nextR.clone().setY(level + 0.006),
+     nextL.clone().setY(level + 0.006),
+     0.038,
+     wornEdge,
+     wornRiser
+    );
+    // A post about every 1.6 m, and close balusters beside the café
+    // for the first 4.3 m from the street.
+    cheeks(
+     a,
+     b,
+     i === rows.length - 2,
+     f.rail
+      ? edge =>
+         f.id === 498101389 ? Number(i % 2 === 0) : edge === 'houses' && street && i < 14 ? 2 : Number(i % 5 === 0)
+      : undefined
+    );
+   }
+   continue;
   }
-  const path = Array.from({length: f.count + 1}, (_, i) =>
-   line.getPoint(i / f.count).setY(THREE.MathUtils.lerp(f.start, f.end, i / f.count))
-  );
+  const path = flightPath(f);
   for (let i = 0; i < f.count; i++) {
    const a = path[i],
     b = path[i + 1];
    // Imported stair treads take precedence at the direct overlap.
    if (onHochberg(a.x, a.z) && onHochberg(b.x, b.z)) continue;
    const level = Math.max(a.y, b.y) + 0.035;
-   slab(path, i, f.width, level, level, 0.57, castle ? granite : tread, riser);
+   slab(path, i, f.width, level, level, 0.57, tread, riser);
    const lead = a.y > b.y ? b : a,
     back = lead === a ? b : a;
    const lip = [lead, lead.clone().lerp(back, 0.144)];
-   slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, castle ? nose : cap);
+   slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, cap);
    for (const side of [-1, 1]) {
     const offset = side * (f.width / 2 - 0.09);
     slab(path, i, 0.22, a.y + 0.22, b.y + 0.22, 0.85, rock, rock, offset);
@@ -290,14 +302,6 @@ function construction(data: Hill) {
     slab(path, i, 0.24, a.y + 0.265, b.y + 0.265, 0.065, cap, rock, offset);
     if (!f.rail) continue;
     slab(path, i, 0.055, a.y + 1.03, b.y + 1.03, 0.065, iron, iron, offset);
-    // Close iron pickets on the open, house-facing side.
-    if (f.id === 27358278 && side === 1 && f.count < 18) {
-     for (const t of [0, 0.5]) {
-      if (t === 0 && i % 3 === 0) continue;
-      const p = section(path, i, offset).lerp(section(path, i + 1, offset), t);
-      picket(p);
-     }
-    }
     for (const j of [i, i + 1]) {
      if (j === i ? i % 3 !== 0 : j !== f.count) continue;
      const p = section(path, j, offset);
@@ -315,23 +319,31 @@ function construction(data: Hill) {
   }
  }
  // Sett landings between the flights of the Escalier du Château, with the
- // same low side walls. Overlap less than a tread at the narrow bend, a hair
+ // same low side walls. Each end runs 0.4 m under the next tread, a hair
  // lower, to close the wedge where the stair bends. A plain one is the
  // sloping sett ramp beside the steps, with no side walls.
- for (const {points, plain, lower, intermediate: pause} of data.landings) {
+ // The two between the fitted flights take their edges from the same fit,
+ // between the surveyed walls, and carry on the rail of the flight above.
+ for (const landing of data.landings) {
+  const {points, plain} = landing;
+  const rows = fitted.get(landing);
+  if (rows) {
+   for (let i = 0; i < rows.length - 1; i++) {
+    const a = rows[i],
+     b = rows[i + 1];
+    const lift = (p: THREE.Vector3) => p.clone().setY(p.y + 0.03);
+    block(lift(a.rampart), lift(a.houses), lift(b.houses), lift(b.rampart), 0.57, sett, riser);
+    cheeks(a, b, i === rows.length - 2, railAbove.get(landing) ? () => Number(i % 3 === 0) : undefined);
+   }
+   continue;
+  }
   const path = points.map(([x, z, , y]) => new V(x, y, z));
-  if (!plain && !pause)
+  if (!plain)
    for (const [end, next] of [
     [0, 1],
     [path.length - 1, path.length - 2]
    ])
-    path[end].add(
-     path[end]
-      .clone()
-      .sub(path[next])
-      .setY(0)
-      .setLength(lower ? 0.09 : points[end][2] === bendWidth ? 0.12 : 0.4)
-    );
+    path[end].add(path[end].clone().sub(path[next]).setY(0).setLength(0.4));
   for (let i = 0; i < path.length - 1; i++) {
    const w0 = points[i][2],
     w1 = points[i + 1][2],
@@ -342,56 +354,94 @@ function construction(data: Hill) {
    for (const side of [-1, 1]) {
     const o0 = side * (w0 / 2 - 0.09),
      o1 = side * (w1 / 2 - 0.09);
-    if (pause) {
-     slab(path, i, 0.055, y0 + 1.03, y1 + 1.03, 0.065, iron, iron, o0);
-     if (side === 1)
-      for (let j = 1; j < 8; j++) {
-       const p = section(path, i, o0).lerp(section(path, i + 1, o1), j / 8);
-       picket(p);
-      }
-    }
     slab(path, i, 0.22, y0 + 0.22, y1 + 0.22, 0.85, rock, rock, o0, 0.22, o1);
     slab(path, i, 0.24, y0 + 0.265, y1 + 0.265, 0.065, cap, rock, o0, 0.24, o1);
    }
   }
  }
+ // The iron brackets curve back to wall plates. Each lantern hangs freely
+ // over the passage, with the body and four panes beneath the arm.
+ const panes: THREE.BufferGeometry[] = [];
+ for (const {wall, shade} of lanterns) {
+  const arm = wall
+   .clone()
+   .lerp(shade, 0.47)
+   .setY(shade.y + 3.96);
+  const mount = wall.clone().setY(shade.y + 3.72);
+  const tip = shade.clone().setY(shade.y + 3.91);
+  roundBar(mount, arm, 0.027);
+  roundBar(arm, tip, 0.025);
+  roundBar(mount.clone().add(new V(0, -0.23, 0)), mount.clone().add(new V(0, 0.18, 0)), 0.053);
+  roundBar(tip, tip.clone().setY(shade.y + 3.51), 0.015);
+  const corners = (y: number, r: number) =>
+   [
+    [-r, -r],
+    [r, -r],
+    [r, r],
+    [-r, r]
+   ].map(([x, z]) => new V(shade.x + x, shade.y + y, shade.z + z));
+  const roof = corners(3.46, 0.22),
+   top = corners(3.57, 0.05),
+   base = corners(3.1, 0.114);
+  for (let i = 0; i < 4; i++) {
+   const j = (i + 1) % 4;
+   quad(roof[i], roof[j], top[j], top[i], iron);
+   roundBar(roof[i], base[i], 0.014);
+   roundBar(base[i], base[j], 0.021);
+  }
+  panes.push(
+   new THREE.CylinderGeometry(0.245, 0.145, 0.34, 4).rotateY(Math.PI / 4).translate(shade.x, shade.y + 3.28, shade.z)
+  );
+ }
  const geometry = new THREE.BufferGeometry();
  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
- geometry.setAttribute('finish', new THREE.Uint8BufferAttribute(finishes, 1));
+ geometry.setAttribute('aStair', new THREE.Float32BufferAttribute(stairCoords, 3));
  geometry.computeVertexNormals();
  const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.88, side: THREE.DoubleSide});
  material.shadowSide = THREE.BackSide;
  material.onBeforeCompile = s => {
   s.vertexShader = s.vertexShader
-   .replace(
-    '#include <common>',
-    '#include <common>\nattribute float finish; varying vec3 vBlock; varying float vFinish;'
-   )
-   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position; vFinish=finish;');
-  s.fragmentShader = s.fragmentShader
-   .replace('#include <common>', '#include <common>\nvarying vec3 vBlock; varying float vFinish;')
-   .replace(
+   .replace('#include <common>', '#include <common>\nattribute vec3 aStair;varying vec3 vStair;varying vec3 vBlock;')
+   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;vStair=aStair;');
+  s.fragmentShader =
+   groundCover +
+   hochbergRubble +
+   castleStairLimestone +
+   s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vStair;varying vec3 vBlock;').replace(
     '#include <color_fragment>',
     `#include <color_fragment>
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
    vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(dot(vBlock.xz,normalize(vec2(-n.z,n.x)+.00001)),vBlock.y);
-   // Masonry, small landing setts, or unjointed treads and metal.
-   bool paving=vFinish>.5 && vFinish<1.5;
-   vec2 tile=paving?mat2(.881,.473,-.473,.881)*uv/.112:uv/vec2(.58,.286);
-   vec2 aa=fwidth(tile);
-   tile.x+=floor(tile.y)*.5;
-   vec2 edge=smoothstep(vec2(.012),aa+.025,min(fract(tile),1.-fract(tile)));
-   float tone=fract(sin(dot(floor(tile),vec2(71.1,92.2)))*8732.);
-   float wear=fract(sin(dot(floor(uv*vec2(24.,31.)),vec2(17.1,73.2)))*43758.5)-.5;
-   diffuseColor.rgb*=1.+(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-step(1.5,vFinish))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+.10*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
+   float masonry=smoothstep(.10,.27,diffuseColor.r);
+   if(vStair.z>=0.) diffuseColor.rgb=castleStairStone(diffuseColor.rgb,vStair,length(fwidth(vStair.xy)));
+   else diffuseColor.rgb=mix(diffuseColor.rgb,hochbergRubble(diffuseColor.rgb,uv,vBlock.xz),masonry);
+
    `
    );
  };
  const mesh = new THREE.Mesh(geometry, material);
  mesh.name = 'Steps, rails, curbs and walls';
  mesh.castShadow = mesh.receiveShadow = true;
- return mesh;
+ const group = new THREE.Group();
+ group.add(mesh);
+ if (panes.length) {
+  const glass = new THREE.MeshStandardMaterial({color: 0xc9b98f, roughness: 0.45});
+  glass.onBeforeCompile = shader => {
+   shader.uniforms.uLamps = lampsOn;
+   shader.fragmentShader =
+    'uniform float uLamps;\n' +
+    shader.fragmentShader.replace(
+     '#include <emissivemap_fragment>',
+     '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.55,.22)*uLamps*4.4;'
+    );
+  };
+  const lanterns = new THREE.Mesh(mergeGeometries(panes), glass);
+  lanterns.name = 'Hanging Château stair lanterns';
+  group.add(lanterns);
+  panes.forEach(p => p.dispose());
+ }
+ return group;
 }
 
 // The PNG stores material IDs. Decode a strip at a time so extracting
@@ -430,10 +480,22 @@ export function prepareHill(
 ) {
  if (buffer.byteLength !== data.columns * data.rows * 2) throw Error('Incomplete hill elevations');
  data.heights = Array.from(new Uint16Array(buffer), y => 429 + y / 1000);
+ // Seat the mapped footway on a smooth profile through the measured levels.
+ // The surrounding forecourt fades back to the original terrain within 2 m.
+ for (let z = -148; z <= -144.5; z += 0.5) {
+  const progress = THREE.MathUtils.clamp((z + 147.95) / 3.68, 0, 1);
+  const level = THREE.MathUtils.lerp(20.494, 19.856, progress);
+  const center = THREE.MathUtils.lerp(-80.42, -80.94, progress);
+  for (let x = -82.5; x <= -78.5; x += 0.5) {
+   const weight = 1 - THREE.MathUtils.smoothstep(Math.abs(x - center), 0.9, 1.95);
+   const i =
+    Math.round(((z - data.minZ) / data.depth) * (data.rows - 1)) * data.columns +
+    Math.round(((x - data.minX) / data.width) * (data.columns - 1));
+   data.heights[i] = THREE.MathUtils.lerp(data.heights[i], 429 + level, weight);
+  }
+ }
  donjonGrade(data);
  gradeHochberg(data, district);
- fitCastleBend(data);
- fitLowerStairs(data);
  rondeGrade(data);
  if (g.coreTerrain) rondeGrade(g.coreTerrain);
  // The original illustrative crowns grow across the east walk. Keep the
@@ -444,12 +506,58 @@ export function prepareHill(
    tree[2] = 2.4;
   }
  }
+ for (let i = 0; i < 8; i++) {
+  district.shrubs.push([-121 + i * 0.82, -153.84 - i * 0.1 + (i % 2) * 0.3, 0.78 - i * 0.05, 3]);
+  if (i < 4) district.shrubs.push([-121.08 + i * 0.81, -152.94 - i * 0.25, 0.68 - i * 0.05, 3]);
+ }
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);
- const {terrain, roads, setLayers} = hillGround(data, map, data.retainingEdge, groundLight(data, district));
+ const fitted = fitChateauStairs(data.flights, data.landings);
+ const lanterns = hangingLanterns(fitted);
+ const light = groundLight(
+  data,
+  district,
+  lanterns.map(({shade}) => shade)
+ );
+ const stair = chateauStairSurface(fitted);
+ const {terrain, roads, setLayers} = hillGround(data, map, data.retainingEdge, light, stair.cut);
  const group = new THREE.Group();
  group.name = 'Castle hill';
- group.add(roads, construction(data), hochbergTerraces());
+ group.add(roads, construction(data, fitted, lanterns), hochbergTerraces());
  group.userData = {steps: data.flights.reduce((sum, f) => sum + f.count, 0), walls: data.walls.length};
- return {terrain, group, setLayers, ids: new Set(data.replaced)};
+ // Retain only one classification per half-metre patch after the paving upload.
+ const {width, height, data: ids} = map.image;
+ const stride = data.width * 2;
+ const lawns = new Uint8Array(stride * data.depth * 2);
+ for (let j = 0; j < lawns.length; j++) {
+  const row = Math.floor(j / stride);
+  const id =
+   ids![
+    Math.floor((1 - (row + 0.5) / (data.depth * 2)) * height) * width +
+     Math.floor((((j % stride) + 0.5) * width) / stride)
+   ];
+  lawns[j] = Number(id >= 10 && id < 24);
+ }
+ function lawn(x: number, z: number) {
+  if (x < data.minX || x >= data.minX + data.width || z < data.minZ || z >= data.minZ + data.depth) return;
+  const y = terraceHeight(x, z);
+  if (y !== undefined) return terraceLawn(x, z, y);
+  return !!lawns[Math.floor((z - data.minZ) * 2) * stride + Math.floor((x - data.minX) * 2)];
+ }
+ const fittings = group.getObjectByName('Hochberg fittings seen from nearby');
+ const reach = fittings && new THREE.Box3().setFromObject(fittings);
+ return {
+  terrain,
+  group,
+  setLayers,
+  /** Shows the terraces' small fittings within the reach of a landmark's own. */
+  detail(camera: THREE.PerspectiveCamera, maximum: boolean) {
+   if (!fittings || !reach) return;
+   const distance = (reach.distanceToPoint(camera.position) * Math.tan((camera.fov * Math.PI) / 360)) / 0.445;
+   fittings.visible = maximum || distance < (fittings.visible ? 300 : 270);
+  },
+  lawn,
+  stairFloor: (x: number, z: number) => stairCafeFloor(x, z) ?? stair.floor(x, z),
+  ids: new Set(data.replaced)
+ };
 }
