@@ -9,9 +9,10 @@ export const links: Link[] = [
  [27350417, 1905, 2023, [757, -313], [759, -305]],
  // HIST 1946: lakeside walk and east passage at the old pitch.
  [56129645, 1946, 2005, [1126, -437], [1247, -490], [1201, -603]],
- // Complete the Petites-Boucheries and Pont-Neuf approaches until the
- // diversion. Join the lower faubourg across the later civic junction.
- [31131506, firstYear, 1843, [-21, -202], [-4, -211]],
+ // Complete the Petites-Boucheries and Pont-Neuf approaches until their
+ // bridges go (src/history/shore/seyon.ts). Join the lower faubourg across
+ // the later civic junction.
+ [31131506, firstYear, 1846, [-21, -202], [-4, -211]],
  [1349177644, firstYear, 1850, [-22, 12], [-24, 18]],
  [57691587, firstYear, 1850, [-24, 18], [24, 42], [37, 46], [75, 52]],
  [26699619, firstYear, 1790, [178, -172], [192, -134], [205, -99], [214, -90]],

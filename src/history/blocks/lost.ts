@@ -6,7 +6,7 @@ import {type Finish, surface} from './finishes.ts';
 import {hallesCorner} from '../streets/crossings.ts';
 
 type Point = [number, number, number];
-type Form = 'house' | 'hall' | 'tank' | 'shed' | 'school' | 'gate' | 'mazel' | 'shelter';
+type Form = 'house' | 'hall' | 'tank' | 'shed' | 'school' | 'gate' | 'tower' | 'mazel' | 'shelter';
 
 // Interpreted masses, not parcel boundaries. See docs/history-lost.md for observation windows.
 // Local east, south, degrees north of east, length, depth, eaves, rise, first full year, retirement, form.
@@ -20,7 +20,8 @@ const volumes: Volume[] = [
  // place until that year. Its size is an estimate. See docs/history-1769.md.
  [-237, -94, 70, 8, 5, 10, 2.5, before, 1775, 'gate', 2],
  [-237, -94, 70, 9, 4, 9, 3, 1776, 1854, 'gate', 3],
- [37, -79, -4, 16, 8, 13, 4, before, 1860, 'mazel', 2],
+ // Demolished in 1864 (Allanfranchini, entries 295 and 493).
+ [37, -79, -4, 16, 8, 13, 6, before, 1864, 'mazel', 2],
  [20, -78, -7, 17, 10, 11, 4, before, 1843, 'house'],
  [20, -42, -6, 21, 6, 10, 3, before, 1843, 'house'],
  [19, -33, -6, 22, 10, 12, 4, before, 1843, 'house'],
@@ -28,9 +29,11 @@ const volumes: Volume[] = [
  // Town gates drawn by Berthoud, with the years of their removal. Each stands across
  // today's street near the old wall. Places (about 10 m), sizes and roofs are estimates.
  // Hôpital gate without its tower, Saint-Maurice gate tower, Chavannes tower.
+ // The Chavannes tower measured 9 by 10 m, and 18 m to the cornice (Allanfranchini,
+ // entries 506 and 724). Which side faced the street is an estimate.
  [161, -169, -75, 8, 5, 8, 3, before, 1783, 'gate', 2],
  [200, -96, -58, 6, 6, 12, 6, before, 1783, 'gate', 2],
- [68, -278, -18, 8, 8, 20, 9, before, 1867, 'gate', 2],
+ [68, -278, -18, 9, 10, 18, 10, before, 1867, 'tower', 2],
  [27, 57, 66, 8, 3.5, 3, 1.5, 1902, 1912, 'shelter', 3],
  [470, -48, -57.6, 7, 4, 2.7, 1, 1842, 1890, 'shed', 3],
  [500, -53, 32.4, 28, 6, 3.5, 1.5, 1890, 1956, 'shed', 2],
@@ -88,7 +91,7 @@ export function lost(height: Sample, formed: Sample, roof: boolean, pavilion?: S
   const base = height(x, z),
    c = Math.cos((angle * Math.PI) / 180),
    s = Math.sin((angle * Math.PI) / 180);
-  let openings = form !== 'tank' && form !== 'shed' && form !== 'gate';
+  let openings = form !== 'tank' && form !== 'shed' && form !== 'gate' && form !== 'tower';
   const metal = form === 'tank',
    school = form === 'school',
    shed = form === 'shed';
@@ -200,17 +203,133 @@ export function lost(height: Sample, formed: Sample, roof: boolean, pavilion?: S
    }
    continue;
   }
-  if (form === 'gate' || form === 'mazel') {
+  if (form === 'gate' || form === 'tower' || form === 'mazel') {
    // Keep an open passage along the street or downstream under the council rooms.
-   const gate = form === 'gate',
+   const tower = form === 'tower',
+    mazel = form === 'mazel',
+    gate = !mazel,
     radius = gate ? 2 : 5.5,
     spring = gate ? 3.5 : 1,
     top = spring + (gate ? 2 : 2.5) + 0.2,
     half = length / 2,
     d = depth / 2;
-   wing(0, 0, length, depth, eaves, rise, base + top);
+   // A flat panel just proud of a wall: on a face across the passage (along 1) or on an end wall.
+   function plate(along: boolean, sign: number, from: number, to: number, low: number, high: number, out = 0.04) {
+    const at = (t: number, y: number) => (along ? point(t, sign * (d + out), y) : point(sign * (half + out), t, y));
+    face(at(from, high), at(to, high), at(to, low), at(from, low));
+   }
+   // The two named buildings follow the period views in Patrice Allanfranchini's book and his
+   // reading that the whole town was lime-rendered under small russet tiles. Colours are read
+   // from those views and every detail's size is an estimate. See docs/history-finishes.md.
+   if (tower || mazel) {
+    finish = roof ? 'tile' : 'plaster';
+    if (!roof) color.setHex(tower ? 0xd9d0bb : 0xdcc08e);
+   }
+   if (tower && roof) {
+    // Steep tiled roof closing on a short ridge.
+    const rim = [point(-half, -d, eaves), point(half, -d, eaves), point(half, d, eaves), point(-half, d, eaves)];
+    const l = point(-0.8, 0, eaves + rise),
+     r = point(0.8, 0, eaves + rise);
+    face(rim[0], l, r, rim[1]);
+    face(rim[2], r, l, rim[3]);
+    face(rim[1], r, rim[2]);
+    face(rim[3], l, rim[0]);
+   } else wing(0, 0, length, depth, eaves, rise, base + top);
+   if (tower && !roof) {
+    // Details that do not sit on the wall head are drawn with the walls: the two finials of
+    // the ridge, and a small tiled canopy over the clock dial on each face across the street.
+    color.setHex(0x3d3a36);
+    finish = 'iron';
+    for (const u of [-0.8, 0.8]) {
+     const foot = [
+      [-0.13, -0.13],
+      [0.13, -0.13],
+      [0.13, 0.13],
+      [-0.13, 0.13]
+     ].map(([a, b]) => point(u + a, b, eaves + rise - 0.3));
+     for (const [i, a] of foot.entries()) face(a, point(u, 0, eaves + rise + 2.4), foot[(i + 1) % 4]);
+    }
+    color.setHex(0xa95639);
+    finish = 'tile';
+    for (const side of [-1, 1])
+     face(
+      point(-1.5, side * d, eaves - 0.9),
+      point(1.5, side * d, eaves - 0.9),
+      point(1.5, side * (d + 0.9), eaves - 1.35),
+      point(-1.5, side * (d + 0.9), eaves - 1.35)
+     );
+   }
+   if (tower) {
+    // Box machicolation over the outer side of the gate.
+    color.setHex(roof ? 0xa95639 : 0xd9d0bb);
+    finish = roof ? 'tile' : 'plaster';
+    wing(0, -d - 0.3, 1.8, 0.6, 12.6, 0.35, base + 11.1);
+   }
+   if (mazel) {
+    // Six-sided stair turret of 1583 at the western end, under a bulb roof. The bulb's
+    // covering is not recorded: it keeps the dark tone of the views and no finish.
+    const ring = (r: number, y: number) =>
+     Array.from({length: 6}, (_, i) => {
+      const a = (Math.PI * i) / 3;
+      return point(-half - 0.7 + r * Math.cos(a), d - 1.8 + r * Math.sin(a), y);
+     });
+    const head = eaves + 2.6;
+    if (!roof) {
+     openings = false;
+     const shaft = ring(1.6, head);
+     sides(shaft, floor(shaft));
+     // Drawn with the walls, since a bulb swells past the wall head it stands on.
+     color.setHex(0x4c5753);
+     finish = 'plain';
+     const bulb = [
+      [1.8, 0],
+      [2, 0.7],
+      [1.6, 1.6],
+      [0.8, 2.4],
+      [0.2, 3.1],
+      [0.05, 4.8]
+     ].map(([r, y]) => ring(r, head + y));
+     for (let k = 1; k < bulb.length; k++)
+      for (let i = 0; i < 6; i++) {
+       const j = (i + 1) % 6;
+       face(bulb[k - 1][i], bulb[k][i], bulb[k][j], bulb[k - 1][j]);
+      }
+     color.setHex(0xdcc08e);
+     finish = 'plaster';
+     openings = true;
+    }
+   }
    if (roof) continue;
    openings = false;
+   if (tower) {
+    // Clock dials of 1736 on the two faces across the street, a sundial of 1680 on the
+    // face towards the Fausses-Brayes, and narrow loopholes. Their places are estimates.
+    finish = 'plain';
+    color.setHex(0xf1ead6);
+    for (const side of [-1, 1]) {
+     const dial = Array.from({length: 12}, (_, i) => {
+      const a = (Math.PI * i) / 6;
+      return point(0.95 * Math.cos(a), side * (d + 0.15), eaves - 2.4 + 0.95 * Math.sin(a));
+     });
+     face(...dial);
+    }
+    plate(false, 1, -0.7, 0.7, 9.4, 10.8, 0.15);
+    color.setHex(0x3a352e);
+    for (const side of [-1, 1]) {
+     plate(true, side, -2.6, -2.3, 7, 8.1);
+     plate(true, side, 2.3, 2.6, 7, 8.1);
+     plate(true, side, -0.15, 0.15, 12.9, 14);
+     plate(false, side, -0.15, 0.15, 6, 7.1);
+     plate(false, side, -0.15, 0.15, 13, 14.1);
+    }
+    color.setHex(0xd9d0bb);
+    finish = 'plaster';
+   }
+   if (mazel) {
+    // The rooms stand on heavy stone piers.
+    color.setHex(0xcdb98e);
+    finish = 'limestone';
+   }
    for (const side of [-1, 1]) {
     const rim = [side * radius, side * half].flatMap((u, i) => [point(u, i ? d : -d, top), point(u, i ? -d : d, top)]);
     sides(rim, floor(rim));

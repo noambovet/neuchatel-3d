@@ -61,9 +61,10 @@ test('finishes share the evidence byte without changing the level', () => {
   }
  assert.equal(surface(3), 3);
  const used = geometry => new Set(Array.from(geometry.attributes.sourceLevel.array, finishOf));
- // Without the pavilion only the waiting room names its materials. Its roof stays plain.
- assert.deepEqual([...used(walls)].sort(), ['glass', 'plain', 'timber']);
- assert.deepEqual([...used(roofs)], ['plain']);
+ // Without the pavilion the waiting room, the Chavannes tower and the old town hall name
+ // their materials. The tower's finials and canopies are drawn with its walls.
+ assert.deepEqual([...used(walls)].sort(), ['glass', 'iron', 'limestone', 'plain', 'plaster', 'tile', 'timber']);
+ assert.deepEqual([...used(roofs)].sort(), ['plain', 'tile']);
 });
 
 test('lost walls and roofs use the same pivots, times and seams on a slope', () => {
@@ -91,7 +92,8 @@ test('lost walls and roofs use the same pivots, times and seams on a slope', () 
    assert.deepEqual(span, new THREE.Vector4().fromBufferAttribute(timeline, i - (i % 3)));
    const normal = new THREE.Vector3().fromBufferAttribute(geometry.attributes.normal, i);
    assert.ok(normal.length() > 0.99);
-   const seam = [...vertex, ...span, sourceLevel.getX(i)].join(',');
+   // A tiled roof meets a plastered wall: the seam shares the level, not the finish.
+   const seam = [...vertex, ...span, levelOf(sourceLevel.getX(i))].join(',');
    if (geometry === walls) shared.add(seam);
    else {
     assert.ok(normal.y > 0);
@@ -120,7 +122,7 @@ test('the market rows clear before the gate and the old council rooms survive bo
   }
   // Four market rows, the castle gate of 1775 on the site of the older one, the council
   // rooms, then the Hôpital and Saint-Maurice gates and the Chavannes tower. One entry a site.
-  assert.deepEqual([...spans.values()].sort(), [1783, 1783, 1843, 1843, 1843, 1843, 1854, 1860, 1867]);
+  assert.deepEqual([...spans.values()].sort(), [1783, 1783, 1843, 1843, 1843, 1843, 1854, 1864, 1867]);
  }
 });
 
