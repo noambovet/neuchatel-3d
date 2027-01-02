@@ -215,15 +215,27 @@ test('garden walk is gravel with a soft verge and the entire promenade is grass-
   verge,
   verge.slice().sort((a, b) => a - b)
  );
+ const {trees, shrubs} = JSON.parse(readFileSync('public/data/district.json'));
+ const beds = (points, radius) => points.filter(([x, z]) => material(x, z) === 35).map(([x, z]) => [x, z, radius]);
+ const roots = beds(trees, 0.46),
+  border = beds(shrubs, 0.4);
+ assert.equal(roots.length, 14);
+ assert.equal(border.length, 22);
+ const planting = [...roots, ...border];
+ function checkSurface(x, z, expected) {
+  // Earth replaces stone or gravel only within a planted radius.
+  const actual = material(x, z);
+  if (actual === 35) assert.ok(planting.some(([a, b, r]) => Math.hypot(x - a, z - b) <= r + Math.SQRT1_2 / scale));
+  else assert.equal(actual, expected, 'surface at ' + x + ' ' + z);
+ }
  for (const id of [31584675, 31584531, 31584530]) {
   const path = grid.walls.find(w => w.id === id).points;
   const [[x, z], [a, b]] = path.slice(id === 31584675 ? 0 : 1);
   for (let i = 5; i <= 95; i++) {
    const u = x + ((a - x) * i) / 100,
     v = z + ((b - z) * i) / 100;
-   assert.equal(material(u, v - 0.5), 115, 'square at ' + u);
-   for (let d = 0.4; d <= 2; d += 0.2)
-    assert.equal(material(u + 0.47 * d, v + 0.88 * d), 32, 'promenade at ' + u + ' ' + (v + d));
+   checkSurface(u, v - 0.5, 115);
+   for (let d = 0.4; d <= 2; d += 0.2) checkSurface(u + 0.47 * d, v + 0.88 * d, 32);
   }
  }
  for (let t = 1; t <= 6; t += 0.1) {

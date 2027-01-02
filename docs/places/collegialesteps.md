@@ -43,3 +43,5 @@ The gravel promenade follows the three parapet runs in the hill plan. The photog
 The garden walk above the turret uses the former fifth-index curb outline as a gravel footprint. Codes 36 to 63 soften the transition across about half a metre of lawn. The path width and edge treatment are estimates. Use a fresh hill export to rebuild the mask and landings. The prepared plan also stores the rounded planting island and inferred lamp locations.
 
 The overhead fixture follows the suspended lantern in the street photographs. The tree clamp, wire sag, ironwork and bin details are visual estimates. The traditional lanterns across the road network and square are a design choice. Actual plaza photographs include modern lighting. Check the clamp in winter, when the central branch is visible, and the fixtures at dusk.
+
+The paving pass reads the existing district planting centres. It cuts estimated earth pockets (material 35) into the new surfaces with radii of 0.46 m around 14 trunks and 0.40 m under 22 shrubs. These positions stay fixed. Run the district validator after regeneration to check the planting areas and stair clearances.

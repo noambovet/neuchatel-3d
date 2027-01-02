@@ -292,6 +292,23 @@ for (let j = Y(-114); j < Y(-152); j++) {
   if (nearest <= 64) ids[index] = 32 + Math.round(Math.sqrt(nearest) * 3.9);
  }
 }
+// Use the established district planting centres. Recess earth (35)
+// into the new paving at roots, without bringing lawn onto the walk.
+const district = JSON.parse(readFileSync(new URL('district.json', root)));
+function plantBeds(points, radius, accepts) {
+ for (const [x, z] of points) {
+  if (!accepts(ids[Math.floor(Y(z)) * w + Math.floor(X(x))])) continue;
+  fill(
+   35,
+   Array.from({length: 24}, (_, i) => {
+    const a = (i * Math.PI) / 12;
+    return [x + Math.cos(a) * radius, z + Math.sin(a) * radius];
+   })
+  );
+ }
+}
+plantBeds(district.trees, 0.46, id => id === 32 || id === bays || id === 115 || (id >= 36 && id < 64));
+plantBeds(district.shrubs, 0.4, id => id === 32);
 const output = await sharp(ids, {raw: {width: w, height: h, channels: 1}})
  .toColourspace('b-w')
  .png({compressionLevel: 9})

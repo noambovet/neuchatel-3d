@@ -14,12 +14,19 @@ with rasterio.open(root/'hill-paving.png') as src:
     mask=src.read(1)
 def material(x,z):
     return mask[int((-94-z)*16),int((x+262)*16)]
+# The Collégiale uses earth (35) around trunks and under shrubs.
+# Check a root area, not just the centre pixel, for these inset beds.
+def planted(x,z,original):
+    if material(x,z) in original:
+        return True
+    return all(material(x+dx,z+dz)==35 for dx in (-.21,0,.21) for dz in (-.21,0,.21))
+
 for x,z,r in data['trees']:
-    assert material(x,z) in (0,16) and .9<r<7
+    assert planted(x,z,(0,16)) and .9<r<7, (x,z)
     for f in hill['flights']:
         assert LineString(f['points']).distance(Point(x,z))>f['width']/2+.44
 for x,z in data['shrubs']:
-    assert material(x,z)==16
+    assert planted(x,z,(16,)), (x,z)
 manifest=load('buildings-manifest.json')
 rows={b['id']:b['meshes']['walls'] for b in manifest['buildings']}
 spec=manifest['meshes']['walls']['positions']
