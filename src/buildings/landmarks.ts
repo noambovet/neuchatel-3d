@@ -447,7 +447,7 @@ export function createLandmarks(
          `#include <color_fragment>
         {vec3 vCityPos=vCarving;${rondeOpenings}}
         // Keep projecting sill and corner stones clear of the stair reveal.
-        if(abs(vCarving.x+86.45)<.94 && abs(vCarving.z+181.7)<1.6 && vCarving.y>29.3 && vCarving.y<32.74)discard;
+        if(abs(vCarving.x+85.8065)<1.03 && abs(vCarving.z+182.1)<1.6 && vCarving.y>29.3 && vCarving.y<32.74)discard;
         // Continuous across corners, fading before the pores become subpixel.
         vec3 grain=floor(vCarving*55.);
         float fleck=fract(sin(dot(grain,vec3(12.9898,78.233,37.719)))*43758.5453)-.5;

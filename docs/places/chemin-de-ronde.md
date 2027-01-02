@@ -8,13 +8,15 @@ Beyond the gallery the route drops to the north gate, turns around the tip of th
 
 ## Check the openings on foot
 
-Open `#look/-86.44,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
+Open `#look/-86.095,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
+
+The last flight runs perpendicular to the tower through the midpoint of the south façade. The garden entrance stays in place. The passage turns slightly inside the tower to meet the new stair axis. The terrace opening and its walking surface move together, with the adjacent flower bed reshaped as a 0.50 m wide planter between the rail and parapet.
 
 The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The oak posts, strapped lintel and 2.8 m rise of the terrace window are design choices for the model. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
 
 ## What the distances mean
 
-The [city’s opening announcement](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/communique_chemin_de_ronde_3006.pdf#page=1) identifies a **24 m bridge**. The [city newspaper, 1 July 2020, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/Vivre_la_ville_1_juillet_2020.pdf#page=3) describes the **220 m connection** from the south side to the esplanade. The diagram covers 174.7 m in plan between two particular tie-ins. It stops at the existing Hochberg model. The published distance has different endpoints. Leave the discrepancy open until those endpoints and the line across the south terraces are confirmed.
+The [city’s opening announcement](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/communique_chemin_de_ronde_3006.pdf#page=1) identifies a **24 m bridge**. The [city newspaper, 1 July 2020, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/Vivre_la_ville_1_juillet_2020.pdf#page=3) describes the **220 m connection** from the south side to the esplanade. The diagram covers 173.8 m in plan between two particular tie-ins. It stops at the existing Hochberg model. The published distance has different endpoints. Leave the discrepancy open until those endpoints and the line across the south terraces are confirmed.
 
 The table uses LV95 metres and LN02 heights. Values are model controls rounded for review. Intermediate heights and all counts of new risers are estimates. The walking line uses local east, up and south with origin 2,561,200 / 1,204,500 / 429. A measured shell constrains the outside of a building. Its solid lower storey can still fill a real passage.
 
@@ -31,9 +33,9 @@ The table uses LV95 metres and LN02 heights. Values are model controls rounded f
 | 106.2 m | East bend | 2561087.0 | 1204739.5 | 465.92 | Path turns away from the gate under the trees. |
 | 133.6 m | Garden walk | 2561101.0 | 1204716.0 | 462.32 | Straight exposed run. Check fence offset and extent of rounded paving. |
 | 146.6–151.8 m | Garden steps | 2561109.9 | 1204700.1 | 458.10 | Low point followed by a slight rise. Two groups of six are provisional. |
-| 164.1 m | Tower entrance | 2561113.7 | 1204688.4 | 458.72 | Check the lining and the true soffit in the passage. |
-| 171.2 m | Recessed landing | 2561113.5 | 1204681.4 | 460.43 | Fitted to the opening in the original terrace mesh. |
-| 174.7 m | Upper landing | 2561115.1 | 1204678.3 | 462.39 | Tie to the existing gravel. Verify the last tread at both edges. |
+| 164.2 m | Tower entrance | 2561113.7 | 1204688.4 | 458.72 | Check the lining and the true soffit in the passage. |
+| 170.5 m | Recessed landing | 2561114.3 | 1204682.1 | 460.43 | Centred under the arch on the tower façade. |
+| 173.8 m | Upper landing | 2561116.1 | 1204679.3 | 462.39 | Tie to the existing gravel. Verify the last tread at both edges. |
 
 ## Construction and review plan
 

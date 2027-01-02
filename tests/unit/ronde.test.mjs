@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {setTerraceSurfaces, terraceHeight, ox, oz} from '../../src/ground/terraceHeight.ts';
 import {advance, walkingHeight} from '../../src/app/walking.ts';
 import {flights, ronde, rondeFloor, rondeGrade} from '../../src/ground/ronde.ts';
 
@@ -53,9 +54,35 @@ test('Walk both ways under the roofs, across the bridge and through both gates',
    assert.ok(Math.abs(walkingHeight(ground, u, v) - y) < 1e-6);
   }
  }
- const walker = {point: {x: -86.44, z: -184.8}, current: {heading: 0}};
+ const walker = {point: {x: -86.095, z: -184.8}, current: {heading: 0}};
  assert.ok(advance(walker, new Set(['KeyW']), ground, 0.05));
  assert.ok(advance(walker, new Set(['KeyS']), ground, 0.05));
  walker.point.x = -80;
  assert.equal(advance(walker, new Set(['KeyW']), ground, 0.05), false);
+});
+
+test('The terrace stair is normal to the tower, with clear landings and a planter outside the rails', () => {
+ const {groups, surfaces} = JSON.parse(readFileSync('src/ground/hochberg-terraces.mesh.json', 'utf8'));
+ const castle = JSON.parse(readFileSync('public/data/landmarks.json', 'utf8')).landmarks.find(r => r.key === 'chateau');
+ const {p0, tangent, minU, maxU} = castle.facades[54];
+ const across = (x, z) => (x - p0[0]) * tangent[0] + (z - p0[2]) * tangent[2] - (minU + maxU) / 2;
+ const [[a, , b], [u, , v]] = ronde.slice(-2);
+ for (const [x, , z] of ronde.slice(-2)) assert.ok(Math.abs(across(x, z)) < 0.01);
+ setTerraceSurfaces(surfaces);
+ for (const side of [-1, 1]) {
+  for (const t of [0.1, 0.5, 0.9]) {
+   const offset = d => terraceHeight(a + (u - a) * t + tangent[0] * side * d, b + (v - b) * t + tangent[2] * side * d);
+   assert.ok(Math.abs(offset(0.74) - 31.4) < 0.01);
+   assert.ok(Math.abs(offset(0.97) - 33.36) < 0.01);
+  }
+ }
+ assert.ok(Math.abs(terraceHeight(u + 0.08, v + 0.13) - 33.36) < 0.01);
+ const soil = groups.soil.p;
+ const edges = [];
+ for (let j = 0; j < soil.length; j += 3) {
+  const x = ox + soil[j],
+   z = oz - soil[j + 1];
+  if (Math.hypot(x - a, z - b) < 3) edges.push(-across(x, z));
+ }
+ assert.ok(edges.length && Math.min(...edges) > 1 && Math.max(...edges) < 1.5);
 });

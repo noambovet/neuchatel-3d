@@ -26,9 +26,9 @@ export const ronde: [number, number, number][] = [
  [-90.1, 29.1, -200.1],
  [-87.1, 29.52, -193],
  [-86.35, 29.72, -188.4],
- [-86.44, 29.86, -184.8],
- [-86.54, 31.43, -181.42],
- [-84.91, 33.39, -178.32]
+ [-86.095, 29.86, -184.8],
+ [-85.67, 31.43, -182.072],
+ [-83.943, 33.39, -179.26]
 ];
 export const flights: Record<number, number> = {6: 18, 18: 6, 19: 6, 23: 9, 24: 11};
 
@@ -80,5 +80,5 @@ export function rondeGrade(t: TerrainGrid) {
 // Apertures in two solid surveyed shells. Keep the wall above each lintel.
 export const rondeOpenings = `
 if(abs(vCityPos.x+120.78)<1.18 && abs(vCityPos.z+241.82)<.92 && vCityPos.y>37.7 && vCityPos.y<40.5)discard;
-if(vCityPos.y>29.3 && vCityPos.y<32.55+.16*(vCityPos.z+187.9) && abs(vCityPos.z+184.6)<4.1 && abs(vCityPos.x+86.45)<.86)discard;
+if(vCityPos.y>29.3 && vCityPos.y<32.55+.16*(vCityPos.z+187.9) && abs(vCityPos.z+184.6)<4.1 && abs(vCityPos.x+85.8065-.115*(vCityPos.z+182.2935))<.92)discard;
 `;

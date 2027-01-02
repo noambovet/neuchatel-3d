@@ -225,16 +225,16 @@ function walk(k: Kit) {
  // Shape the returns to the two oblique façades. Keep the end faces
  // inside the surveyed shell, including the kink at the north gate.
  for (const tower of [true, false]) {
-  const half = tower ? 0.86 : 0.92;
+  const half = 0.92;
   for (const side of [-1, 0, 1]) {
    const lining = new BoxGeometry(1, 1, 1, 1, tower && side ? 3 : 1, tower || side ? 1 : 12);
    const p = lining.attributes.position;
    for (let j = 0; j < p.count; j++) {
     const end = p.getX(j) > 0;
     const offset = side ? side * half + 0.06 * p.getZ(j) : 2 * half * p.getZ(j);
-    const z = tower ? (end ? -181.92 - 0.614 * offset : -187.89 - 0.481 * offset) : -241.82 + offset;
+    const z = tower ? (end ? -182.306 - 0.574 * offset : -187.89 - 0.456 * offset) : -241.82 + offset;
     const x = tower
-     ? -86.45 + offset
+     ? -85.8065 + 0.115 * (z + 182.2935) + offset
      : end
        ? -120.41 + 0.585 * Math.max(0, z + 241.877)
        : -121.35 + 0.585 * Math.max(0, z + 241.59);
@@ -243,7 +243,7 @@ function walk(k: Kit) {
     // The upper storey steps back from the base of the tower.
     if (tower && side && end && p.getY(j) < 0.5) {
      const lower = p.getY(j) < 0;
-     p.setXYZ(j, x, p.getY(j) === -0.5 ? y : 32.737, lower ? -181.64 - 0.49 * offset : z);
+     p.setXYZ(j, x, p.getY(j) === -0.5 ? y : 32.737, lower ? -181.956 - 0.464 * offset : z);
     } else if (tower && side && Math.abs(p.getY(j)) < 0.5) p.setXYZ(j, x, top - (p.getY(j) < 0 ? 0.32 : 0.08), z);
     else p.setXYZ(j, x, y, z);
    }
@@ -253,7 +253,7 @@ function walk(k: Kit) {
  }
  // The oak surround follows the terrace wall, independently of the stair axis.
  // Seat the posts in the reveal and step their feet over the thicker plinth.
- k.at([-86.45, 33.58, -181.9], Math.atan(0.614), () => {
+ k.at([-85.8065, 33.58, -182.2935], Math.atan(0.614), () => {
   const oak = 0x704329,
    shade = 0x452719,
    worn = 0x90603c;
@@ -266,7 +266,7 @@ function walk(k: Kit) {
    k.box([x, -1.25, -0.07], [0.31, 2.5, 0.3], oak);
    k.box([s * 0.932, -1.22, 0.077], [0.046, 2.44, 0.045], worn);
    // Project the lower shoes only as far as the stepped stone base.
-   const foot = 0.295 + s * 0.105;
+   const foot = 0.36 + s * 0.105;
    k.box([x, -1.62, foot / 2], [0.323, 1.6, foot], oak);
    k.box([x, -0.835, foot / 2], [0.34, 0.075, foot + 0.025], shade);
    k.box([x, -0.063, -0.025], [0.36, 0.124, 0.265], shade);

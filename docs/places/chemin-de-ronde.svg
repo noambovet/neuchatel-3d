@@ -4,7 +4,7 @@
 <g font-family="Helvetica,Arial,sans-serif" fill="#233c3e">
 <text x="58" y="48" font-size="15" letter-spacing="3">NEUCHÂTEL  /  CHÂTEAU &amp; COLLÉGIALE</text>
 <text x="56" y="99" font-size="42" font-family="Georgia,serif">Chemin de ronde</text>
-<text x="1040" y="93" text-anchor="end" font-size="17">174.7 m of new centreline · north up</text>
+<text x="1040" y="93" text-anchor="end" font-size="17">173.8 m of new centreline · north up</text>
 <path d="M58 119H1042M58 593H1042" stroke="#b8b7a9"/>
 <path d="M70 551h130m-130 -6v12m130 -12v12" stroke="#233c3e" stroke-width="3"/>
 <text x="111" y="538">20 m</text>
@@ -29,12 +29,12 @@
 <polyline points="334,356 435,303 466,287" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="466,287 498,269 528,251 573,220 618,183 637,159 654,158 674,158 696,173" fill="none" stroke="#776242" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="696,173 748,253 788,326 820,385 829,400 836,411 845,429 865,476 870,505" fill="none" stroke="#537443" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="870,505 869,529 868,551 879,571" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="870,505 871,529 874,547 885,565" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="106,663 138,674 146,674 270,674 314,674" fill="none" stroke="#286677" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="314,674 404,674 432,674" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="432,674 461,704 489,704 532,712 579,728 603,733 617,734 632,740 654,746" fill="none" stroke="#776242" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="654,746 729,765 795,782 849,799 863,804 873,814 889,824 929,820 953,818" fill="none" stroke="#537443" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="953,818 972,816 989,801 1007,781" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="953,818 972,816 986,801 1003,781" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="105" cy="481" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <circle cx="106" cy="663" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <text x="51" y="436" font-size="18">Esplanade</text>
@@ -56,8 +56,8 @@
 <circle cx="870" cy="505" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <circle cx="953" cy="818" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <text x="892" y="499" font-size="18">Passage</text>
-<circle cx="879" cy="571" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
-<circle cx="1007" cy="781" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="885" cy="565" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="1003" cy="781" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <text x="759" y="566" font-size="18">Hochberg</text>
 <text x="58" y="898" font-size="15">Model interpretation · © swisstopo, swissSURFACE3D 2025 and swissBUILDINGS3D · Fitted levels between observations</text>
 </g></svg>
