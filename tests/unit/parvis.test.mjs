@@ -61,7 +61,7 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
     progress = upper ? (t <= 0.45 ? t / 0.9 : t < 0.55 ? 0.5 : (t - 0.1) / 0.9) : t;
    const y = f.start + ((f.end - f.start) * Math.floor(progress * f.count)) / f.count + 0.02;
    for (let j = -8; j <= 8; j++) {
-    const offset = (j / 8) * (f.width / 2 - 0.2);
+    const offset = (j / 8) * (f.width / 2 - 0.16);
     const ground = surface(x + t * dx + (offset * dz) / d, z + t * dz - (offset * dx) / d);
     assert.ok(
      ground < y - (upper && t < 0.025 ? 0.002 : 0.01),

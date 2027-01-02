@@ -147,8 +147,8 @@ function staircase(k: Kit) {
      .addScaledVector(side, edge)
      .add(new T.Vector3(0, h, 0))
      .toArray();
-   k.bar(post(0, 1), post(1, 1), 0.026, iron);
-   for (let i = 0; i <= 4; i++) k.bar(post(i / 4, 0.22), post(i / 4, 1), 0.022, iron);
+   k.bar(post(0, 1), post(1, 1), 0.019, iron);
+   for (let i = 0; i <= 4; i++) k.bar(post(i / 4, 0.19), post(i / 4, 1), 0.014, iron);
   }
  }
  const top: P = [-194.2, 42.28, -127.9];
@@ -214,10 +214,10 @@ function plaza(k: Kit) {
  }
  // Raised gravel behind the curved retaining cheek.
  k.at([-187.4, 37.52, -126.7], 0.46, () => {
-  k.box([0, 0.018, 0], [2.73, 0.17, 2.58], 0x806e55);
+  k.box([0, 0.018, 0], [2.36, 0.11, 2.26], 0x806e55);
   for (const i of [-1, 1]) {
-   k.box([i * 1.36, 0.15, 0], [0.14, 0.33, 2.77], 0xab9673);
-   k.box([0, 0.15, i * 1.34], [2.82, 0.33, 0.14], 0xab9673);
+   k.box([i * 1.21, 0.07, 0], [0.08, 0.19, 2.42], 0xab9673);
+   k.box([0, 0.07, i * 1.17], [2.34, 0.19, 0.08], 0xab9673);
   }
  });
 }
@@ -234,7 +234,7 @@ function stairPlanting(k: Kit) {
    r = Math.sqrt(1 - y * y);
   const x = Math.cos(angle),
    z = Math.sin(angle),
-   w = 0.07 + k.random() * 0.09;
+   w = 0.045 + k.random() * 0.057;
   const start = points.length / 3;
   for (const [length, side, h] of [
    [0.59, 0, -0.16],
@@ -266,8 +266,8 @@ function stairPlanting(k: Kit) {
    k.at([s * 2.92, 0, -1.18], 0, () => {
     k.box([0, 0.046, 0], [1.58, 0.16, 0.64], 0x544331);
     for (const end of [-1, 1]) {
-     k.box([end * 0.83, 0.06, 0], [0.085, 0.25, 0.82], 0xb7a687);
-     k.box([0, 0.06, end * 0.36], [1.58, 0.25, 0.085], 0xb7a687);
+     k.box([end * 0.83, 0.06, 0], [0.06, 0.2, 0.78], 0xb7a687);
+     k.box([0, 0.06, end * 0.36], [1.61, 0.2, 0.06], 0xb7a687);
     }
     for (let i = 0; i < 4; i++)
      shrub([i * 0.38 - 0.57, 0.13, k.random() * 0.12 - 0.06], 0.31 + k.random() * 0.09, 0.32 + k.random() * 0.23);
@@ -287,7 +287,7 @@ function stairPlanting(k: Kit) {
    const progress = lower ? t : t < 0.5 ? Math.min(0.5, t / 0.9) : Math.max(0.5, (t - 0.1) / 0.9);
    shrub(
     [x + t * dx - 0.88 * offset, y + dy * progress - 0.07, z + t * dz + 0.475 * offset],
-    lower ? 0.34 : 0.21,
+    lower ? 0.29 : 0.18,
     (lower ? 0.52 : 0.38) + k.random() * 0.25
    );
   }

@@ -118,8 +118,8 @@ function construction(data: Hill) {
   [-188.21, -120.92]
  ]);
  for (let i = 0; i < island.length - 1; i++) {
-  slab(island, i, 0.46, 37.86, 37.86, 4.6, rock);
-  slab(island, i, 0.5, 37.95, 37.95, 0.12, cap);
+  slab(island, i, 0.34, 37.78, 37.78, 4.6, rock);
+  slab(island, i, 0.38, 37.84, 37.84, 0.08, cap);
   const a = island[i].clone().setY(37.5),
    b = island[i + 1].clone().setY(37.5);
   const center = new V(-188.21, 37.5, -120.92);
@@ -129,16 +129,20 @@ function construction(data: Hill) {
   if (wall.id === 31584674) continue; // Replaced by the pitched kerb below.
   const path = route(wall.points);
   if (wall.id === 31584672) {
-   slab(path, 0, 0.46, 37.86, 37.86, 4.6, rock);
-   slab(path, 0, 0.5, 37.95, 37.95, 0.12, cap);
+   slab(path, 0, 0.34, 37.78, 37.78, 4.6, rock);
+   slab(path, 0, 0.38, 37.84, 37.84, 0.08, cap);
    continue;
   }
   for (let i = 0; i < path.length - 1; i++) {
    const cheek = wall.id === 31584671 || wall.id === 31584673;
    const y0 = cheek ? 43.88 : path[i].y + 0.84,
     y1 = cheek ? 43.88 : path[i + 1].y + 0.84;
-   slab(path, i, 0.44, y0, y1, cheek ? 7 : 3.6, rock);
+   slab(path, i, cheek ? 0.34 : 0.44, y0, y1, cheek ? 7 : 3.6, rock);
    // M16-inspired continuous dressed coping with an overhanging shoulder.
+   if (cheek) {
+    slab(path, i, 0.39, y0 + 0.065, y1 + 0.065, 0.085, cap);
+    continue;
+   }
    slab(path, i, 0.57, y0 + 0.12, y1 + 0.12, 0.15, cap);
    slab(path, i, 0.49, y0 + 0.158, y1 + 0.158, 0.044, cap);
   }
@@ -171,7 +175,7 @@ function construction(data: Hill) {
     const edges = [upper ? -1.42 : -1.6, f.width / 2 - 0.09];
     const stone = new THREE.Color(0x979693).multiplyScalar(0.96 + 0.06 * Math.sin(i * 31.8));
     const edge = (t: number, y: number) =>
-     [edges[0] + 0.1, edges[1] - 0.1].map(w =>
+     [edges[0] + 0.07, edges[1] - 0.07].map(w =>
       section(path, i, w)
        .lerp(section(path, i + 1, w), t)
        .setY(y + 0.02)
@@ -185,21 +189,21 @@ function construction(data: Hill) {
      row = next;
     }
     if (!i) strip(start, a.y, 0.8);
-    if (i) strip(a.y === b.y ? 0.035 : 0.14, a.y, 0.63);
+    if (i) strip(a.y === b.y ? 0.02 : 0.09, a.y, 0.77);
     if (a.y === b.y) strip(1, a.y, 1);
     else {
-     strip(0.89, a.y, 1);
-     strip(0.94, a.y, 1.23);
-     strip(1, a.y - 0.016, 1.19);
-     strip(1, b.y + 0.018, 0.9);
+     strip(0.925, a.y, 1);
+     strip(0.96, a.y, 1.14);
+     strip(1, a.y - 0.011, 1.1);
+     strip(1, b.y + 0.012, 0.9);
      strip(1, b.y - (i === path.length - 2 ? 0.28 : 0), 0.57);
     }
     if (!i || (upper && (i === 18 || i === 19))) {
      const end = upper && i === 0 ? 18 : i === 18 ? 19 : path.length - 1;
      const run = [a, path[end]];
      for (const offset of edges) {
-      slab(run, 0, 0.22, a.y + 0.21, run[1].y + 0.21, 0.86, rock, rock, offset);
-      slab(run, 0, 0.26, a.y + 0.26, run[1].y + 0.26, 0.055, cap, rock, offset);
+      slab(run, 0, 0.16, a.y + 0.19, run[1].y + 0.19, 0.86, rock, rock, offset);
+      slab(run, 0, 0.19, a.y + 0.23, run[1].y + 0.23, 0.045, cap, rock, offset);
      }
     }
     continue;
@@ -289,10 +293,11 @@ function construction(data: Hill) {
    bool granite=stairs&&abs(diffuseColor.r-diffuseColor.b)<.035;
    bool rubble=!granite&&vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
    if(rubble){
+    uv*=1.28;
     uv+=vec2(.038*sin(uv.y*12.+uv.x*2.),.021*sin(uv.x*4.+uv.y*5.));
     diffuseColor.rgb*=vec3(.78,.8,.83);
    }
-   vec2 tile=uv/(stairs&&!rubble?vec2(1.45,.72):vec2(.58,.286));
+   vec2 tile=uv/(stairs&&!rubble?vec2(.56,.29):vec2(.58,.286));
    vec2 aa=fwidth(tile);
    tile.x+=floor(tile.y)*.5;
    if(rubble)tile.x*=.79+.53*fract(sin(floor(tile.y)*12.4)*1452.);
@@ -364,7 +369,7 @@ export function prepareHill(
  for (const f of data.flights) stairBed(data, f);
  // This crown was centred on the old slope. Seat the trunk in the bed.
  const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
- if (tree) tree.splice(0, tree.length, -187.4, -126.7, 3.23, 1, 0, 37.59);
+ if (tree) tree.splice(0, tree.length, -187.4, -126.7, 2.85, 0, 0, 37.59);
  data.curbs = data.curbs.map(roundBend);
  parvisPaving(map.image.data as Uint8Array, map.image.width, data.curbs);
  g.hill = data;

@@ -131,6 +131,8 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     bool parvis=(id>78.&&id<80.)||(id>110.&&id<120.&&vHill.x< -143.&&vHill.z> -177.);
     if(parvis){
      // Stagger the crowns of successive fans of granite setts.
+     p*=1.18;
+     aa*=1.7;
      float row=floor(p.y/1.08);
      float arc=fract(p.x/1.84+.5*row)-.5;
      tile=vec2(p.x/.125,(p.y+.45*(1.-sqrt(max(.01,1.-3.8*arc*arc))))/.108);
@@ -151,7 +153,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
      detail=0.;
     }
     float relief=(.43*hue-.44*(1.-bevel.x*bevel.y)+.14*(f.y-.5))*detail;
-    if(pavement)diffuseColor.rgb=color*(.94+relief+.14*fleck+.065*sin(p.x*.72)*sin(p.y*1.25));
+    if(pavement)diffuseColor.rgb=color*(.94+relief*(parvis?.71:1.)+.14*fleck+.065*sin(p.x*.72)*sin(p.y*1.25));
     if(pavement&&id<24.){
      // Keep mown strips and grass flecks inside the surveyed lawn mask.
      float growth=.5+.27*sin(p.x*.72)*sin(p.y*1.25)+.18*sin(p.y*.64+p.x*.32);

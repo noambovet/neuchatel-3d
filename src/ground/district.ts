@@ -89,7 +89,10 @@ export function districtPlanting(data: Pick<District, 'trees' | 'shrubs'>, g: Ge
   const {leaves, wood, blades, twigs, crowns} = cell(x, z);
   const firstBlade = blades.matrices.length,
    firstTwig = twigs.matrices.length;
-  const r = Math.hypot(x + 122.77, z + 168.6) < 0.3 ? 0.93 : radius;
+  // The three crowns at the stair have long visible branches and small
+  // outer sprays. Keep the planting positions and seasonal variants.
+  const open = x > -194 && x < -182 && z > -142 && z < -125;
+  const r = open ? radius * 0.82 : Math.hypot(x + 122.77, z + 168.6) < 0.3 ? 0.93 : radius;
   const broad = form === 1,
    columnar = form === 2;
   const base = new V(x, (surface ?? terraceHeight(x, z) ?? sampleHeight(g, x, z, true)) - 0.04, z);
@@ -169,7 +172,7 @@ export function districtPlanting(data: Pick<District, 'trees' | 'shrubs'>, g: Ge
      r * 0.0015
     );
    }
-   const size = r * (0.37 + random() * 0.19);
+   const size = r * ((open ? 0.23 : 0.37) + random() * 0.19);
    if (fruitTree && i % 2 === 0)
     for (let j = 0; j < 3; j++) {
      const angle = a + j * 0.8;
