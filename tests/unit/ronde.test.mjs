@@ -157,6 +157,16 @@ test('The rendered stair ends meet the flat turn across its width and stay betwe
    const length = Math.hypot(u - a, v - b);
    return [a + (u - a) * t + (offset * (v - b)) / length, b + (v - b) * t - (offset * (u - a)) / length];
   }
+  // Probe both margins beyond the old paving edge and under the oak crosspieces.
+  for (const t of [0.3, 0.58, 0.89]) {
+   const level = ronde[22][1] + t * (ronde[23][1] - ronde[22][1]);
+   for (const offset of [-0.8, 0, 0.8]) {
+    const [, z] = point(22, t, 0);
+    const x = -85.8065 + 0.115 * (z + 182.2935) + offset;
+    assert.ok(Math.abs(height(x, z, level) - level) < 0.005, 'paving reaches the sides');
+    assert.ok(height(x, z, level, true) > level + 2.3, 'clear under the oak');
+   }
+  }
   for (const i of [23, 25]) {
    for (const offset of [-0.62, 0.62]) {
     for (let j = 0; j <= 200; j++) {

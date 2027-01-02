@@ -54,7 +54,69 @@ function towerStair(k: Kit, length: number, rise: number, n: number, outside: bo
  }
 }
 
+// The two portals cut the passage at different angles. Use the same
+// section for the backing, the dressed stone and the timber soffit.
+function towerPoint(t: number, offset: number, y: number) {
+ const z = -187.89 - 0.456 * offset + t * (5.584 - 0.118 * offset);
+ return [-85.8065 + 0.115 * (z + 182.2935) + offset, y, z] as const;
+}
+
+function towerFinish(k: Kit) {
+ function piece(
+  left: number,
+  right: number,
+  start: number,
+  end: number,
+  base: number,
+  top: number,
+  color: number,
+  slope: 'flat' | 'plate' | 'roof' = 'flat'
+ ) {
+  const box = new BoxGeometry();
+  const p = box.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+   const t = p.getX(i) > 0 ? end : start;
+   const d = p.getZ(i) > 0 ? right : left;
+   const high = p.getY(i) > 0;
+   const y = (high ? top : base) + (slope === 'roof' || (high && slope === 'plate') ? 0.9 * t : 0);
+   p.setXYZ(i, ...towerPoint(t, d, y));
+  }
+  box.computeVertexNormals();
+  k.add(box, [0, 0, 0], color);
+ }
+
+ // Stagger the joints over the recessed mortar. The last course
+ // supports a tapered oak plate under the rising ceiling.
+ const tones = [0xcbbda5, 0xd2c5ae, 0xc6b79e, 0xcebea4, 0xd5c8b1];
+ for (const side of [-1, 1]) {
+  const a = side < 0 ? -0.9 : 0.863,
+   b = side < 0 ? -0.863 : 0.9;
+  for (let row = 0; row < 9; row++) {
+   const y = 29.55 + row * 0.31;
+   for (let j = 0; j < 7 + (row % 2); j++) {
+    const t = (j - (row % 2) * 0.5) / 7;
+    piece(a, b, Math.max(0, t) + 0.001, Math.min(1, t + 1 / 7) - 0.001, y, y + 0.3, tones[(row * 3 + j * 2) % 5]);
+   }
+  }
+  piece(a, b, 0.001, 0.999, 32.34, 32.5, 0x805436, 'plate');
+ }
+ for (let i = 0; i < 24; i++) {
+  piece(
+   -0.88,
+   0.88,
+   i / 24 + 0.0007,
+   (i + 1) / 24 - 0.0007,
+   32.485,
+   32.53,
+   [0x996845, 0xa3724e, 0x94613f, 0x9d704e][i % 4],
+   'roof'
+  );
+ }
+ for (const t of [0.04, 0.34, 0.64]) piece(-0.87, 0.87, t, t + 0.024, 32.405, 32.49, 0x704329, 'roof');
+}
+
 function walk(k: Kit) {
+ towerFinish(k);
  const steel = 0x343336,
   wood = 0x473128,
   edge = 0xb6aa93;
@@ -63,7 +125,6 @@ function walk(k: Kit) {
  const leaves = createIndividualLeaves(22, 0.24).deleteAttribute('color'),
   bloom = createIndividualLeaves(10, 0.42).deleteAttribute('color');
  const crown = new IcosahedronGeometry(1, 1);
- const sprig = createIndividualLeaves(38, 0.23).deleteAttribute('color');
  const greens = [0x748544, 0x566d32, 0x8a934e, 0x5b743e];
  for (let i = 0; i < ronde.length - 1; i++) {
   const [a, y, b] = ronde[i],
@@ -73,7 +134,7 @@ function walk(k: Kit) {
   const bridge = i === 2 || i === 3,
    gallery = i === 4,
    garden = i >= 14 && i < 22;
-  const width = gallery ? 1.84 : bridge ? 1.43 : i >= 22 ? 1.49 : 1.65;
+  const width = gallery ? 1.84 : bridge ? 1.43 : i === 22 ? 1.94 : i > 22 ? 1.49 : 1.65;
   const h = width / 2;
   // Join the two square flight ends. Only this horizontal slab turns.
   if (i === 24) {
@@ -120,14 +181,16 @@ function walk(k: Kit) {
      k.box([at, top - 0.027, 0], [L / n + 0.023, 0.057, width + 0.025], 0xc8bca6);
     }
    } else {
-    strip(0, -0.012, bridge || gallery ? 0.24 : i < 2 ? 0.65 : 2.45, width + 0.06, bridge ? steel : 0x928471, 0.21);
-    const count = Math.ceil(L / (bridge ? 0.48 : gallery ? 1.2 : 1.35));
+    // The tower walls run slightly west of the walking line at the garden end.
+    const shift = i === 22 ? 0.06 : 0;
+    strip(shift, -0.012, bridge || gallery ? 0.24 : i < 2 ? 0.65 : 2.45, width + 0.06, bridge ? steel : 0x928471, 0.21);
+    const count = Math.ceil(L / (bridge ? 0.48 : gallery ? 1.2 : i === 22 ? 0.65 : 1.35));
     for (let j = 0; j < count; j++) {
      const x = ((j + 0.5) * L) / count;
      k.add(
       unitBox,
-      [x, level(x) - 0.033, 0],
-      bridge ? 0xc3bbae : gallery ? 0xa79e90 : garden ? 0x92816a : 0x99958e,
+      [x, level(x) - 0.033, shift],
+      bridge ? 0xc3bbae : gallery ? 0xa79e90 : garden ? 0x92816a : i === 22 ? 0xc8bca6 : 0x99958e,
       'solid',
       [Math.hypot(L, rise) / count - 0.008, 0.068, width],
       pitch
@@ -314,15 +377,12 @@ function walk(k: Kit) {
    for (let j = 0; j < p.count; j++) {
     const end = p.getX(j) > 0;
     const offset = side ? side * half + 0.06 * p.getZ(j) : 2 * half * p.getZ(j);
-    const z = tower ? (end ? -182.306 - 0.574 * offset : -187.89 - 0.456 * offset) : -241.82 + offset;
-    const x = tower
-     ? -85.8065 + 0.115 * (z + 182.2935) + offset
-     : end
-       ? -120.41 + 0.585 * Math.max(0, z + 241.877)
-       : -121.35 + 0.585 * Math.max(0, z + 241.59);
+    const z = -241.82 + offset;
+    const x = end ? -120.41 + 0.585 * Math.max(0, z + 241.877) : -121.35 + 0.585 * Math.max(0, z + 241.59);
     const top = tower ? (end ? 33.45 : 32.55) : 40.5;
     const y = side && p.getY(j) < 0 ? (tower ? 29.3 : 37.7) : top + 0.06 * p.getY(j);
-    p.setXYZ(j, x, y, z);
+    if (tower) p.setXYZ(j, ...towerPoint(Number(end), offset, y));
+    else p.setXYZ(j, x, y, z);
    }
    lining.computeVertexNormals();
    k.add(lining, [0, 0, 0], side ? 0xa3957b : 0x978b76);
@@ -339,18 +399,6 @@ function walk(k: Kit) {
   k.box([0, -0.081, -0.098], [1.85, 0.17, 0.31], shade);
   k.box([0, 0.034, 0.105], [2.43, 0.045, 0.032], shade);
   for (const s of [-1, 1]) {
-   // The stone beds turn around the oak feet. Low evergreen mounds
-   // remain in winter when the seasonal blossoms are withdrawn.
-   for (let z = 0.36; z < 2.71; z += 0.21) {
-    for (let u = z < 0.7 ? 1.462 : 1.188; u < (s > 0 ? 1.53 : 2.61 + z * 0.0625); u += 0.26) {
-     const r = 0.122 + k.random() * 0.045;
-     const centre: [number, number, number] = [s * (u + (k.random() - 0.5) * 0.066), -0.048, z + k.random() * 0.065];
-     const height = 0.082 + k.random() * 0.082;
-     k.add(crown, centre, 0x344321, 'leaves', [r * 0.82, height * 0.7, r * 0.79]);
-     const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), k.random() * 6.28);
-     k.add(sprig, centre, greens[Math.floor(k.random() * 4)], 'leaves', [r, height, r], turn);
-    }
-   }
    const x = s * 1.065;
    k.box([x, -1.25, -0.07], [0.31, 2.5, 0.3], oak);
    k.box([s * 0.932, -1.22, 0.077], [0.046, 2.44, 0.045], worn);
