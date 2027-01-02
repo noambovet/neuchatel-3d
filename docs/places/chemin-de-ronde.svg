@@ -29,12 +29,12 @@
 <polyline points="334,356 435,303 466,287" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="466,287 498,269 528,251 573,220 618,183 637,159 654,158 674,158 696,173" fill="none" stroke="#776242" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="696,173 748,253 788,326 820,385 829,400 836,411 845,429 865,476 870,505" fill="none" stroke="#537443" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="870,505 871,529 874,547 885,565" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="870,505 871,529 874,545 875,548 885,565" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="106,663 138,674 146,674 270,674 314,674" fill="none" stroke="#286677" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="314,674 404,674 432,674" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="432,674 461,704 489,704 532,712 579,728 603,733 617,734 632,740 654,746" fill="none" stroke="#776242" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <polyline points="654,746 729,765 795,782 849,799 863,804 873,814 889,824 929,820 953,818" fill="none" stroke="#537443" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-<polyline points="953,818 972,816 986,801 1003,781" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="953,818 972,816 985,801 987,801 1003,781" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="105" cy="481" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <circle cx="106" cy="663" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
 <text x="51" y="436" font-size="18">Esplanade</text>

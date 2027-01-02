@@ -61,14 +61,19 @@ test('Walk both ways under the roofs, across the bridge and through both gates',
  assert.equal(advance(walker, new Set(['KeyW']), ground, 0.05), false);
 });
 
-test('The terrace stair is normal to the tower, with clear landings and a planter outside the rails', () => {
+test('The terrace stair is normal to the tower, with clear landings and paired planters outside the rails', () => {
  const {groups, surfaces} = JSON.parse(readFileSync('src/ground/hochberg-terraces.mesh.json', 'utf8'));
+ setTerraceSurfaces(surfaces);
  const castle = JSON.parse(readFileSync('public/data/landmarks.json', 'utf8')).landmarks.find(r => r.key === 'chateau');
  const {p0, tangent, minU, maxU} = castle.facades[54];
  const across = (x, z) => (x - p0[0]) * tangent[0] + (z - p0[2]) * tangent[2] - (minU + maxU) / 2;
- const [[a, , b], [u, , v]] = ronde.slice(-2);
+ const [[a, low, b], [u, high, v]] = ronde.slice(-2);
+ const [x, level, z] = ronde.at(-3);
+ assert.equal(level, low);
+ assert.equal(rondeFloor((a + x) / 2, low + 1.6, (b + z) / 2), low);
+ assert.ok(Math.abs(terraceHeight(a, b) - low) < 0.001);
+ assert.ok(Math.abs(terraceHeight(u + 0.08, v + 0.13) - high) < 0.001);
  for (const [x, , z] of ronde.slice(-2)) assert.ok(Math.abs(across(x, z)) < 0.01);
- setTerraceSurfaces(surfaces);
  for (const side of [-1, 1]) {
   for (const t of [0.1, 0.5, 0.9]) {
    const offset = d => terraceHeight(a + (u - a) * t + tangent[0] * side * d, b + (v - b) * t + tangent[2] * side * d);
@@ -76,13 +81,23 @@ test('The terrace stair is normal to the tower, with clear landings and a plante
    assert.ok(Math.abs(offset(0.97) - 33.36) < 0.01);
   }
  }
- assert.ok(Math.abs(terraceHeight(u + 0.08, v + 0.13) - 33.36) < 0.01);
- const soil = groups.soil.p;
- const edges = [];
- for (let j = 0; j < soil.length; j += 3) {
-  const x = ox + soil[j],
-   z = oz - soil[j + 1];
-  if (Math.hypot(x - a, z - b) < 3) edges.push(-across(x, z));
+ // The soil lies inside the bevelled limestone rim on each side.
+ for (const side of [-1, 1]) {
+  const rim = [];
+  for (const kind of ['soil', 'stone']) {
+   const p = groups[kind].p;
+   const points = [];
+   for (let j = 0; j < p.length; j += 3) {
+    const x = ox + p[j],
+     z = oz - p[j + 1],
+     d = side * across(x, z);
+    if (d < 0.9 || d > 1.6 || Math.hypot(x - a, z - b) > 3 || p[j + 2] + 35 < 33.37) continue;
+    points.push(d);
+    if (kind === 'stone') rim.push((x - a) * tangent[2] - (z - b) * tangent[0]);
+   }
+   assert.ok(points.length && Math.min(...points) > 0.98 && Math.max(...points) < 1.51);
+   if (kind === 'stone') assert.ok(Math.abs(Math.max(...points) - Math.min(...points) - 0.5) < 0.002);
+  }
+  assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - 2.2) < 0.002);
  }
- assert.ok(edges.length && Math.min(...edges) > 1 && Math.max(...edges) < 1.5);
 });

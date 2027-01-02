@@ -268,7 +268,8 @@ export function terraceFlowers(group: T.Object3D) {
   const [a, b, c] = [0, 1, 2].map(j => new T.Vector3().fromArray(soil.p, soil.i[t + j] * 3));
   const n = b.clone().sub(a).cross(c.clone().sub(a));
   if (n.z < 0.025 || n.z < Math.abs(n.x) * 3 || n.z < Math.abs(n.y) * 3) continue;
-  const count = Math.ceil(n.z * 14);
+  const trough = a.z === -1.525; // Recessed soil beside the tower stair.
+  const count = Math.ceil(n.z * (trough ? 32 : 14));
   for (let i = 0; i < count; i++) {
    let u = rand(),
     v = rand();
@@ -284,7 +285,7 @@ export function terraceFlowers(group: T.Object3D) {
    if (Math.hypot(p.x - 67.25, p.y + 17.47) < 1.8) continue;
    dummy.position.set(...world(p.x, p.y, p.z + 0.012));
    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
-   dummy.scale.setScalar(0.74 + rand() * 0.72);
+   dummy.scale.setScalar(trough ? 0.7 + rand() * 0.46 : 0.74 + rand() * 0.72);
    dummy.updateMatrix();
    const tier = i % 5 === 0 ? 0 : i % 3 === 0 ? 1 : 2;
    sets[tier * 6 + Math.floor(rand() * 6)].push(dummy.matrix.clone());

@@ -27,10 +27,12 @@ export const ronde: [number, number, number][] = [
  [-87.1, 29.52, -193],
  [-86.35, 29.72, -188.4],
  [-86.095, 29.86, -184.8],
- [-85.67, 31.43, -182.072],
- [-83.943, 33.39, -179.26]
+ // A level stone landing spans the turn under the oak frame.
+ [-85.7085, 31.4, -182.319],
+ [-85.539, 31.4, -181.859],
+ [-83.943, 33.36, -179.26]
 ];
-export const flights: Record<number, number> = {6: 18, 18: 6, 19: 6, 23: 9, 24: 11};
+export const flights: Record<number, number> = {6: 18, 18: 6, 19: 6, 23: 9, 25: 11};
 
 // Project onto the nearest segment, including the tight turns at the gates.
 // The camera follows the pitch rather than bouncing up each individual rise.

@@ -10,7 +10,7 @@ Beyond the gallery the route drops to the north gate, turns around the tip of th
 
 Open `#look/-86.095,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
 
-The last flight runs perpendicular to the tower through the midpoint of the south façade. The garden entrance stays in place. The passage turns slightly inside the tower to meet the new stair axis. The terrace opening and its walking surface move together, with the adjacent flower bed reshaped as a 0.50 m wide planter between the rail and parapet.
+The last flight runs perpendicular to the tower through the midpoint of the south façade. The garden entrance stays in place. The passage turns slightly inside the tower to meet the new stair axis. The terrace opening and its walking surface move together, with paired 2.20 × 0.50 m limestone troughs running parallel to the rails. Their rims stand 22 cm above the gravel. The two stair flights meet on a level stone landing 49 cm long on the centreline. Both handrails follow the turn. These dimensions are model design choices.
 
 The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The oak posts, strapped lintel and 2.8 m rise of the terrace window are design choices for the model. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
 
@@ -34,8 +34,8 @@ The table uses LV95 metres and LN02 heights. Values are model controls rounded f
 | 133.6 m | Garden walk | 2561101.0 | 1204716.0 | 462.32 | Straight exposed run. Check fence offset and extent of rounded paving. |
 | 146.6–151.8 m | Garden steps | 2561109.9 | 1204700.1 | 458.10 | Low point followed by a slight rise. Two groups of six are provisional. |
 | 164.2 m | Tower entrance | 2561113.7 | 1204688.4 | 458.72 | Check the lining and the true soffit in the passage. |
-| 170.5 m | Recessed landing | 2561114.3 | 1204682.1 | 460.43 | Centred under the arch on the tower façade. |
-| 173.8 m | Upper landing | 2561116.1 | 1204679.3 | 462.39 | Tie to the existing gravel. Verify the last tread at both edges. |
+| 170.3–170.8 m | Recessed landing | 2561114.3–2561114.5 | 1204682.3–1204681.9 | 460.40 | Level across the turn under the arch. |
+| 173.8 m | Upper landing | 2561116.1 | 1204679.3 | 462.36 | Tie to the existing gravel. Verify the last tread at both edges. |
 
 ## Construction and review plan
 
