@@ -12,3 +12,5 @@ export function treeRandom(...key: number[]) {
  for (const c of key.join(',')) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619);
  return randomSequence(seed);
 }
+// Shared by the planted district and the cable anchor over the crossing.
+export const islandTree = [-187.4, -126.7, 2.85, 0, 0, 37.59];

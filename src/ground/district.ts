@@ -4,7 +4,6 @@ import {randomSequence, treeRandom} from './planting';
 import {donjonBare} from '../roads/donjonPass';
 import {createCanopyGeometry, createIndividualLeaves, createLeafTexture, leafLight} from './foliageGeometry';
 import {sampleHeight, type Geography} from '../data/geography';
-import {lanterns, lampsOn} from '../rendering/hillLight';
 import {glazing} from '../buildings/glazing';
 import {FruitPlanting, petalCorolla} from './plantDetails';
 import {terraceHeight, terraceFlowers} from './hochbergTerraces';
@@ -524,41 +523,6 @@ export function plantDistrict(data: District, g: Geography, group: THREE.Object3
    individual.visible = canopy.visible && maximum;
   }
  };
-}
-
-export function streetLanterns(g: Geography) {
- const metal = new Parts(),
-  glass = new Parts(),
-  group = new THREE.Group();
- for (const [x, z] of lanterns) {
-  const y = sampleHeight(g, x, z, true);
-  const part = (h: number, r: number, height: number) => metal.add(new V(x, y + h, z), new V(r, height, r), 0x303835);
-  part(0.27, 0.13, 0.78);
-  part(1.84, 0.054, 3.32);
-  part(3.36, 0.22, 0.095);
-  part(3.93, 0.29, 0.11);
-  part(4.04, 0.15, 0.17);
-  glass.add(new V(x, y + 3.65, z), new V(0.34, 0.49, 0.34), 0xf3dfb1, Math.PI / 4);
-  for (const a of [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]) {
-   metal.add(new V(x + Math.sin(a) * 0.235, y + 3.65, z + Math.cos(a) * 0.235), new V(0.019, 0.55, 0.019), 0x303835);
-  }
- }
- const glow = new THREE.MeshStandardMaterial({roughness: 0.34});
- glow.onBeforeCompile = s => {
-  s.uniforms.uLamps = lampsOn;
-  s.fragmentShader =
-   'uniform float uLamps;\n' +
-   s.fragmentShader.replace(
-    '#include <emissivemap_fragment>',
-    '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(1.,.57,.22)*uLamps*6.;'
-   );
- };
- group.name = 'Hill lanterns';
- group.add(
-  metal.build('Lamp posts', new THREE.CylinderGeometry(0.82, 1, 1, 8), new THREE.MeshStandardMaterial()),
-  glass.build('Lantern glass', new THREE.BoxGeometry(), glow)
- );
- return group;
 }
 
 export function dressHouses(data: District, night: {value: number}) {

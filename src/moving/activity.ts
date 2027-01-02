@@ -1,3 +1,4 @@
+import {Kit} from '../places/shared/kit';
 import {crowdBatch} from './crowdBatch';
 import * as THREE from 'three';
 import {registerLamp} from '../rendering/cityLight';
@@ -12,6 +13,7 @@ import {newVersion} from '../app/newVersion';
 export function createActivity(
  g: Geography,
  roads: THREE.Object3D,
+ lanterns: number[][],
  wake: () => void,
  walls: Float32Array,
  camera: THREE.PerspectiveCamera,
@@ -68,46 +70,37 @@ export function createActivity(
    if (lamps.length >= 900) break;
   }
  }
- const nightLights = new THREE.Group();
- group.add(nightLights);
  for (const [x, , z] of lamps) registerLamp(x, z);
- const bulbs = new THREE.InstancedMesh(
-  new THREE.SphereGeometry(0.18, 5, 4),
-  new THREE.MeshBasicMaterial({color: 0xffcf7b}),
-  lamps.length
- );
+ // The hill lights and general street network use one pair of meshes.
+ const cityCount = lamps.length;
+ for (const [x, z] of lanterns) lamps.push([x, sampleHeight(g, x, z, true) + 3.65, z]);
+ const model = new Kit(g);
+ model.lampModel(4.555);
+ const glass = new THREE.MeshStandardMaterial({vertexColors: true, emissive: 0xff9b42, emissiveIntensity: 0});
+ const bulbs = new THREE.InstancedMesh(model.batches.lamp.build(), glass, lamps.length);
  const poles = new THREE.InstancedMesh(
-  new THREE.CylinderGeometry(0.055, 0.085, 4.8, 4),
-  new THREE.MeshStandardMaterial({color: 0x565951}),
+  model.batches.solid.build(),
+  new THREE.MeshStandardMaterial({vertexColors: true}),
   lamps.length
  );
- const dummy = new THREE.Object3D();
- lamps.forEach(([x, y, z], i) => {
-  dummy.position.set(x, y, z);
-  dummy.updateMatrix();
-  bulbs.setMatrixAt(i, dummy.matrix);
-  dummy.position.y -= 2.4;
-  dummy.updateMatrix();
-  poles.setMatrixAt(i, dummy.matrix);
- });
- nightLights.add(bulbs);
- group.add(poles);
+ const matrix = new THREE.Matrix4();
  const glowMaterial = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   blending: THREE.AdditiveBlending,
   vertexShader:
-   'varying vec2 vUv;void main(){vUv=uv;vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);center.xy+=position.xy*2.;gl_Position=projectionMatrix*center;}',
-  fragmentShader:
-   'varying vec2 vUv;void main(){float r=length(vUv-.5)*2.;float a=pow(max(0.,1.-r),3.)*.45;gl_FragColor=vec4(1.,.58,.2,a);}'
+   'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*(modelViewMatrix*instanceMatrix[3]+vec4(position*2.,0.));}',
+  fragmentShader: 'varying vec2 vUv;void main(){gl_FragColor=vec4(1.,.58,.2,.45*pow(max(0.,1.-length(vUv-.5)*2.),3.));}'
  });
  const glows = new THREE.InstancedMesh(new THREE.PlaneGeometry(3, 3), glowMaterial, lamps.length);
  lamps.forEach(([x, y, z], i) => {
-  dummy.position.set(x, y, z);
-  dummy.updateMatrix();
-  glows.setMatrixAt(i, dummy.matrix);
+  glows.setMatrixAt(i, matrix.makeTranslation(x, y, z));
+  const height = i < cityCount ? 4.8 : 3.65;
+  matrix.makeScale(1, height / 4.8, 1).setPosition(x, y - height, z);
+  bulbs.setMatrixAt(i, matrix);
+  poles.setMatrixAt(i, matrix);
  });
- nightLights.add(glows);
+ roads.add(glows, bulbs, poles);
  const streets = new THREE.Group();
  group.add(streets);
  const streetNight = {value: 0};
@@ -152,8 +145,9 @@ export function createActivity(
    date: string,
    hour: number
   ) {
+   glows.visible = night > 0.2;
+   glass.emissiveIntensity = night * 3;
    if (!group.visible) return;
-   nightLights.visible = night > 0.2;
    sail(time + sailOffset, night, eye);
    rail(time + railOffset, night, eye, liveDt);
    if (!requested && liveDt > 0) {

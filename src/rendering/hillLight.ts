@@ -2,29 +2,10 @@ import * as THREE from 'three';
 import type {District} from '../ground/district';
 import type {TerrainGrid} from '../data/geography';
 
-// Inferred positions beside the paths and entrances. The red channel stores
-// their falloff, green stores canopy occlusion and blue stores ground cover.
-export const lanterns = [
- [-222, -166],
- [-218, -144],
- [-198, -143],
- [-198, -165],
- [-177, -150],
- [-153, -165],
- [-139.5, -169.75],
- [-156.12, -139.81],
- [-181.6, -129.55],
- [-121.75, -158.5],
- [-110.5, -158.7],
- [-123, -196],
- [-134, -209],
- [-140.2, -146.9],
-
- [-208, -150]
-];
+// Red stores lantern falloff, green canopy occlusion and blue ground cover.
 export const lampsOn = {value: 0},
  treesOn = {value: 1};
-export function groundLight(g: TerrainGrid, data: District) {
+export function groundLight(g: TerrainGrid & {lanterns: number[][]}, data: District) {
  const w = g.width * 4,
   h = g.depth * 4,
   bytes = new Uint8Array(w * h * 4);
@@ -42,7 +23,7 @@ export function groundLight(g: TerrainGrid, data: District) {
    }
   }
  }
- for (const [x, z] of lanterns) spot(x, z, 9, 0, 1);
+ for (const [x, z] of g.lanterns) spot(x, z, 9, 0, 1);
  // The lantern over the landing hangs from a cable.
  spot(-194.2, -127.9, 8, 0, 0.83);
  for (const [x, z, r] of data.trees) {

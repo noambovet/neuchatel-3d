@@ -43,3 +43,43 @@ test('editing district and landmark planting preserves every other branch, crown
   await server.close();
  }
 });
+
+test('the crossing cable reaches the island tree through its metal clamp', async () => {
+ const server = await createServer({
+  configFile: false,
+  server: {middlewareMode: true, hmr: false, ws: false, watch: null},
+  optimizeDeps: {noDiscovery: true}
+ });
+ try {
+  const {islandTree} = await server.ssrLoadModule('/src/ground/planting.ts');
+  const {districtPlanting} = await server.ssrLoadModule('/src/ground/district.ts');
+  const {place} = await server.ssrLoadModule('/src/places/collegialesteps-place.ts');
+  const {Kit} = await server.ssrLoadModule('/src/places/shared/kit.ts');
+  const {Vector3} = await import('three');
+  const g = {
+   hill: {minX: -262, minZ: -230, width: 196, depth: 136, columns: 2, rows: 2, heights: [472, 472, 472, 472]}
+  };
+  const {cells} = districtPlanting({trees: [islandTree], shrubs: []}, g);
+  const [{wood}] = cells.values();
+  const lines = [];
+  const k = new Kit(g);
+  k.close = new Kit(g);
+  k.close.bar = (a, b, r) => lines.push({a, b, r});
+  place.draw(k);
+  const wire = lines.filter(({r}) => r === 0.018);
+  const eye = wire.at(-1).b;
+  const clamp = lines.find(({b, r}) => r === 0.026 && new Vector3(...b).distanceTo(new Vector3(...eye)) < 0.001);
+  assert.ok(clamp, 'wire terminates in clamp');
+  // Inverse instance transforms put the anchor in the unit cylinder
+  // of a real branch, independent of leaf size or winter visibility.
+  assert.ok(
+   wood.matrices.some(m => {
+    const p = new Vector3(...clamp.a).applyMatrix4(m.clone().invert());
+    return Math.abs(p.y) < 0.5 && Math.hypot(p.x, p.z) < 0.8;
+   }),
+   'clamp enters the wood'
+  );
+ } finally {
+  await server.close();
+ }
+});

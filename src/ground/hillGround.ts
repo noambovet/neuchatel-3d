@@ -20,6 +20,17 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
   // Otherwise the diagonal of each half-metre cell protrudes through stone.
   const x = pos.getX(i),
    z = pos.getZ(i);
+  // Squeeze the triangles which cross the stair trench into the
+  // thickness of the two retaining walls. Preserve the tread and landings.
+  if (x >= -205 && x <= -191 && z >= -142 && z <= -129) {
+   const side = (x + 201.15) * 0.88 - (z + 141.08) * 0.474;
+   const delta = Math.abs(side) - 2.54;
+   if (Math.abs(delta) < 0.71) {
+    const shift = Math.sign(side) * delta * 0.88;
+    pos.setX(i, x - 0.88 * shift);
+    pos.setZ(i, z + 0.474 * shift);
+   }
+  }
   const k = edge.findIndex(p => p[0] >= x);
   if (k <= 0) continue;
   const [a, b] = edge[k - 1],
@@ -94,9 +105,6 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
   s.uniforms.uPhoto = {value: aerial};
   s.uniforms.uShowRoads = showRoads;
   s.uniforms.uShowTerrain = showTerrain;
-  s.vertexShader = s.vertexShader
-   .replace('#include <common>', '#include <common>\nvarying vec3 vBlock;')
-   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;');
   s.fragmentShader =
    groundCover +
    s.fragmentShader
@@ -104,8 +112,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
      '#include <common>',
      `#include <common>
    uniform sampler2D uPhoto;
-   uniform bool uShowRoads,uShowTerrain;
-   varying vec3 vBlock;`
+   uniform bool uShowRoads,uShowTerrain;`
     )
     .replace(
      '#include <map_fragment>',
@@ -119,7 +126,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     }
     bool pavement=uShowRoads&&id>=10.;
     if(!pavement&&!uShowTerrain)discard;
-    vec2 p=vBlock.xz;
+    vec2 p=vec2(-262.,-94.)+vMapUv*vec2(196.,-136.);
     vec3 photo=texture2D(uPhoto,vec2((p.x+3000.)/6000.,1.-(p.y+2500.)/5000.)).rgb;
     vec2 d=min(p-vec2(-262.,-230.),vec2(-66.,-94.)-p);
     float blend=smoothstep(0.,9.,min(d.x,d.y));
@@ -127,7 +134,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     float noiseValue=grain(floor(p*15.))+.5;
     vec3 base=mix(vec3(.224,.204,.158),vec3(.084,.134,.047),green)*(.83+.30*noiseValue);
     diffuseColor.rgb=mix(photo,base,blend*.88);
-    if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,turf(diffuseColor.rgb,p,length(fwidth(p)),.4),green*blend);
+    if(!pavement||id>35.&&id<64.)diffuseColor.rgb=mix(diffuseColor.rgb,turf(diffuseColor.rgb,p,length(fwidth(p)),.4),green*blend);
     bool road=id==76.||id==78., plaza=id==115.;
     bool slabs=id>165.&&id<231., walk=id==118.;
     bool gutter=id>230.,landing=id==82.;
@@ -158,8 +165,9 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     vec3 color=road?vec3(.188,.17,.149):landing?vec3(.218,.17,.146):walk?vec3(.296,.264,.216):vec3(.241,.218,.19);
     if(slabs)color=vec3(.367,.335,.281);
     if(gutter)color=vec3(.112,.105,.091);
-    if(id<50.){
-     color=id==35.?vec3(.17,.145,.101)*(1.+.52*clumps(p*21.)):looseGround(vec3(.365,.324,.246),vBlock.xz,length(fwidth(vBlock.xz)),1.);
+    if(id<64.){
+     color=(id==35.?vec3(.17,.145,.101):vec3(.365,.324,.246))*(1.+.38*clumps(p*21.));
+     if(id>35.)color=mix(color,diffuseColor.rgb,smoothstep(34.,64.,id+5.*clumps(p*6.)));
      detail=0.;
     }
     float relief=(.39*hue-.35*(1.-bevel.x*bevel.y)+.09*(f.y-.5))*detail;
@@ -167,9 +175,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     relief+=.24*clumps(p*.69)+.20*clumps(p*6.)*detail;
     if(pavement)diffuseColor.rgb=color*(.99+relief+.08*fleck);
     if(pavement&&id<24.){
-     float growth=.5+.27*sin(p.x*.72)*sin(p.y*1.25)+.18*sin(p.y*.64+p.x*.32);
-     vec3 lawn=mix(vec3(.067,.132,.038),vec3(.162,.208,.054),growth);
-     diffuseColor.rgb=turf(lawn,p,length(fwidth(p)),1.);
+     diffuseColor.rgb=turf(vec3(.109,.176,.048),p,length(fwidth(p)),1.);
     }
    `
     )
@@ -180,8 +186,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
  terrain.receiveShadow = true;
  terrain.name = 'Hill relief';
  trimTerrain(terrain);
- const roads = new THREE.Mesh(geo, ground);
- roads.receiveShadow = true;
+ const roads = terrain.clone();
  roads.name = 'Continuous stone paving';
  roads.visible = false;
  return {

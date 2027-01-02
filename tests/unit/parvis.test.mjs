@@ -183,3 +183,51 @@ test('lower stair has a clear apron and a car-sized path around the turn', async
    }
  }
 });
+
+test('garden walk is gravel with a soft verge and the entire promenade is grass-free', async () => {
+ const {data, info} = await sharp('public/data/hill-paving.png').greyscale().raw().toBuffer({resolveWithObject: true});
+ const {grid, surface} = hillSurface();
+ const scale = info.width / grid.width;
+ const material = (x, z) =>
+  data[Math.floor((grid.minZ + grid.depth - z) * scale) * info.width + Math.floor((x - grid.minX) * scale)];
+ // Sample both legs across the old street, including the former drain.
+ for (const [[x, z], [a, b]] of [
+  [
+   [-225.75, -119],
+   [-204.3, -129.45]
+  ],
+  [
+   [-225.75, -119],
+   [-237.1, -138.5]
+  ]
+ ]) {
+  const l = Math.hypot(a - x, b - z);
+  for (let i = 0; i <= 100; i++) {
+   const u = x + ((a - x) * i) / 100,
+    v = z + ((b - z) * i) / 100;
+   for (const d of [-0.55, 0, 0.55])
+    assert.equal(material(u + (d * (b - z)) / l, v - (d * (a - x)) / l), 32, 'garden ' + u + ' ' + v);
+  }
+ }
+ const verge = Array.from({length: 24}, (_, i) => material(-218, -122.85 - i / scale)).filter(v => v >= 36 && v < 64);
+ assert.ok(new Set(verge).size >= 7, 'graduated verge across the garden');
+ assert.deepEqual(
+  verge,
+  verge.slice().sort((a, b) => a - b)
+ );
+ for (const id of [31584675, 31584531, 31584530]) {
+  const path = grid.walls.find(w => w.id === id).points;
+  const [[x, z], [a, b]] = path.slice(id === 31584675 ? 0 : 1);
+  for (let i = 5; i <= 95; i++) {
+   const u = x + ((a - x) * i) / 100,
+    v = z + ((b - z) * i) / 100;
+   assert.equal(material(u, v - 0.5), 115, 'square at ' + u);
+   for (let d = 0.4; d <= 2; d += 0.2)
+    assert.equal(material(u + 0.47 * d, v + 0.88 * d), 32, 'promenade at ' + u + ' ' + (v + d));
+  }
+ }
+ for (let t = 1; t <= 6; t += 0.1) {
+  const h = surface(-201.15 + 0.474 * t + 0.88 * 3.2, -141.08 + 0.88 * t - 0.474 * 3.2);
+  assert.ok(Math.abs(h - 43.35) < 0.025, 'terrace at ' + t + ' height ' + h);
+ }
+});

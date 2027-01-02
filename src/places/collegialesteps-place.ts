@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {islandTree, treeRandom} from '../ground/planting';
 import {angle, frame, halfRoad, walkWidth, parallel, wallBays, bayWidth, bayDepth} from '../ground/parvisLayout';
 import {motorcar} from '../moving/motorcar';
 import {iron, type Kit, type Place, type P} from './shared/kit';
@@ -70,8 +71,7 @@ function street(k: Kit) {
   [-204, -140]
  ]) {
   const y = k.height(x, z);
-  k.post([x, y + 0.45, z], 0.245, 0.25, 0.93, iron);
-  k.post([x, y + 0.93, z], 0.27, 0.27, 0.065, 0x252b2b);
+  k.at([x, y, z], 0.49, () => litterBin(k));
  }
  for (const [x, z] of [
   [-171.53, -134.53],
@@ -95,6 +95,38 @@ function street(k: Kit) {
    for (let i = -4; i <= 4; i++) k.box([i * 0.045, 0.021, 0], [0.021, 0.012, 0.32], 0x191a19);
   });
  }
+}
+
+// Dark painted steel with an open throat under the rain hood.
+function litterBin(k: Kit) {
+ const enamel = 0x29403d,
+  rim = 0x495750;
+ k.post([0, 0.036, 0], 0.238, 0.238, 0.13, iron, 20);
+ k.post([0, 0.423, 0], 0.212, 0.232, 0.69, enamel, 24);
+ for (let i = 0; i < 20; i++)
+  k.at([0, 0, 0], (i * Math.PI) / 10, () => {
+   k.bar([0, 0.116, 0.213], [0, 0.708, 0.231], 0.009, rim, 5);
+   if (i % 5 === 0) k.box([0, 0.078, 0.24], [0.035, 0.022, 0.014], rim);
+  });
+ for (const [y, r] of [
+  [0.12, 0.225],
+  [0.714, 0.241],
+  [0.751, 0.248],
+  [0.934, 0.274]
+ ]) {
+  k.post([0, y, 0], r, r, 0.027, rim, 24);
+ }
+ k.post([0, 0.768, 0], 0.207, 0.207, 0.012, 0x101816, 24);
+ for (const s of [-1, 1]) {
+  k.box([s * 0.219, 0.843, 0], [0.032, 0.186, 0.065], enamel);
+  k.box([s * 0.219, 0.863, 0.037], [0.016, 0.016, 0.009], 0xb7aa82);
+ }
+ k.post([0, 0.974, 0], 0.276, 0.163, 0.061, enamel, 24);
+ k.post([0, 1.008, 0], 0.164, 0.035, 0.016, rim, 24);
+ k.box([0, 0.532, 0.238], [0.128, 0.127, 0.016], 0xc0b891);
+ k.box([0, 0.532, 0.248], [0.103, 0.102, 0.008], enamel);
+ k.box([0, 0.562, 0.254], [0.067, 0.009, 0.004], 0xe4e1c8);
+ for (const s of [-1, 0, 1]) k.box([s * 0.018, 0.523, 0.254], [0.012, 0.048, 0.004], 0xe4e1c8);
 }
 
 export const place: Place = {
@@ -173,28 +205,36 @@ function staircase(k: Kit) {
    for (const t of [0, 1]) k.bar(post(t, 1), post(t, 0.89), 0.019, iron);
   }
  }
- const top: P = [-194.2, 42.28, -127.9];
- k.bar([-201, 43.05, -125], top, 0.014, iron);
- k.bar(top, [-188, 43.52, -131], 0.014, iron);
- k.post([-194.2, 42, -127.9], 0.19, 0.28, 0.49, 0xffedc8, 4, 'lamp');
- k.post([-194.2, 42.32, -127.9], 0.36, 0.072, 0.18, iron, 4);
- k.post([-194.2, 41.73, -127.9], 0.18, 0.21, 0.056, iron, 4);
+ // Attach at the tree's central leader, above the first set of forks.
+ // The other eye is seated in the surveyed house face at z = -125.
+ const [x, z, r, , , base] = islandTree;
+ const height = 2.7 + r * 0.82 * (1.47 + 0.72 * treeRandom(...islandTree)());
+ const trunk: P = [x + 0.03, base - 0.04 + height * 0.67, z];
+ const eye: P = [trunk[0] - 0.102, trunk[1], z];
+ k.post(trunk, 0.091, 0.09, 0.115, iron, 12);
+ k.bar(trunk, eye, 0.026, iron);
+ const hook: P = [-194.2, 42.12, -127.9];
+ const bracket: P = [-198.18, 43.05, -125];
+ k.bar([-198.41, 43.05, -125], bracket, 0.04, iron);
+ for (const end of [bracket, eye]) {
+  let previous = hook;
+  for (let i = 1; i <= 12; i++) {
+   const t = i / 12;
+   const p = new T.Vector3(...hook).lerp(new T.Vector3(...end), t);
+   p.y -= 0.29 * t * (1 - t);
+   k.bar(previous, p.toArray(), 0.018, iron);
+   previous = p.toArray();
+  }
+ }
+ k.post(hook, 0.051, 0.047, 0.069, iron);
+ k.bar(hook, [-194.2, 41.94, -127.9], 0.022, iron);
+ k.at([-194.2, 41.28, -127.9], 0.4, () => {
+  k.lantern(0);
+  k.post([0, 0, 0], 0.205, 0.225, 0.054, iron, 4);
+ });
 }
 
 function plaza(k: Kit) {
- for (const [x, z] of [
-  [-203.7, -140],
-  [-214, -155],
-  [-186, -144.5]
- ]) {
-  const base = k.height(x, z);
-  k.post([x, base + 4, z], 0.084, 0.044, 8.05, iron);
-  for (const s of [-1, 1]) {
-   k.box([x + s * 0.16, base + 7.24, z], [0.32, 0.074, 0.07], iron);
-   k.box([x + s * 0.28, base + 7.3, z], [0.26, 0.19, 0.25], 0x2d3033);
-   k.box([x + s * 0.28, base + 7.2, z], [0.23, 0.025, 0.21], 0xffedcc, 'lamp');
-  }
- }
  for (let i = 0; i < 3; i++) {
   const x = -205.5 - i * 0.94,
    z = -141 + i * 0.45;

@@ -53,16 +53,25 @@ const road = 76,
  gutter = 246,
  bays = 78,
  landing = 82;
-const promenade = [
- [-195.7, -136.38],
- [-186.75, -140.33],
- [-183.69, -142.07],
- [-162.81, -153.14],
- [-159.74, -154.78],
- [-142.35, -164.11],
- [-135.4, -155.3]
+// Follow the inside of the parapet, including the three stair openings.
+// Carry the square to its other face so aerial grass cannot leak through
+// the narrow gap between the OSM plaza and wall outlines.
+const promenadeLine = [
+ [-195.746, -136.379],
+ [-187.105, -140.959],
+ [-183.982, -142.617],
+ [-163.135, -153.676],
+ [-160.028, -155.334],
+ [-143.143, -164.295]
 ];
-fill(32, promenade.concat(data.retainingEdge.slice().reverse()));
+fill(115, [
+ [-215, -137],
+ [-203.36, -139.942],
+ [-200.204, -134.007],
+ [-211.898, -127.803]
+]);
+fill(115, [...promenadeLine, [-145, -167], [-197.6, -140.5]]);
+fill(32, [...promenadeLine, [-135.4, -155.3], ...data.retainingEdge.slice().reverse()]);
 fill(bays, [...data.retainingEdge, [-131, -153], [-137, -140], [-176, -122], [-186, -116], [-191, -121], [-195, -130]]);
 // Small forecourts between the curved footway and the house fronts.
 fill(landing, [
@@ -253,11 +262,97 @@ function curbDistance(path) {
 }
 curbDistance([...inner.slice(82, 96), ...curve, ...west.slice(9, 13)]);
 curbDistance(outer.slice(115, 132).filter(([x, z]) => along(x, z) < -3.6));
+// The L-shaped garden walk was classified as a street. Replace the
+// whole footprint including its channel and both rounded ends.
+// Keep the curved caps, omitting intermediate straight-line samples
+// introduced by the 1 m kerb subdivision. Tolerance is 2 mm.
+data.curbs[5] = data.curbs[5].filter(([x, z], i, p) => {
+ if (!i || i === p.length - 1) return true;
+ const [a, b] = p[i - 1],
+  [u, v] = p[i + 1];
+ return Math.abs((x - a) * (v - b) - (z - b) * (u - a)) > 0.002 * Math.hypot(u - a, v - b);
+});
+fill(32, data.curbs[5]);
+// Continue gravel out to the garden parapet beside the turret.
+fill(32, [
+ [-225.8, -119],
+ [-204, -129.7],
+ [-202.1, -128.1],
+ [-225, -116.6]
+]);
+// Feather the grass side of the gravel edge in the garden only.
+// Codes 36..63 express distance across a half-metre verge.
+for (let j = Y(-114); j < Y(-152); j++) {
+ for (let i = X(-249); i < X(-201); i++) {
+  const index = j * w + i;
+  if (ids[index] !== 0 && ids[index] !== 16) continue;
+  let nearest = 65;
+  for (let dz = -8; dz <= 8; dz++)
+   for (let dx = -8; dx <= 8; dx++) if (ids[index + dz * w + dx] === 32) nearest = Math.min(nearest, dx * dx + dz * dz);
+  if (nearest <= 64) ids[index] = 32 + Math.round(Math.sqrt(nearest) * 3.9);
+ }
+}
 const output = await sharp(ids, {raw: {width: w, height: h, channels: 1}})
  .toColourspace('b-w')
  .png({compressionLevel: 9})
  .toBuffer();
 writeFileSync(file, output);
+// Inferred positions beside the paths and entrances. Both the light
+// field and the street fixtures read this same list.
+data.lanterns = [
+ [-203.68, -140.56],
+ [-214, -155],
+ [-186, -144.5],
+ [-222, -166],
+ [-218, -144],
+ [-198, -143],
+ [-198, -165],
+ [-177, -150],
+ [-153, -165],
+ [-139.5, -169.75],
+ [-156.12, -139.81],
+ [-181.6, -129.55],
+ [-121.75, -158.5],
+ [-110.5, -158.7],
+ [-123, -196],
+ [-134, -209],
+ [-140.2, -146.9],
+ [-208, -150]
+];
+// Extend the two stone landings underneath adjacent treads once,
+// when processing a fresh survey. The ramp has no overlap.
+if (!data.island)
+ for (const {points, plain} of data.landings) {
+  if (plain) continue;
+  for (const [end, near] of [
+   [points[0], points[1]],
+   [points.at(-1), points.at(-2)]
+  ]) {
+   const dx = end[0] - near[0],
+    dz = end[1] - near[1],
+    k = 0.4 / Math.hypot(dx, dz);
+   end[0] = +(end[0] + dx * k).toFixed(4);
+   end[1] = +(end[1] + dz * k).toFixed(4);
+  }
+ }
+// Rounded tip of the planting island between the two streets.
+data.island = [
+ [-191.54, -127.07],
+ ...Array.from({length: 17}, (_, i) => {
+  const t = i / 16,
+   u = 1 - t;
+  return [-183.55 * u * u - 362.04 * t * u - 182.6 * t * t, -129.26 * u * u - 260.04 * t * u - 127.5 * t * t];
+ }),
+ [-188.21, -120.92],
+ [-191.54, -127.07]
+].map(p => p.map(x => +x.toFixed(3)));
+// Projected heights in metres above the local origin. At the flight
+// a terrain sample would follow the trench down instead of the coping.
+for (const w of data.walls) {
+ if ([31584671, 31584673, 31584675].includes(w.id)) w.cheek = true;
+ if (w.id === 31584532) w.points.at(-1)[2] = 43.88;
+}
+writeFileSync(new URL('hill.json', root), JSON.stringify(data));
 
 // Only grade a fresh export. Feather into the measured heights behind
 // the walks, keeping the kerb low and the parking almost level across.
@@ -292,6 +387,18 @@ if (process.argv.includes('--grade')) {
    data.heights[i] = data.heights[i] + (429 + road - data.heights[i]) * smooth(border / 1.8);
   }
  for (const f of data.flights) stairBed(data, f);
+
+ // The two return walls sit over the buried stair trench. Hold the
+ // terrace up on their outside, keeping the flight itself recessed.
+ for (let x = -206; x <= -190; x += 0.5)
+  for (let z = -145; z <= -131; z += 0.5) {
+   const t = (x + 201.15) * sn + (z + 141.08) * c;
+   const side = (x + 201.15) * c - (z + 141.08) * sn;
+   if (t < 0 || t > 8 || Math.abs(side) < 2.54 || Math.abs(side) > 7) continue;
+   const i = 2 * ((z - data.minZ) * data.columns + x - data.minX);
+   const weight = smooth((7 - Math.abs(side)) / 2) * smooth((8 - t) / 1.2);
+   data.heights[i] += (429 + 43.35 - data.heights[i]) * weight;
+  }
 
  // The rear lane falls from the crossing to the first parking bay.
  // Round each end of a constant pitch over 1.6 m. Use a common profile

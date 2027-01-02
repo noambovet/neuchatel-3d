@@ -179,11 +179,37 @@ export class Kit {
   const point = new V(x, y, z).applyMatrix4(this.basis);
   registerLamp(point.x, point.z);
   this.lamps.push([point.x, point.z]);
-  this.post([x, y + h / 2, z], 0.074, 0.044, h, iron, 7);
-  this.post([x, y + 0.26, z], 0.16, 0.105, 0.53, iron, 8);
-  this.post([x, y + h + 0.21, z], 0.136, 0.23, 0.48, 0xffe7bb, 6, 'lamp');
-  this.post([x, y + h + 0.51, z], 0.32, 0.06, 0.19, iron, 6);
-  this.post([x, y + h + 0.65, z], 0.054, 0.04, 0.12, iron, 6);
+  this.at([x, y, z], 0, () => this.lampModel(h));
+ }
+ // A single cast-iron profile for the road instances and the individual
+ // lamps placed by hand. Four mullions follow the taper of the glazing.
+ lampModel(h: number) {
+  const foot = [
+   [0.17, -0.09],
+   [0.12, 0.56],
+   [0.067, 0.63],
+   [0.045, h - 0.09],
+   [0.23, h]
+  ];
+  this.add(
+   new T.LatheGeometry(
+    foot.map(([r, y]) => new T.Vector2(r, y)),
+    4
+   ),
+   [0, 0, 0],
+   iron
+  );
+  this.lantern(h);
+ }
+ lantern(h: number) {
+  this.post([0, h + 0.245, 0], 0.192, 0.282, 0.49, 0xffecc4, 4, 'lamp');
+  for (let i = 0; i < 4; i++) {
+   const x = Math.sin((i * Math.PI) / 2),
+    z = Math.cos((i * Math.PI) / 2);
+   this.bar([x * 0.195, h, z * 0.195], [x * 0.285, h + 0.5, z * 0.285], 0.019, iron, 3);
+  }
+  this.post([0, h + 0.564, 0], 0.36, 0.067, 0.178, iron, 4);
+  this.post([0, h + 0.698, 0], 0.059, 0.034, 0.12, iron, 3);
  }
  bench(x: number, y: number, z: number, yaw: number, paint = oak) {
   this.at([x, y, z], yaw, () => {

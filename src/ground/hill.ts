@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
 import {hillGround} from './hillGround';
 import {groundCover} from './green';
+import {islandTree} from './planting';
 import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
 import {donjonGrade} from '../roads/donjonPass';
@@ -22,12 +23,14 @@ interface Flight {
 }
 interface Hill extends TerrainGrid {
  replaced: number[];
- walls: {id: number; points: Path}[];
+ walls: {id: number; points: Path; cheek?: boolean}[];
  flights: Flight[];
  // Each point is east, south, width and level.
  landings: {points: Path; plain?: number}[];
  curbs: Path[];
  retainingEdge: Path;
+ island: Path;
+ lanterns: Path;
 }
 const V = THREE.Vector3;
 
@@ -95,47 +98,30 @@ function construction(data: Hill) {
  function route(points: Path) {
   return points.map(([x, z]) => new V(x, sampleGrid(data, x, z), z));
  }
- for (const [i, curb] of data.curbs.entries()) {
-  // The short surveyed strips here are flush with the cobbled landing.
-  // Flush granite edge courses in the paving mask follow the same curves.
-  if ((i >= 1 && i <= 4) || curb[0][0] === -192.114 || curb[0][0] === -196.215) continue;
-  const path = route(curb);
+ // 1–4 and 6–7 are flush stone courses. 5 is the gravel garden path.
+ {
+  const path = route(data.curbs[0]);
   for (let i = 0; i < path.length - 1; i++)
    // The survey path runs on under the castle gate. Its kerb stops at the wall.
    if (!collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2))
     slab(path, i, 0.23, path[i].y + 0.105, path[i + 1].y + 0.105, 0.32, cap, rock);
  }
  // Round the tip at the last tree, then return to the lower stair cheek.
- const island = route([
-  [-191.54, -127.07],
-  ...Array.from({length: 17}, (_, i) => {
-   const t = i / 16,
-    u = 1 - t;
-   return [-183.55 * u * u - 362.04 * t * u - 182.6 * t * t, -129.26 * u * u - 260.04 * t * u - 127.5 * t * t];
-  }),
-  [-188.21, -120.92]
- ]);
+ const island = data.island.map(([x, z]) => new V(x, 37.5, z));
  const coping = new THREE.Color(0x998c72);
  for (let i = 0; i < island.length - 1; i++) {
   slab(island, i, 0.34, 37.78, 37.78, 4.6, rock);
   slab(island, i, 0.355, 37.84, 37.84, 0.08, coping);
-  const a = island[i].clone().setY(37.5),
-   b = island[i + 1].clone().setY(37.5);
-  const center = new V(-188.21, 37.5, -120.92);
-  if (i < island.length - 2) quad(a, b, center, center, new THREE.Color(0x968568));
+  const center = island[island.length - 2];
+  if (i < island.length - 3) quad(island[i], island[i + 1], center, center, new THREE.Color(0x968568));
  }
- for (const wall of data.walls) {
-  if (wall.id === 31584674) continue; // Replaced by the pitched kerb below.
-  const path = route(wall.points);
-  if (wall.id === 31584672) {
-   slab(path, 0, 0.34, 37.78, 37.78, 4.6, rock);
-   slab(path, 0, 0.355, 37.84, 37.84, 0.08, coping);
-   continue;
-  }
+ for (const {id, points, cheek} of data.walls) {
+  // The island is a closed ring. The other short wall is a pitched kerb.
+  if (id === 31584672 || id === 31584674) continue;
+  const path = points.map(([x, z, h]) => new V(x, cheek ? 43.88 : (h ?? sampleGrid(data, x, z) + 0.84), z));
   for (let i = 0; i < path.length - 1; i++) {
-   const cheek = wall.id === 31584671 || wall.id === 31584673;
-   const y0 = cheek ? 43.88 : path[i].y + 0.84,
-    y1 = cheek ? 43.88 : path[i + 1].y + 0.84;
+   const y0 = path[i].y,
+    y1 = path[i + 1].y;
    slab(path, i, cheek ? 0.34 : 0.44, y0, y1, cheek ? 7 : 3.6, rock);
    // M16-inspired continuous dressed coping with an overhanging shoulder.
    if (cheek) {
@@ -242,12 +228,6 @@ function construction(data: Hill) {
  // sloping sett ramp beside the steps, with no side walls.
  for (const {points, plain} of data.landings) {
   const path = points.map(([x, z, , y]) => new V(x, y, z));
-  if (!plain)
-   for (const [end, next] of [
-    [0, 1],
-    [path.length - 1, path.length - 2]
-   ])
-    path[end].add(path[end].clone().sub(path[next]).setY(0).setLength(0.4));
   for (let i = 0; i < path.length - 1; i++) {
    const w0 = points[i][2],
     w1 = points[i + 1][2],
@@ -273,7 +253,7 @@ function construction(data: Hill) {
   s.uniforms.uStairLight = lampsOn;
   s.fragmentShader =
    groundCover +
-   'uniform float uStairLight;\n' +
+   'uniform float uStairLight;varying vec3 vBlock;\n' +
    s.fragmentShader.replace(
     '#include <emissivemap_fragment>',
     `#include <emissivemap_fragment>
@@ -281,10 +261,10 @@ function construction(data: Hill) {
   float wash=max(0.,1.-dot(delta,delta)/108.);
   totalEmissiveRadiance+=diffuseColor.rgb*vec3(.58,.32,.14)*wash*wash*uStairLight;`
    );
-  s.vertexShader = s.vertexShader
-   .replace('#include <common>', '#include <common>\nvarying vec3 vBlock;')
-   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBlock;').replace(
+  s.vertexShader =
+   'varying vec3 vBlock;\n' +
+   s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;');
+  s.fragmentShader = s.fragmentShader.replace(
    '#include <color_fragment>',
    `#include <color_fragment>
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
@@ -361,7 +341,7 @@ export function prepareHill(
  gradeHochberg(data, district);
  // This crown was centred on the old slope. Seat the trunk in the bed.
  const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
- if (tree) tree.splice(0, tree.length, -187.4, -126.7, 2.85, 0, 0, 37.59);
+ if (tree) tree.splice(0, tree.length, ...islandTree);
 
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);

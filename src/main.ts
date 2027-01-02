@@ -43,7 +43,7 @@ import {details as passageDetails} from './roads/passages';
 import {westBridges} from './roads/westBridges';
 import {vineyardPaths, vineyards} from './places/vines';
 import {fieldRows} from './ground/fieldRows';
-import {plantDistrict, streetLanterns, type District} from './ground/district';
+import {plantDistrict, type District} from './ground/district';
 import {lampsOn, treesOn} from './rendering/hillLight';
 import {buildingData, loadBuildings} from './buildings/buildings';
 import {buildingNight} from './rendering/evening';
@@ -416,6 +416,7 @@ async function init() {
   activity = createActivity(
    geography,
    layers.roads,
+   hillData[0].lanterns,
    wake,
    new Float32Array(measured.buffer, walls.offset, walls.count),
    camera,
@@ -427,7 +428,6 @@ async function init() {
   cruise = steamer(geography, layers.buildings, buildingNight);
   activity.group.add(createMarket(geography, buildingNight));
   activity.group.add(stationTrain(geography, buildingNight));
-  activity.group.add(streetLanterns(geography));
   for (const [name, object] of Object.entries(layers))
    if (name !== 'water') {
     releaseArraysAfterUpload(object);
