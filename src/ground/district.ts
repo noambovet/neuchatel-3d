@@ -572,7 +572,13 @@ export const modelledWalls = [
  [-193.035, -118.232, -193.361, -118.027],
  [-193.361, -118.027, -195.494, -121.311],
  // Rue du Château 23
- [-150.35, -108.87, -172.7, -103.37]
+ [-150.35, -108.87, -172.7, -103.37],
+ // Rue du Château 13
+ [-100.04, -136.63, -110.77, -129.89],
+ // Rue du Château 15
+ [-110.77, -129.89, -117.58, -125.55],
+ // and its gable above no. 13
+ [-107.79, -126.39, -110.77, -129.89]
 ];
 function onModelled(x: number, z: number, reach: number) {
  return modelledWalls.some(([a, b, c, d]) => {
