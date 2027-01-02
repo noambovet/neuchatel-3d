@@ -82,7 +82,9 @@ fill(landing, [
 fill(landing, [
  [-199.4, -128],
  [-195.7, -131.3],
- [-191.3, -130.5],
+ [-193.91, -131.45],
+ [-191.38, -132.48],
+ [-189.9, -127.35],
  [-187.45, -120.1],
  [-189.1, -116.3],
  [-194, -116]
@@ -134,6 +136,8 @@ const curve = [
 const continuous = [...inner.slice(0, 96), ...curve, ...west.slice(9)];
 fill(road, [...curve, toe(2, 5.8), toe(6, 4), toe(9.5, 2)]);
 fill(walk, [...curve, toe(-2.44, 6.88), toe(-2.6, -0.26), toe(1.94, -0.26), toe(8.9, -2.12)]);
+// Carry paving to the foot of the island, ending below the lamp.
+fill(walk, [[-188.35, -121.05], [-182.6, -127.55], [-181.86, -127.16], toe(7.1, 0.35), toe(1.82, 1.25)]);
 for (const path of [continuous, outer, east]) {
  const house = path === outer;
  const offset = (x, z) => (house && z < -115 ? setback(along(x, z)) : 0);
@@ -143,9 +147,11 @@ for (const path of [continuous, outer, east]) {
  band(kerb, path, offset, (x, z) => offset(x, z) + 0.16);
  band(gutter, path, -0.14, 0);
 }
-// Single transverse sill and a narrow gravel strip outside the rail.
+// Single transverse sill and a gravel bank outside the rail. The
+// steep planted strip at the foot of the houses is not a paved ramp.
 band(kerb, [toe(1.6, 0.065), toe(-1.6, 0.065)], -0.22, 0.09);
-fill(32, [toe(-1.64, -0.05), toe(-2.37, -0.05), toe(-2.37, -6.7), toe(-1.64, -6.7)]);
+fill(35, [toe(-1.64, -0.05), toe(-5.75, -0.05), toe(-5.75, -6.7), toe(-1.64, -6.7)]);
+band(kerb, [toe(-1.65, -0.03), toe(-4.95, -0.03)], -0.07, 0.12);
 // Continue the house-side route across the short opening at the café stairs.
 const mouth = [outer.at(-2), outer.at(-1), east[0], east[1]];
 band(walk, mouth, 0, walkWidth);
@@ -219,6 +225,34 @@ const head = [
  [-201.15, -141.08]
 ];
 band(kerb, head, -0.46, 0.46);
+
+// Reserve 151..181 for signed distances in 20 mm increments. Filtering
+// the distance instead of the material numbers keeps the narrow channel
+// and the flush edging continuous through the turn on the same mesh.
+function curbDistance(path) {
+ const nearest = new Map();
+ for (let k = 1; k < path.length; k++) {
+  const [a, b] = path[k - 1],
+   [x, z] = path[k];
+  const dx = x - a,
+   dz = z - b;
+  for (let j = Math.floor(Y(Math.max(b, z) + 0.31)); j < Y(Math.min(b, z) - 0.31); j++)
+   for (let i = Math.floor(X(Math.min(a, x) - 0.31)); i < X(Math.max(a, x) + 0.31); i++) {
+    const rx = data.minX + (i + 0.5) / scale - a;
+    const rz = data.minZ + data.depth - (j + 0.5) / scale - b;
+    const t = (rx * dx + rz * dz) / (dx * dx + dz * dz);
+    if ((k === 1 && t < 0) || (k === path.length - 1 && t > 1)) continue;
+    const u = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(rx - u * dx, rz - u * dz);
+    const index = j * w + i;
+    if (d <= 0.3 && (!nearest.has(index) || d < Math.abs(nearest.get(index))))
+     nearest.set(index, rx * dz > rz * dx ? -d : d);
+   }
+ }
+ for (const [i, d] of nearest) if ([road, walk, gutter, kerb].includes(ids[i])) ids[i] = Math.round(166 + d * 50);
+}
+curbDistance([...inner.slice(82, 96), ...curve, ...west.slice(9, 13)]);
+curbDistance(outer.slice(115, 132).filter(([x, z]) => along(x, z) < -3.6));
 const output = await sharp(ids, {raw: {width: w, height: h, channels: 1}})
  .toColourspace('b-w')
  .png({compressionLevel: 9})
@@ -246,21 +280,38 @@ if (process.argv.includes('--grade')) {
   const u = Math.min(1, Math.max(0, v));
   return u * u * (3 - 2 * u);
  };
- // Remove the DEM shoulder from the carriageway outside the tree island.
+ // Grade the lower street under the freestanding island deck. A second
+ // plateau under the gravel would show through the rounded wall as spikes.
  for (let x = -191; x <= -180; x += 0.5)
   for (let z = -131; z <= -118; z += 0.5) {
    const i = (z - data.minZ) * 2 * data.columns + (x - data.minX) * 2;
    const across = x + 188.21 - 0.54 * (z + 120.92);
    if (across < -0.1) continue;
-   if (z > -126.45 - 0.27 * (x + 191.54) && z < -121.8 - 1.16 * (x + 188.21)) {
-    data.heights[i] = 429 + 37.42;
-    continue;
-   }
    const road = 34.05 + 0.09 * (x + 188) - 0.03 * (z + 121);
    const border = Math.min(across * 2, (-180 - x) * 2, (z + 131) * 2, -118 - z);
    data.heights[i] = data.heights[i] + (429 + road - data.heights[i]) * smooth(border / 1.8);
   }
  for (const f of data.flights) stairBed(data, f);
+
+ // The rear lane falls from the crossing to the first parking bay.
+ // Round each end of a constant pitch over 1.6 m. Use a common profile
+ // all the way across, even where it passes under the island coping.
+ const [[ex, ez], [fx, fz]] = data.retainingEdge;
+ const transition = x => (x <= 0 ? 0 : x < 1.6 ? (x * x) / 3.2 : x - 0.8);
+ for (let x = -193.5; x <= -179; x += 0.5)
+  for (let z = -137; z <= -124; z += 0.5) {
+   const wall = ez + ((x - ex) * (fz - ez)) / (fx - ex);
+   if (z < wall - 0.17) continue;
+   const u = 0.95 * (x + 191.54) - 0.312 * (z + 127.07);
+   const v = 0.312 * (x + 191.54) + 0.95 * (z + 127.07);
+   const side = (x + 193.27) * c - (z + 126.12) * sn;
+   const fall = (transition(u) - transition(u - 9.2)) / 9.2;
+   const grade = 37.54 - 2.79 * fall - (0.064 - 0.047 * fall) * (v + 0.17 * u);
+   const blend =
+    smooth((u + 1.1) / 1.4) * smooth((12.3 - u) / 2.2) * smooth((2.8 - v) / 1.7) * smooth((side - 1.72) / 0.65);
+   const i = 2 * ((z - data.minZ) * data.columns + x - data.minX);
+   data.heights[i] += (429 + grade - data.heights[i]) * blend;
+  }
 
  // Feather the bottom into the lane. Match the final tread plane
  // within the last half cell so no terrain triangle cuts a riser.

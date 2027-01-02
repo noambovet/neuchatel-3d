@@ -2,6 +2,7 @@ import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
 import {hillGround} from './hillGround';
+import {groundCover} from './green';
 import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
 import {donjonGrade} from '../roads/donjonPass';
@@ -94,18 +95,10 @@ function construction(data: Hill) {
  function route(points: Path) {
   return points.map(([x, z]) => new V(x, sampleGrid(data, x, z), z));
  }
- for (const curb of data.curbs) {
+ for (const [i, curb] of data.curbs.entries()) {
   // The short surveyed strips here are flush with the cobbled landing.
   // Flush granite edge courses in the paving mask follow the same curves.
-  if (
-   curb === data.curbs[1] ||
-   curb === data.curbs[2] ||
-   curb === data.curbs[3] ||
-   curb === data.curbs[4] ||
-   curb[0][0] === -192.114 ||
-   curb[0][0] === -196.215
-  )
-   continue;
+  if ((i >= 1 && i <= 4) || curb[0][0] === -192.114 || curb[0][0] === -196.215) continue;
   const path = route(curb);
   for (let i = 0; i < path.length - 1; i++)
    // The survey path runs on under the castle gate. Its kerb stops at the wall.
@@ -122,7 +115,7 @@ function construction(data: Hill) {
   }),
   [-188.21, -120.92]
  ]);
- const coping = new THREE.Color(0xb4a181);
+ const coping = new THREE.Color(0x998c72);
  for (let i = 0; i < island.length - 1; i++) {
   slab(island, i, 0.34, 37.78, 37.78, 4.6, rock);
   slab(island, i, 0.355, 37.84, 37.84, 0.08, coping);
@@ -279,6 +272,7 @@ function construction(data: Hill) {
  material.onBeforeCompile = s => {
   s.uniforms.uStairLight = lampsOn;
   s.fragmentShader =
+   groundCover +
    'uniform float uStairLight;\n' +
    s.fragmentShader.replace(
     '#include <emissivemap_fragment>',
@@ -295,10 +289,10 @@ function construction(data: Hill) {
    `#include <color_fragment>
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
    vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(abs(n.x)>abs(n.z)?vBlock.z:vBlock.x,vBlock.y);
-   bool stairs=vBlock.x< -187.&&vBlock.x> -204.&&vBlock.z> -142.&&vBlock.z< -118.;
-   bool granite=stairs&&abs(diffuseColor.r-diffuseColor.b)<.035;
-   bool rubble=!granite&&vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
-   bool gravel=abs(vBlock.y-37.5)<.002&&vBlock.x> -192.&&vBlock.x< -181.&&vBlock.z> -130.&&vBlock.z< -120.;
+   bool local=vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.;
+   bool granite=local&&vBlock.x< -187.&&abs(diffuseColor.r-diffuseColor.b)<.035;
+   bool rubble=local&&!granite&&abs(n.y)<.23;
+   bool gravel=local&&abs(vBlock.y-37.5)<.002&&n.y>.9;
    if(granite&&vBlock.y<37.7){
     uv=mat2(.88,.474,-.474,.88)*vBlock.xz;
     if(abs(n.y)<.5)uv.y=vBlock.y;
@@ -306,19 +300,18 @@ function construction(data: Hill) {
     diffuseColor.rgb*=.85+.15*smoothstep(.0,.013,min(j,1.-j));
    }
    if(rubble){
-    uv*=1.28;
-    uv+=vec2(.023*sin(uv.y*12.+uv.x*2.),.013*sin(uv.x*4.+uv.y*5.));
-    diffuseColor.rgb*=vec3(.72,.77,.82)*(.94+.06*sin(uv.x*2.1+uv.y)*sin(uv.y*3.));
+    uv*=1.41;
+    uv+=.104*clumps(uv*2.)+.037*clumps(uv*10.);
+    diffuseColor.rgb*=vec3(.66,.73,.78)*(.93+.53*clumps(uv*1.2)+.34*clumps(uv*8.));
    }
-   vec2 tile=uv/(stairs&&!rubble?vec2(.56,.29):vec2(.58,.286));
+   vec2 tile=uv/vec2(.58,.286);
    vec2 aa=fwidth(tile);
    tile.x+=floor(tile.y)*.5;
-   if(rubble)tile.x*=.79+.53*fract(sin(floor(tile.y)*12.4)*1452.);
+   if(rubble)tile.x*=1.12+.72*grain(vec2(floor(tile.y)));
    vec2 edge=smoothstep(vec2(.012),aa+.025,min(fract(tile),1.-fract(tile)));
-   float tone=fract(sin(dot(floor(tile),vec2(71.1,92.2)))*8732.);
-   float wear=fract(sin(dot(floor(uv*(granite?vec2(106.):vec2(24.,31.))),vec2(17.1,73.2)))*43758.5)-.5;
-   if(gravel)diffuseColor.rgb*=.94+.47*wear+.14*sin(uv.x*3.)*cos(uv.y*4.);
-   else diffuseColor.rgb*=1.+(granite?0.:1.)*(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+(granite?.12:.10)*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
+   float wear=grain(floor(uv*76.));
+   if(gravel)diffuseColor.rgb*=.91+.34*clumps(uv*2.)+.38*clumps(uv*19.)+.21*wear;
+   else diffuseColor.rgb*=1.+(granite?.22*clumps(uv*5.):(.34*grain(floor(tile))-.33*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y))))+.33*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
    `
   );
  };

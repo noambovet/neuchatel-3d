@@ -64,23 +64,20 @@ export function shadeGround(shader: THREE.WebGLProgramParametersWithUniforms, te
  shader.uniforms.uHillLight = {value: texture};
  shader.uniforms.uLamps = lampsOn;
  shader.uniforms.uTrees = treesOn;
- shader.vertexShader = shader.vertexShader
-  .replace('#include <common>', '#include <common>\nvarying vec2 vHillUV;')
-  .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHillUV=uv;');
+ // The light field and paving share an untransformed UV grid.
  shader.fragmentShader = shader.fragmentShader
   .replace(
    '#include <common>',
    `#include <common>
- varying vec2 vHillUV;
  uniform sampler2D uHillLight;
  uniform float uLamps,uTrees;`
   )
   .replace(
    '#include <roughnessmap_fragment>',
    `
-    vec4 field=texture2D(uHillLight,vHillUV);
-    if(pavement&&id<24.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.083,.041)*(.74+.52*grain),field.a*uTrees);
-    if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.087,.139,.041)*(.65+.7*grain),field.b*uTrees*.94);
+    vec4 field=texture2D(uHillLight,vMapUv);
+    if(pavement&&id<24.)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.083,.041)*(.74+.52*noiseValue),field.a*uTrees);
+    if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.087,.139,.041)*(.65+.7*noiseValue),field.b*uTrees*.94);
     diffuseColor.rgb*=1.-field.g*uTrees*.79;
     #include <roughnessmap_fragment>`
   )

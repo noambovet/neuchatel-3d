@@ -20,12 +20,10 @@ test('the Collégiale walk eases the bend without detaching either end or changi
  for (const [i, [x, z]] of walk.entries()) assert.ok(Math.hypot(x - source[i][0], z - source[i][1]) < 1.5);
 });
 
-test('terrain faces stay below the Collégiale steps and intermediate landing', () => {
+function hillSurface() {
  const grid = JSON.parse(readFileSync('public/data/hill.json', 'utf8'));
  const bytes = readFileSync('public/data/hill-heights.bin');
  grid.heights = Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2), v => 429 + v / 1000);
- const flights = grid.flights.filter(f => [31584708, 31584711].includes(f.id));
- assert.equal(flights.length, 2);
  // The shipped grid already includes the stair bed and landing.
  // PlaneGeometry splits each cell at the bottom-left to top-right diagonal.
  function surface(x, z) {
@@ -42,6 +40,27 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
     : h[i + n + 1] * (a + b - 1) + (1 - a) * h[i + n] + (1 - b) * h[i + 1]) - 429
   );
  }
+ return {grid, surface};
+}
+
+test('the lane behind the island descends continuously across its full approach to parking', () => {
+ const {surface} = hillSurface();
+ // Seven traces, 50 cm apart, from the crossing toward the first bay.
+ for (let v = -3.5; v <= -0.5; v += 0.5) {
+  const height = u => surface(-191.54 + 0.95 * u + 0.312 * v, -127.07 - 0.312 * u + 0.95 * v);
+  assert.ok(height(0) > 37.5 && height(0) < 37.84);
+  assert.ok(height(10.4) > 34.7 && height(10.4) < 34.85);
+  for (let j = 1; j <= 104; j++) {
+   const fall = height((j - 1) / 10) - height(j / 10);
+   assert.ok(fall >= 0 && fall < 0.035, 'lane fall ' + fall + ' at ' + j / 10 + ', ' + v);
+  }
+ }
+});
+
+test('terrain faces stay below the Collégiale steps and intermediate landing', () => {
+ const {grid, surface} = hillSurface();
+ const flights = grid.flights.filter(f => [31584708, 31584711].includes(f.id));
+ assert.equal(flights.length, 2);
  for (const f of flights) {
   const [[x, z], [u, v]] = f.points,
    dx = u - x,
@@ -121,13 +140,32 @@ test('lower stair has a clear apron and a car-sized path around the turn', async
   s = (x - a) / l,
   scale = info.width / grid.width;
  function at(d, t) {
-  const i = Math.floor((x + c * d + s * t - grid.minX) * scale);
-  const j = Math.floor((grid.minZ + grid.depth - z + s * d - c * t) * scale);
-  return data[j * info.width + i];
+  const u = (x + c * d + s * t - grid.minX) * scale;
+  const v = (grid.minZ + grid.depth - z + s * d - c * t) * scale;
+  const id = data[Math.floor(v) * info.width + Math.floor(u)];
+  if (id < 151 || id > 181) return id;
+  // The distance strip uses bilinear sampling centred on the texels.
+  const i = Math.floor(u - 0.5),
+   j = Math.floor(v - 0.5);
+  const a = u - i - 0.5,
+   b = v - j - 0.5;
+  const row = k => data[k * info.width + i] * (1 - a) + data[k * info.width + i + 1] * a;
+  const sample = row(j) * (1 - b) + row(j + 1) * b;
+  const dist = Math.abs(sample - id) < 3 ? sample : id;
+  return dist < 159 ? 76 : dist < 166 ? 246 : dist < 174 ? 188 : 118;
  }
- // Sample the walking strip at five-centimetre intervals across the flight.
- for (let i = -30; i <= 30; i++)
-  for (let j = 0; j <= 60; j++) assert.ok([118, 188].includes(at(i * 0.05, j * 0.025)), 'landing ' + i + ',' + j);
+ // Across the straight sill the channel must start within 15 mm of
+ // the tangent, well below a single 62.5 mm cell of the source mask.
+ for (let i = -35; i <= 135; i++) {
+  assert.equal(at(i / 100, 1.565), 118);
+  assert.equal(at(i / 100, 1.595), 188);
+  assert.equal(at(i / 100, 1.725), 188);
+  assert.equal(at(i / 100, 1.755), 246);
+  assert.equal(at(i / 100, 1.895), 76);
+ }
+ // Sample 1.72 m of paving including the flush curb across the flight.
+ for (let i = -150; i <= 150; i++)
+  for (let j = 0; j <= 86; j++) assert.ok([118, 188].includes(at(i * 0.01, j * 0.02)), 'landing ' + i + ',' + j);
  // Sweep a 4.2 by 1.8 m rectangle along a cubic through the inside
  // of the bend. This checks the paving layout only.
  for (let j = 0; j <= 60; j++) {

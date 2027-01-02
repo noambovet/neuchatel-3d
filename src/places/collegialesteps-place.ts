@@ -325,9 +325,61 @@ function stairPlanting(k: Kit) {
    const side = offset + (lower ? (k.random() - 0.5) * 0.2 : 0);
    shrub(
     [x + t * dx - 0.88 * side, y + dy * progress - 0.07, z + t * dz + 0.475 * side],
-    lower ? 0.16 + k.random() * 0.135 : 0.18,
-    (lower ? 0.26 : 0.38) + k.random() * 0.25
+    lower ? 0.13 + k.random() * 0.13 : 0.18,
+    (lower ? 0.18 : 0.38) + k.random() * 0.25
    );
   }
  }
+ // The house recedes from the rail toward the crossing. Keep the
+ // plants on the bank, leaving a thin pebble strip along the coping.
+ const yaw = Math.atan2(3.24, 6.02),
+  pitch = Math.hypot(3.24, 6.02);
+ const bank = (s: number, t: number): P => {
+  const x = -193.27 + Math.sin(yaw) * t - Math.cos(yaw) * s;
+  const z = -126.12 + Math.cos(yaw) * t + Math.sin(yaw) * s;
+  return [x, k.height(x, z), z];
+ };
+ for (const [s, t, r] of [
+  [3.39, 0.53, 0.32],
+  [3.04, 0.81, 0.23],
+  [3.47, 1.13, 0.24],
+  [2.76, 1.89, 0.16],
+  [3.12, 2.31, 0.21],
+  [3.32, 3.92, 0.28],
+  [3.01, 4.31, 0.23],
+  [2.72, 5.92, 0.19],
+  [2.85, 6.28, 0.13]
+ ]) {
+  shrub(bank(s, t), r, r * 1.3);
+ }
+ // Return the edging into the house. The granite sill in front of
+ // the flight is only 6 mm proud of the apron and spans both rails.
+ k.at([-190.03, 33.988, -120.1], yaw, () => {
+  for (let j = 0; j < 4; j++) {
+   k.box([(j - 1.5) * 0.84, -0.054, 0.148], [0.837, 0.12, 0.32], [0xa6a298, 0xaaa59a][j % 2]);
+   k.box([-1.99 - j * 0.62, -0.04, -0.06], [0.617, 0.25, 0.31], [0x968970, 0xa3957d][j % 2]);
+  }
+ });
+ // Short lengths of weathered edging and scattered chips in the bed.
+ const tilt = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.atan(3.56 / pitch));
+ for (let j = 0; j < 10; j++) {
+  const p = bank(2.43, ((j + 0.5) * pitch) / 10);
+  k.at(p, yaw, () => k.box([0, -0.08, 0], [0.115, 0.29, 0.765], [0x8e816c, 0x928971, 0x9a8b77][j % 3]), tilt);
+ }
+ for (let j = 0; j < 115; j++) {
+  const t = 0.23 + k.random() * 6.3;
+  const p = bank(1.79 + k.random() * (2.39 - 0.128 * t), t);
+  const r = 0.035 + k.random() ** 3 * 0.17;
+  k.add(core, p, [0x827763, 0x958873, 0x655c4e, 0xa0957d][j % 4], 'solid', [r, r * 0.78, r * 0.84]);
+ }
+ // A few dry leaves against the sides of the horizontal tread faces.
+ k.at([-193.27, 37.54, -126.12], yaw, () => {
+  for (let j = 0; j < 63; j++) {
+   const i = Math.floor(k.random() * 23);
+   const x = (j % 2 ? 1 : -1) * (1.44 - k.random() ** 2 * 0.53);
+   k.at([x, 0.024 - (i * 3.56) / 23, ((i + 0.22 + 0.5 * k.random()) * pitch) / 23], j * 2.4, () => {
+    k.box([0, 0, 0], [0.046 + k.random() * 0.037, 0.006, 0.032], [0x9a6033, 0xb18c4d, 0x84663c][j % 3]);
+   });
+  }
+ });
 }

@@ -83,7 +83,9 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
  paving.flipY = false;
  paving.needsUpdate = true;
  paving.generateMipmaps = false;
- paving.magFilter = paving.minFilter = THREE.NearestFilter;
+ // Only the distances from pave-hill use interpolation. The shader
+ // fetches all discrete materials at their original pixel centres.
+ paving.magFilter = paving.minFilter = THREE.LinearFilter;
  const ground = new THREE.MeshStandardMaterial({map: paving, roughness: 1});
  ground.userData.seasonGrass = '(pavement&&id<24.?1.:0.)';
  const showRoads = {value: true},
@@ -93,8 +95,8 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
   s.uniforms.uShowRoads = showRoads;
   s.uniforms.uShowTerrain = showTerrain;
   s.vertexShader = s.vertexShader
-   .replace('#include <common>', '#include <common>\nvarying vec3 vHill;')
-   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHill=position;');
+   .replace('#include <common>', '#include <common>\nvarying vec3 vBlock;')
+   .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;');
   s.fragmentShader =
    groundCover +
    s.fragmentShader
@@ -103,32 +105,35 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
      `#include <common>
    uniform sampler2D uPhoto;
    uniform bool uShowRoads,uShowTerrain;
-   varying vec3 vHill;
-   float stoneRand(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}`
+   varying vec3 vBlock;`
     )
     .replace(
      '#include <map_fragment>',
      `
-    float id=texture2D(map,vMapUv).r*255.;
+    ivec2 res=textureSize(map,0);
+    float id=round(texelFetch(map,min(ivec2(vMapUv*vec2(res)),res-1),0).r*255.);
+    if(id>150.&&id<182.){
+     float dist=texture2D(map,vMapUv).r*255.;
+     if(abs(dist-id)<3.)id=dist;
+     id=id<159.?76.:id<166.?246.:id<174.?188.:118.;
+    }
     bool pavement=uShowRoads&&id>=10.;
     if(!pavement&&!uShowTerrain)discard;
-    vec2 p=vHill.xz;
+    vec2 p=vBlock.xz;
     vec3 photo=texture2D(uPhoto,vec2((p.x+3000.)/6000.,1.-(p.y+2500.)/5000.)).rgb;
     vec2 d=min(p-vec2(-262.,-230.),vec2(-66.,-94.)-p);
     float blend=smoothstep(0.,9.,min(d.x,d.y));
     float green=smoothstep(.0,.038,photo.g-photo.r);
-    float grain=fract(sin(dot(floor(p*15.),vec2(41.3,17.1)))*4537.);
-    vec3 base=mix(vec3(.224,.204,.158),vec3(.084,.134,.047),green)*(.83+.30*grain);
+    float noiseValue=grain(floor(p*15.))+.5;
+    vec3 base=mix(vec3(.224,.204,.158),vec3(.084,.134,.047),green)*(.83+.30*noiseValue);
     diffuseColor.rgb=mix(photo,base,blend*.88);
     if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,turf(diffuseColor.rgb,p,length(fwidth(p)),.4),green*blend);
-    // The street and square use staggered shallow fans of granite.
-    // Keep the course phase continuous across parking and carriageway.
-    bool road=id>70.&&id<81., plaza=id>110.&&id<117.;
-    bool slabs=id>165.&&id<231., walk=id>117.&&id<120.;
-    bool gutter=id>230.,landing=id>81.&&id<84.;
-    p=plaza?mat2(.883,.469,-.469,.883)*p:mat2(.924,.3815,-.3815,.924)*p;
-    // Use exact edges along the parked cars, independent of mask resolution.
-    vec2 local=p+mat2(.924,.3815,-.3815,.924)*vec2(176.54,127.04);
+    bool road=id==76.||id==78., plaza=id==115.;
+    bool slabs=id>165.&&id<231., walk=id==118.;
+    bool gutter=id>230.,landing=id==82.;
+    mat2 axis=mat2(.924,.3815,-.3815,.924);
+    vec2 local=axis*(p+vec2(176.54,127.04));
+    p=plaza?mat2(.883,.469,-.469,.883)*p:axis*p;
     float across=local.y, edge=abs(across)-(across>0.?4.335:2.175);
     if(local.x>2.4&&local.x<37.2&&edge>-.25&&edge<1.6){
      walk=edge>=.16&&edge<1.5;
@@ -136,35 +141,32 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
      gutter=edge<0.&&edge>-.14&&across<0.;
      road=!walk&&!slabs&&!gutter;
     }
-    vec2 size=slabs?vec2(.44,.245):walk?vec2(.36,.225):landing?vec2(.124,.104):vec2(.16,.13);
+    vec2 size=slabs?vec2(.57,.26):walk?vec2(.275,.168):landing?vec2(.124,.104):vec2(.16,.13);
     vec2 tile=p/size;
     if(road||plaza){
-     // Fold adjacent arches into one field. A row never jumps on a fan boundary.
-     float q=fract(p.x/1.48)-.5;
-     p.y+=.014*clumps(p*1.8);
-     tile=vec2(p.x/.107,(p.y+.36*(1.-sqrt(1.-3.63*q*q)))/.093);
+     float wave=sin(p.y*1.8), q=fract(p.x/1.57+.058*wave)-.5;
+     p.y+=.019*clumps(p*1.8);
+     tile=vec2((p.x+.046*wave)/.106,(p.y+.63*q*q)/.096);
     }
     vec2 aa=max(fwidth(tile),vec2(.0001));
-    tile.x+=floor(tile.y)*.5+.32*stoneRand(vec2(floor(tile.y),1.));
+    tile.x+=floor(tile.y)*.5+.32*grain(vec2(floor(tile.y),1.))+.16;
     vec2 f=fract(tile);
-    float fleck=stoneRand(floor(p*124.))-.5;
+    float fleck=grain(floor(p*124.));
     vec2 bevel=smoothstep(vec2(.005),vec2(.05)+aa*.48,min(f,1.-f)+fleck*.019);
     float detail=1.-smoothstep(.32,1.08,max(aa.x,aa.y));
-    float hue=stoneRand(floor(tile))-.5;
-    vec3 color=road?vec3(.148,.129,.115):landing?vec3(.255,.195,.163):walk?vec3(.315,.289,.241):vec3(.241,.218,.19);
-    if(slabs)color=vec3(.426,.393,.332);
-    if(gutter)color=vec3(.083,.077,.069);
+    float hue=grain(floor(tile));
+    vec3 color=road?vec3(.188,.17,.149):landing?vec3(.218,.17,.146):walk?vec3(.296,.264,.216):vec3(.241,.218,.19);
+    if(slabs)color=vec3(.367,.335,.281);
+    if(gutter)color=vec3(.112,.105,.091);
     if(id<50.){
-     // Fine pale garden gravel from M18; preserve the surveyed paving mask.
-     color=looseGround(vec3(.365,.324,.246),vHill.xz,length(fwidth(vHill.xz)),1.);
+     color=id==35.?vec3(.17,.145,.101)*(1.+.52*clumps(p*21.)):looseGround(vec3(.365,.324,.246),vBlock.xz,length(fwidth(vBlock.xz)),1.);
      detail=0.;
     }
-    float relief=(.49*hue-.49*(1.-bevel.x*bevel.y)+.1*(f.y-.5))*detail;
-    if(road||plaza||landing)color+=vec3(.041,.006,-.024)*(stoneRand(floor(tile)+73.)-.5)*detail;
-    relief+=.17*clumps(p*.69)+.13*clumps(p*6.)*detail;
-    if(pavement)diffuseColor.rgb=color*(.99+relief+.08*fleck+.044*sin(p.x*.72)*sin(p.y*1.25));
+    float relief=(.39*hue-.35*(1.-bevel.x*bevel.y)+.09*(f.y-.5))*detail;
+    if(road||plaza||landing)color+=vec3(.033,.006,-.021)*grain(floor(tile)+73.)*detail;
+    relief+=.24*clumps(p*.69)+.20*clumps(p*6.)*detail;
+    if(pavement)diffuseColor.rgb=color*(.99+relief+.08*fleck);
     if(pavement&&id<24.){
-     // Keep mown strips and grass flecks inside the surveyed lawn mask.
      float growth=.5+.27*sin(p.x*.72)*sin(p.y*1.25)+.18*sin(p.y*.64+p.x*.32);
      vec3 lawn=mix(vec3(.067,.132,.038),vec3(.162,.208,.054),growth);
      diffuseColor.rgb=turf(lawn,p,length(fwidth(p)),1.);
