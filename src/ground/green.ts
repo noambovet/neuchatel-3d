@@ -40,7 +40,7 @@ vec2 shoots(vec2 p,vec2 ray,float height,float aa){
  }
  return hit;
 }
-vec3 lawnColour(vec3 base,vec2 p,float pixel,float mown,vec3 eye){
+vec3 lawnColour(vec3 base,vec2 p,float pixel,float mown,vec3 eye,vec3 facing){
  mat2 turn=mat2(.8,.6,-.6,.8);
  vec2 q=turn*p;
  float patchiness=clumps(q*.35);
@@ -65,7 +65,9 @@ vec3 lawnColour(vec3 base,vec2 p,float pixel,float mown,vec3 eye){
  float fine=1.-smoothstep(.008,.10,pixel);
  float fleck=clumps(q*28.)*.18;
  vec3 ray=eye*mat3(viewMatrix);
- vec3 n=cross(dFdx(ray),dFdy(ray));
+ // The shaded normal varies smoothly. One taken from each triangle showed
+ // the triangles of a slope, some textured and some bare.
+ vec3 n=normalize(facing)*mat3(viewMatrix);
  vec2 slope=turn*ray.xz*abs(n.y)/max(abs(dot(n,ray)),max(.00000001,.13*length(n)*sqrt(reach)));
  float height=mix(.096,.075,mown)*(1.+.51*tuft);
  float aa=clamp(pixel*6.,.035,.29);
@@ -74,7 +76,7 @@ vec3 lawnColour(vec3 base,vec2 p,float pixel,float mown,vec3 eye){
  float light=a.x>b.x?a.y:b.y;
  return grass*(1.+(fleck+light)*fine*fade);
 }
-#define turf(base,p,pixel,mown) lawnColour(base,p,pixel,mown,vViewPosition)
+#define turf(base,p,pixel,mown) lawnColour(base,p,pixel,mown,vViewPosition,vNormal)
 vec3 looseGround(vec3 base,vec2 p,float pixel,float gravel){
  float chips=grain(floor(p*mix(32.,19.,gravel)));
  float dust=clumps(p*1.7);

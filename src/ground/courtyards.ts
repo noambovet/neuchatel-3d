@@ -3,6 +3,10 @@ import type {Geography} from '../data/geography';
 import type {CameraGround} from './cameraGround';
 import {litGround} from '../rendering/cityLight';
 import {phone} from '../app/phone';
+import {chateauEvoleOpen, evoleBank} from '../roads/chateauEvolePass';
+import {puryOpen} from '../roads/puryPass';
+import {tertreOpen} from '../roads/tertrePass';
+import {universityOpen} from '../roads/universityPass';
 import {seasonalSurface} from './season';
 import {paintShore, shoreFinish} from './shore';
 
@@ -248,7 +252,17 @@ export function courtyardDetail(
   if (!data || x < -3000 || x >= 3000 || z < -2500 || z >= 1520) return false;
   if (x >= -300 && x < 900 && z >= -400 && z < 200) {
    const id = (Math.floor(z) + 400) * width + Math.floor(x) + 300;
-   if (cells?.[id]) return cells[id] === 2 && field[id * 2] > 150;
+   // The walls of a passage stand beside its opening: keep clear of both.
+   if (cells?.[id])
+    return (
+     cells[id] === 2 &&
+     field[id * 2] > 150 &&
+     !puryOpen(x, z) &&
+     !universityOpen(x, z, 0.75) &&
+     !tertreOpen(x, z) &&
+     !chateauEvoleOpen(x, z) &&
+     !evoleBank(x, z)
+    );
   }
   for (let i = 0; i < centres.length; i++) {
    const a = Math.floor(x - centres[i][0] + 200),
@@ -259,10 +273,10 @@ export function courtyardDetail(
      ? 0
      : (data[2 * ((1200 + (b >> 1)) * stride + i * 200 + (a >> 1)) + 1] >> (2 * (a & 1) + 4 * (b & 1))) & 3;
    // Bit 1 says the ground shows from above. Grass recorded under a road,
-   // a stair or a wall has bit 0 alone. A strip of open grass under three
+   // a stair or a wall has bit 0 alone. A strip of open grass under five
    // metres wide is a gap between things in the survey, not a lawn. The
    // coarse park map never speaks for ground inside a surveyed district.
-   for (let k = 0; k < 9; k++) if (code(a + (k % 3) - 1, b + Math.floor(k / 3) - 1) !== 3) return false;
+   for (let k = 0; k < 25; k++) if (code(a + (k % 5) - 2, b + Math.floor(k / 5) - 2) !== 3) return false;
    return true;
   }
   return data[2 * (Math.floor((z + 2500) / 3) * stride + Math.floor((x + 3000) / 3))] > 235;
