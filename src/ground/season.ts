@@ -196,8 +196,8 @@ export function seasonalSurface(group: T.Object3D, flora = false) {
      petal=max(petal,1.-smoothstep(.09,.16,length(uv+vec2(.14,0.))));
      petal=max(petal,1.-smoothstep(.09,.16,length(uv-vec2(0.,.14))));
      petal=max(petal,1.-smoothstep(.09,.16,length(uv+vec2(0.,.14))));
-     if(abs(p.x+312.)>66.||abs(p.y+138.)>37.)
-     c=mix(c,bloom,ground*grass*seasonAppearance.x*step(.78-.15*max(0.,meadow),rnd)*max(petal,dotShape*.65)*detail);
+     float distantFlowers=smoothstep(31.,68.,distance(cameraPosition,seasonalPosition));
+     c=mix(c,bloom,distantFlowers*ground*grass*seasonAppearance.x*step(.78-.15*max(0.,meadow),rnd)*max(petal,dotShape*.65)*detail);
      // Golden-green turf: broad natural patches rather than orange-painted lawns.
      float dry=.5+.28*sin(p.x*.13+sin(p.y*.18))+.22*cos(p.y*.093+p.x*.057);
      float luma=dot(c,vec3(.25,.65,.10));

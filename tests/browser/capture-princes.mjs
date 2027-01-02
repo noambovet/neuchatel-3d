@@ -68,6 +68,26 @@ try {
    await page.waitForFunction(() => window.neuchatel.layers.vegetation.getObjectByName('Princes garden'), null, {
     timeout: 30000
    });
+   if (['court', 'slope', 'jardin', 'rives'].includes(name)) {
+    const counts = [];
+    // End in spring so the paving check covers every stem.
+    for (const date of ['2026-06-21', '2026-04-20']) {
+     await page.locator('#date').evaluate((input, d) => {
+      input.value = d;
+      input.dispatchEvent(new Event('change', {bubbles: true}));
+     }, date);
+     await page.waitForTimeout(850);
+     counts.push(
+      await page.evaluate(
+       () => window.neuchatel.layers.vegetation.getObjectByName('Princes garden').userData.flowerCounts
+      )
+     );
+    }
+    const [summer, spring] = counts.map(a => a.reduce((s, n) => s + n, 0));
+    console.log(name, 'spring', spring, 'summer', summer);
+    if (!summer || spring < summer * 2 || counts[1].length !== 30 || counts[1].some(n => !n))
+     throw Error('Seasonal coverage at ' + name);
+   }
    // Independent check in world coordinates. No tuft may reach the
    // rendered street triangles, including under the strongest gust.
    const checked = await page.evaluate(() => {
@@ -109,6 +129,17 @@ try {
       ctx.stroke();
      }
      const pixels = ctx.getImageData(0, 0, size, size).data;
+     if (distant)
+      for (const mesh of vegetation.getObjectByName('Princes garden').children) {
+       if (!mesh.visible || !mesh.name.startsWith('Princes flowers ')) continue;
+       const m = mesh.instanceMatrix.array;
+       for (let i = 0; i < mesh.count; i++) {
+        const u = Math.floor((m[i * 16 + 12] - x) * scale + size / 2),
+         v = Math.floor((m[i * 16 + 14] - z) * scale + size / 2);
+        if (pixels[4 * (u + v * size) + 3] > 127)
+         throw Error('Flower entered paving at ' + m[i * 16 + 12] + ',' + m[i * 16 + 14]);
+       }
+      }
      for (const name of distant ? ['Long grass'] : ['Folded grass', 'Meadow grass']) {
       const mesh = vegetation.getObjectByName(name);
       if (!mesh?.visible) continue;
@@ -122,9 +153,8 @@ try {
       }
      }
     }
-    const {springCounts, bloomCounts, shrubTypes} = vegetation.getObjectByName('Princes garden').userData;
-    if (shrubTypes !== 20 || [springCounts, bloomCounts].some(a => a.length !== 30 || a.some(c => !c)))
-     throw Error('Missing plant variety');
+    const {shrubTypes} = vegetation.getObjectByName('Princes garden').userData;
+    if (shrubTypes !== 20) throw Error('Missing plant variety');
     const far = vegetation.getObjectByName('Long grass');
     let farthest = 0;
     if (far?.visible)

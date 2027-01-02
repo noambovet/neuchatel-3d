@@ -1,5 +1,5 @@
 import {pines} from './princesPines';
-import {borders, planting, Sprig} from './princesFlowers';
+import {borders, flowers, planting, Sprig} from './princesFlowers';
 import {treeBases} from './treeBases';
 import {greens, meadow} from './meadow';
 import {lawnMask, paving} from './lawnMask';
@@ -142,16 +142,16 @@ export function shrubs(clear: Margin, ground: Ground) {
   [-305, -144, 4, 19]
  ]) {
   const rnd = treeRandom(cx, cz);
-  for (let j = 0; j < 17; j++) {
+  for (let j = 0; j < 16; j++) {
    const a = j * 2.4,
-    d = Math.sqrt(rnd()) * reach,
+    d = Math.sqrt(rnd()) * reach * 1.39,
     x = cx + Math.cos(a) * d,
     z = cz + Math.sin(a) * d * 0.67;
-   const type = rnd() < 0.63 ? main : [0, 2, 3, 4, 10, 11][Math.floor(rnd() * 6)];
+   const type = rnd() < 0.63 ? main : [12, 13, 14, 15, 16, 11][Math.floor(rnd() * 6)];
    const scale = 0.64 + rnd() * 0.52,
     r = forms[type][0] * scale,
     h = forms[type][1] * scale * (0.86 + 0.26 * rnd());
-   if (clear(x, z) < r + 0.22 || plants.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < (0.71 * (r + p.r)) ** 2)) continue;
+   if (clear(x, z) < r + 0.22 || plants.some(p => (x - p.x) ** 2 + (z - p.z) ** 2 < (0.88 * (r + p.r)) ** 2)) continue;
    const y = ground.height(x, z);
    if (Math.abs(y - ground.height(x + 0.45, z)) > 0.7) continue;
    plants.push({x, y, z, r, h, type});
@@ -461,7 +461,7 @@ export function understory(
     winterWood.setMatrixAt(winterWood.count++, obj.matrix);
    }
    // Flowering forms bear short shoots near each branch tip.
-   if (type >= 12 && type <= 16 && x > -380 && x < -248 && z > -175 && z < -106) {
+   if (j % 2 === 0 && type >= 12 && type <= 16 && x > -380 && x < -248 && z > -175 && z < -106) {
     obj.position.copy(tip);
     obj.position.x += 0.13 * radius * Math.cos(a);
     obj.position.z += 0.13 * radius * Math.sin(a);
@@ -682,20 +682,12 @@ export function createGarden(
  const draw = paving(roads),
   mask = lawnMask(g, roads, landscape.userData.groundCover, vines, 0, draw);
  const bushes = shrubs(clear, ground);
- const beds = planting(ground, clear, bushes);
- const spring = planting(ground, clear, bushes, true);
- const counts = beds.map(b => b.length);
- const plants = understory(group, ground, phone, bushes, beds);
- // Retain a few flowering tips per bush while spacing the meadow.
- spring.forEach((bed, i) => bed.push(...beds[i].slice(counts[i]).filter((_, j) => j % 4 === 0)));
- const bloom = borders(group, beds, spring, phone);
- const distant = meadow(
-  vegetation,
-  ground,
-  lawnMask(g, roads, landscape.userData.groundCover, vines, phone ? 50 : 120, draw),
-  phone
- );
+ const tips: T.Matrix4[][] = flowers.map(() => []);
+ const plants = understory(group, ground, phone, bushes, tips);
+ const field = lawnMask(g, roads, landscape.userData.groundCover, vines, phone ? 50 : 120, draw);
+ const distant = meadow(vegetation, ground, field, phone);
  const bases = treeBases(vegetation, ground, mask, phone, district);
+ const bloom = borders(group, tips, phone, field, planting(ground, field, bushes, bases.growth));
  const grass = lawn(vegetation, mask, ground, phone, bases.growth);
  const conifers = pines(group, vegetation.userData.parkPines, phone);
  const rocks = outcrops(ground);
@@ -706,9 +698,10 @@ export function createGarden(
   rocks.children[0].visible = seasonAppearance.value.z <= 0.5;
   plants(eye);
   conifers(eye);
-  bloom(eye);
+  const refresh = !field.current();
   bases.update(eye);
   grass(eye);
   distant(eye);
+  bloom(eye, refresh);
  };
 }

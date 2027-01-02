@@ -148,15 +148,20 @@ test('roots follow soft ground and stop on hard paving', () => {
 test('spring flowers leave open grass between stems and stay clear of the paths', () => {
  const ground = {height: () => 35};
  const wood = shrubs(clear, ground);
- const spring = planting(ground, clear, wood, true);
- const summer = planting(ground, clear, wood);
+ const scatter = planting(ground, {sample: (x, z) => (clear(x, z) >= 0.69 ? 0 : -1)}, wood, () => 1);
+ const spring = [];
+ for (let x = -384; x < -240; x += 12) for (let z = -180; z < -96; z += 12) spring.push(...scatter(x, z));
+ const summer = spring.filter(p => p.summer);
  assert.equal(flowers.length, 30);
- for (const beds of [spring, summer]) {
-  assert.equal(beds.length, 30);
-  for (const bed of beds) assert.ok(bed.length > 0);
+ for (const bed of [spring, summer]) {
+  assert.equal(new Set(bed.map(p => p.type)).size, 30);
+  const occupied = new Set(
+   bed.map(({matrix: m}) => Math.floor(m.elements[12] / 5) * 10000 + Math.floor(m.elements[14] / 5))
+  );
+  assert.ok(occupied.size > (bed === spring ? 200 : 150));
  }
- const stems = spring.flat().map(m => new T.Vector3().setFromMatrixPosition(m));
- assert.ok(stems.length > 300 && stems.length < summer.flat().length / 2);
+ const stems = spring.map(({matrix}) => new T.Vector3().setFromMatrixPosition(matrix));
+ assert.ok(stems.length > 1200 && summer.length > 300 && summer.length < spring.length * 0.4);
  for (const [i, p] of stems.entries()) {
   assert.ok(clear(p.x, p.z) >= 0.59);
   for (let j = 0; j < i; j++) assert.ok(p.distanceTo(stems[j]) >= 0.869);
@@ -211,4 +216,18 @@ test('the principal gravel path rounds its bends and preserves the fork and brid
   [-279.02, -142.45]
  ])
   assert.ok(points.some(p => p[0] === x && p[1] === z));
+});
+
+test('city flower patches are stable on return and exclude paving, roofs and tree bases', () => {
+ const ground = {height: () => 12, roofs: {floor: x => (x < 535 ? 13 : -Infinity)}};
+ const scatter = planting(ground, {sample: (_, z) => (z < -307 ? -1 : 0.144)}, [], x => (x > 540 ? 0 : 1));
+ const patch = scatter(532, -312);
+ assert.ok(patch.length > 4);
+ scatter(836, -168);
+ assert.deepEqual(scatter(532, -312), patch);
+ for (const {matrix} of patch) {
+  const [x, y, z] = matrix.elements.slice(12, 15);
+  assert.ok(x >= 535 && x <= 540 && z >= -307);
+  assert.ok(Math.abs(y - 12.144) < 1e-5);
+ }
 });

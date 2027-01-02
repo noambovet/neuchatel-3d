@@ -2,6 +2,7 @@ import * as T from 'three';
 import {treeRandom} from './planting';
 import {seasonAppearance} from './season';
 import {foliageTime} from './vegetation';
+import type {lawnMask} from './lawnMask';
 import type {CameraGround} from './cameraGround';
 
 const V = T.Vector3,
@@ -223,81 +224,74 @@ export function flowerGeometry(type: number, fine = true) {
 }
 
 type Plant = {x: number; y: number; z: number; r: number; h: number; type: number};
+// One candidate per square metre. Decide conflicts from the same eight
+// neighbours even at tile edges, so crossing a boundary never moves a stem.
+const tile = 12;
+function sample(x: number, z: number, salt: number) {
+ let n = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ salt;
+ n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+ n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+ return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+type Stem = {matrix: T.Matrix4; type: number; summer: boolean};
 export function planting(
- ground: Pick<CameraGround, 'height'>,
- clear: (x: number, z: number) => number,
+ ground: Pick<CameraGround, 'height' | 'roofs'>,
+ mask: Pick<ReturnType<typeof lawnMask>, 'sample'>,
  bushes: Plant[],
- spring = false
+ growth: (x: number, z: number) => number
 ) {
- const beds: T.Matrix4[][] = flowers.map(() => []);
- const placed: number[][] = [];
  const obj = new T.Object3D();
- function add(type: number, x: number, y: number, z: number, s: number, a: number) {
-  obj.position.set(x, y, z);
-  obj.rotation.set(0, a, 0);
-  obj.scale.setScalar(s);
-  obj.updateMatrix();
-  beds[type].push(obj.matrix.clone());
- }
- // Small drifts with open centres, away from the gravel. Repeat the same
- // family along a bed, occasionally interplanting a second variety.
- const sites = [
-  [-273, -165],
-  [-269, -161],
-  [-270, -167],
-  [-266, -159],
-  [-268, -164],
-  [-272, -162],
-  [-311, -123],
-  [-303, -120],
-  [-300, -116],
-  [-305, -114],
-  [-300, -126],
-  [-306, -126],
-  [-291, -125],
-  [-285, -120],
-  [-319, -120],
-  [-326, -124],
-  [-334, -118],
-  [-339, -130],
-  [-347, -126],
-  [-355, -116],
-  [-319, -134],
-  [-292, -138],
-  [-283, -142],
-  [-275, -141],
-  [-272, -134],
-  [-265, -125],
-  [-264, -119],
-  [-261, -116],
-  [-344, -114],
-  [-315, -114]
- ];
- for (let i = 0; i < sites.length; i++) {
-  const [cx, cz] = sites[i],
-   random = treeRandom(cx, cz, 32);
-  for (let j = 0; j < 4; j++) {
-   const a = j * 2.4 + random(),
-    d = spring ? 1.2 + j * 1.53 : 0.65 + j * 0.84;
-   const x0 = cx + Math.cos(a) * d,
-    z0 = cz + Math.sin(a) * d;
-   const family = (i * 11 + j * 7) % flowers.length;
-   for (let k = 0; k < (spring ? 11 : 17); k++) {
-    const x = x0 + (random() + random() - 1) * (spring ? 3.9 : 1.53),
-     z = z0 + (random() + random() - 1) * (spring ? 3.4 : 1.28);
-    if (spring && placed.some(([u, v]) => (x - u) ** 2 + (z - v) ** 2 < 0.87 ** 2)) continue;
-    if (clear(x, z) < 0.59 || bushes.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (0.79 * p.r) ** 2)) continue;
+ return (cx: number, cz: number) => {
+  const result: Stem[] = [];
+  const nearby = bushes.filter(
+   p => Math.abs(p.x - cx - tile / 2) < tile / 2 + 3 && Math.abs(p.z - cz - tile / 2) < tile / 2 + 3
+  );
+  for (let i = cx; i < cx + tile; i++) {
+   candidate: for (let j = cz; j < cz + tile; j++) {
+    const x = i + 0.03 + 0.94 * sample(i, j, 57),
+     z = j + 0.03 + 0.94 * sample(i, j, 113);
+    const lift = mask.sample(x, z);
+    if (lift < 0) continue;
+    const priority = sample(i, j, 321);
+    const patch = 0.5 + 0.26 * Math.sin(x * 0.34 + Math.sin(z * 0.31)) + 0.24 * Math.cos(z * 0.46 - x * 0.19);
+    // Denser planting across the Princes lawns. Let the grass show through
+    // on public greens and in residential gardens elsewhere in the city.
+    const park = x > -377 && x < -248 && z > -174 && z < -101;
+    if (priority > (park ? 0.72 : 0.27) + patch * 0.34) continue;
+    for (let a = i - 1; a <= i + 1; a++)
+     for (let b = j - 1; b <= j + 1; b++) {
+      if (sample(a, b, 321) >= priority) continue;
+      const dx = a + 0.03 + 0.94 * sample(a, b, 57) - x,
+       dz = b + 0.03 + 0.94 * sample(a, b, 113) - z;
+      if (dx * dx + dz * dz < 0.87 * 0.87) continue candidate;
+     }
+    if (growth(x, z) < 0.79 || (ground.roofs?.floor(x, z) ?? -Infinity) > -Infinity) continue;
+    if (nearby.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (0.86 * p.r + 0.08) ** 2)) continue;
     const y = ground.height(x, z);
-    if (Math.abs(y - ground.height(x + 0.38, z)) > 0.37) continue;
-    if (spring) placed.push([x, z]);
-    add(k % 6 ? family : (family + 5) % 30, x, y, z, 0.78 + 0.48 * random(), k * 2.4);
+    if (y < 0.18 || Math.abs(y - ground.height(x + 0.4, z)) + Math.abs(y - ground.height(x, z + 0.4)) > 0.43) continue;
+    const scale = (park ? 1 : 0.83) * (0.81 + 0.41 * sample(i, j, 59));
+    obj.position.set(x, y + lift, z);
+    obj.rotation.set(0, tau * sample(i, j, 18), 0);
+    obj.scale.setScalar(scale);
+    obj.updateMatrix();
+    // A common hue across a loose pocket, interspersed with other varieties.
+    const family = sample(Math.floor((x + 1.1 * Math.sin(z)) / 4), Math.floor((z + Math.sin(x)) / 4), 428);
+    const type = Math.floor(flowers.length * (sample(i, j, 51) < 0.53 ? family : sample(i, j, 195)));
+    result.push({matrix: obj.matrix.clone(), type, summer: sample(i, j, 417) < 0.27 + 0.09 * patch});
    }
   }
- }
- return beds;
+  return result;
+ };
 }
 
-export function borders(parent: T.Group, beds: T.Matrix4[][], springBeds: T.Matrix4[][], phone: boolean) {
+export function borders(
+ parent: T.Group,
+ tips: T.Matrix4[][],
+ phone: boolean,
+ mask: ReturnType<typeof lawnMask>,
+ scatter: ReturnType<typeof planting>
+) {
+ const range = phone ? 48 : 100;
  const mat = new T.MeshStandardMaterial({vertexColors: true, side: T.DoubleSide, roughness: 0.82});
  mat.onBeforeCompile = s => {
   s.uniforms.clock = foliageTime;
@@ -310,8 +304,8 @@ export function borders(parent: T.Group, beds: T.Matrix4[][], springBeds: T.Matr
  #include <begin_vertex>
  vec3 stem=instanceMatrix[3].xyz;
  float dist=distance(cameraPosition,stem);
- float growth=(1.-smoothstep(.04,.48,floral.z))*(1.-smoothstep(.14,.99,floral.y))*(1.-smoothstep(53.,81.,dist));
- transformed*=growth;
+ float growth=(1.-smoothstep(.04,.48,floral.z))*(1.-smoothstep(.14,.99,floral.y))*(1.-smoothstep(${(range * 0.77).toFixed(2)},${range}.,dist));
+ transformed*=growth*(1.+.38*smoothstep(19.,58.,dist));
  transformed.x+=.028*transformed.y*transformed.y*sin(clock*2.+stem.x+stem.z);
  vColor.rgb*=mix(vec3(1.),vec3(1.15,.82,.64),floral.y);
  `
@@ -324,46 +318,71 @@ export function borders(parent: T.Group, beds: T.Matrix4[][], springBeds: T.Matr
  `
   );
  };
- parent.userData.bloomCounts = beds.map(b => b.length);
- const batches = beds.map((bed, type) =>
+ const batches = tips.map((bed, type) =>
   [true, false].map(fine => {
-   const m = new T.InstancedMesh(flowerGeometry(type, fine), mat, Math.max(bed.length, springBeds[type].length));
+   const m = new T.InstancedMesh(flowerGeometry(type, fine), mat, bed.length + (fine ? 160 : phone ? 320 : 1100));
    m.name = 'Princes flowers ' + type;
    m.receiveShadow = true;
+   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
    parent.add(m);
    return m;
   })
  );
  let hidden = false,
-  spaced = false;
- parent.userData.springCounts = springBeds.map(b => b.length);
- const last = new V(Infinity, 0, 0);
- const p = new V();
- return (eye: Point) => {
+  full = false;
+ const last = new V(Infinity, 0, 0),
+  p = new V();
+ let cache = new Map<number, Stem[]>();
+ return (eye: Point, refresh: boolean) => {
+  if (refresh) cache.clear();
   if (seasonAppearance.value.z > 0.48 || seasonAppearance.value.y >= 0.99) {
    if (!hidden) for (const pair of batches) for (const m of pair) m.visible = false;
    hidden = true;
+   parent.userData.flowersVisible = 0;
+   parent.userData.flowerCounts = flowers.map(() => 0);
    return;
   }
   const spring = seasonAppearance.value.x > 0.5;
-  if (!hidden && spring === spaced && last.distanceToSquared(eye) < 1) return;
-  spaced = spring;
+  if (!refresh && !hidden && spring === full && last.distanceToSquared(eye) < 2.25) return;
+  full = spring;
   hidden = false;
   last.copy(eye);
-  for (const [i, bed] of (spring ? springBeds : beds).entries()) {
-   const pair = batches[i];
-   for (const m of pair) m.count = 0;
-   for (const matrix of bed) {
-    const d = p.setFromMatrixPosition(matrix).distanceTo(eye);
-    if (d > 81) continue;
-    const m = pair[d < (phone ? 9 : 18) ? 0 : 1];
-    m.setMatrixAt(m.count++, matrix);
+  mask.update(eye.x, eye.z);
+  const counts = flowers.map(() => 0);
+  for (const pair of batches) for (const m of pair) m.count = 0;
+  function draw(type: number, matrix: T.Matrix4) {
+   const d = p.setFromMatrixPosition(matrix).distanceToSquared(eye);
+   if (d > range * range) return;
+   const mesh = batches[type][d < (phone ? 9 : 18) ** 2 ? 0 : 1];
+   if (mesh.count >= mesh.instanceMatrix.count) return;
+   mesh.setMatrixAt(mesh.count++, matrix);
+   counts[type]++;
+  }
+  // Flowering shrub tips occupy the same branches in both seasons.
+  tips.forEach((bed, type) =>
+   bed.forEach((matrix, i) => {
+    if (spring || i % 4 === 0) draw(type, matrix);
+   })
+  );
+  const next = new Map<number, Stem[]>();
+  for (let x = Math.floor((eye.x - range) / tile) * tile; x <= eye.x + range; x += tile)
+   for (let z = Math.floor((eye.z - range) / tile) * tile; z <= eye.z + range; z += tile) {
+    const key = x * 100000 + z;
+    const stems = cache.get(key) ?? scatter(x, z);
+    next.set(key, stems);
+    for (const stem of stems) if (spring || stem.summer) draw(stem.type, stem.matrix);
    }
+  cache = next;
+  parent.userData.flowerCounts = counts;
+  parent.userData.flowersVisible = counts.reduce((sum, n) => sum + n, 0);
+  for (const pair of batches)
    for (const m of pair) {
     m.visible = m.count > 0;
+    if (!m.visible) continue;
     m.boundingSphere = null;
+    m.instanceMatrix.clearUpdateRanges();
+    m.instanceMatrix.addUpdateRange(0, 16 * m.count);
     m.instanceMatrix.needsUpdate = true;
    }
-  }
  };
 }

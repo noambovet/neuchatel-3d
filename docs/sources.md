@@ -3963,9 +3963,10 @@ is redistributed.
   return of the FE97E6CD wall in the packaged swissBUILDINGS3D mesh.
 - The 30 flower shapes, flowering tips, 20 shrub shapes and conifer
   branches are procedural interpretations. Height and crown width for
-  the pines use the existing survey. Spring scatters the ground flowers
-  at least 87 cm apart, summer fills the beds, and autumn changes the
-  turf from green to straw and gold. The winter treatment deliberately
+  the pines use the existing survey. Spring scatters flowers across the
+  city grass mask with at least 87 cm between stems and denser planting
+  in the park. Summer retains about a third of those stems and a quarter
+  of the shrub blooms. Autumn turns the turf to straw and gold. The winter treatment deliberately
   strips even evergreen needles and shrubs for a bare landscape. It is
   a visual convention, not a botanical prediction.
 - Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
