@@ -19,7 +19,7 @@ export const lanterns = [
  [-123, -196],
  [-134, -209],
  [-140, -145],
- [-186.5, -119.25],
+
  [-208, -150]
 ];
 export const lampsOn = {value: 0},
@@ -43,6 +43,8 @@ export function groundLight(g: TerrainGrid, data: District) {
   }
  }
  for (const [x, z] of lanterns) spot(x, z, 9, 0, 1);
+ // The lantern over the landing hangs from a cable.
+ spot(-194.2, -127.9, 8, 0, 0.83);
  for (const [x, z, r] of data.trees) {
   spot(x, z, r * 1.28, 1, 0.53);
   spot(x, z, 1.15, 1, 0.9);

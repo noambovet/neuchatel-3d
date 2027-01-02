@@ -128,7 +128,13 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     vec2 size=slabs?vec2(.68,.39):court?vec2(.156,.128):vec2(.195,.144);
     vec2 tile=p/size;
     vec2 aa=max(fwidth(tile),vec2(.0001));
-    if(!slabs)tile.y+=.72*cos(p.x*1.8)+.10*sin(p.x*3.6);
+    bool parvis=(id>78.&&id<80.)||(id>110.&&id<120.&&vHill.x< -143.&&vHill.z> -177.);
+    if(parvis){
+     // Stagger the crowns of successive fans of granite setts.
+     float row=floor(p.y/1.08);
+     float arc=fract(p.x/1.84+.5*row)-.5;
+     tile=vec2(p.x/.125,(p.y+.45*(1.-sqrt(max(.01,1.-3.8*arc*arc))))/.108);
+    }else if(!slabs)tile.y+=.72*cos(p.x*1.8)+.10*sin(p.x*3.6);
     tile.x+=floor(tile.y)*.5;
     vec2 f=fract(tile);
     float fleck=stoneRand(floor(p*58.))-.5;
@@ -136,6 +142,7 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     float detail=1.-smoothstep(.38,1.35,max(aa.x,aa.y));
     float hue=stoneRand(floor(tile))-.5;
     vec3 color=road?vec3(.221,.208,.179):court?vec3(.38,.349,.283):vec3(.311,.29,.246);
+    if(parvis)color=(road?vec3(.211,.183,.159):vec3(.292,.275,.247))*(1.+.18*hue);
     if(slabs)color=vec3(.47,.422,.322);
     if(id>230.)color=vec3(.135,.132,.12);
     if(id<50.){

@@ -127,7 +127,11 @@ export function loadBuildings(
    const range = building.meshes[key],
     end = range.firstVertex + range.vertexCount;
    base?.fill(building.bounds[1], range.firstVertex, end);
-   seed.fill(ramparts.has(building.id) ? -1 : seedFor(building.id), range.firstVertex, end);
+   seed.fill(
+    ramparts.has(building.id) || (!roof && building.id.startsWith('ID_BA8C119F')) ? -1 : seedFor(building.id),
+    range.firstVertex,
+    end
+   );
    // Rue Jehanne-de-Hochberg 19. Carry the pale west render around the ordinary returns.
    if (building.id.startsWith('ID_8EA86092')) {
     // Keep the grey roof but omit the generic stack.

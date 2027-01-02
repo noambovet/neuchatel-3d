@@ -3917,3 +3917,7 @@ at the kerb on each side as far as (733, −441); trees hide the rest of the
 bend. The street draws those pavements itself, so the two ways are left out
 and path [1516925347](https://www.openstreetmap.org/way/1516925347) is
 continued 6.7 m along the mapped pavement to start on it.
+
+## Rue de la Collégiale and Farel
+
+[Street, staircase, turret and monument](places/collegialesteps.md) records the survey sources and fitted details.

@@ -416,13 +416,24 @@ vBuilding = vec3(${roof ? '0.0' : 'aBuildingBase'}, 0.0, aBuildingSeed);`
 if(vBuilding.z<0.&&vBuilding.z> -1.5){
  vec3 p=vCityPos,n=normalize(vCityNormal);
  vec2 q=abs(n.y)>.6?p.xz:vec2(dot(p.xz,normalize(vec2(-n.z,n.x)+.00001)),p.y);
+ bool terrace=p.x> -197.&&p.x< -133.&&p.z> -173.&&p.z< -131.;
+ vec2 rock=q;
+ if(terrace){
+   q.y+=.026*sin(rock.x*3.3+rock.y)+.009*sin(rock.x*16.);
+   q.x+=.037*sin(rock.y*14.+rock.x*3.);
+ }
  q/=vec2(.71,.34);
  vec2 aa=fwidth(q);
  q.x+=floor(q.y)*.5;
+ if(terrace)q.x*=.86+.59*cityHash(vec2(floor(q.y),79.));
  vec2 edge=smoothstep(vec2(.012),.026+aa,min(fract(q),1.-fract(q)));
  float detail=1.-smoothstep(.4,1.2,max(aa.x,aa.y));
  float tone=cityHash(floor(q))-.5;
  diffuseColor.rgb=vec3(.35,.288,.197)*(.91+detail*(tone*.39-.32*(1.-edge.x*edge.y))+.085*cityHash(floor(q*10.)));
+ if(terrace){
+  float damp=.15*(1.-smoothstep(0.,1.4,p.y-(35.6+.067*(p.x+172.))))+.12*smoothstep(43.25,43.8,p.y);
+  diffuseColor.rgb*=vec3(.97,1.,1.04)*(.98-damp+.085*sin(rock.x*2.+sin(rock.y))+.19*(cityHash(floor(rock*33.))-.5));
+ }
 }
 #include <roughnessmap_fragment>`
   );

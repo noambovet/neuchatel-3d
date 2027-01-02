@@ -1,0 +1,11 @@
+# Rue de la Collégiale and Farel
+
+The street view is `#collegialesteps`. The existing `#farel` and `#parviseglise` views cover the monument and square.
+
+The two lower parking orientations, row beside the church, gap at the stair and promenade follow a visual reading of [SWISSIMAGE © swisstopo](https://wms.geo.admin.ch/?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=ch.swisstopo.swissimage&STYLES=&CRS=EPSG:2056&BBOX=2560970,1204575,2561090,1204675&WIDTH=1200&HEIGHT=1000&FORMAT=image/jpeg), latest mosaic viewed 2 January 2027, flight date unknown. The [SITN wall and stair layer](https://sitn.ne.ch/services/docs/api/WMS/) (mo7_obj_divers_mur_escalier, © SITN, same date and extent) confirms the intermediate landing and rounded island. No cantonal imagery or survey file is bundled. Local x is LV95 east minus 2,561,200 and z is 1,204,500 minus north. Levels are metres above 429 m LN02.
+
+The hill retains mapped ways 31584708 and 31584711 (© OpenStreetMap contributors, ODbL). The upper 36 risers are split evenly around a fitted landing. The lower run has 23. The tree island top at 37.5 m and the road beneath its outer edge are fitted to the existing stair levels. Paving, edge smoothing, rails and the individual parking positions, markings and occupancy are estimates. The model does not establish parking rights or capacity.
+
+The round base and roof heights of BA8C119F follow swissBUILDINGS3D © swisstopo. Its projecting upper room, tiled courses, window spacing, corbels and lantern are interpretations of street photographs. The concealed sides remain approximate. The model keeps the surveyed wall under the added details.
+
+The contributors' photographs and [Nfriedli’s frontal view, 2014](https://commons.wikimedia.org/wiki/File:Statue_de_Guillaume_Farel_02.jpg) inform the figure, seat and relief. The modelling is original. Only the dedication and rear date are shown. No lettering was guessed for the obscured panels. Photographs are not distributed.

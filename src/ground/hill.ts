@@ -1,8 +1,9 @@
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
+import {roundBend, parvisPaving} from './parvis';
 import {hillGround} from './hillGround';
-import {groundLight} from '../rendering/hillLight';
+import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
 import {donjonGrade} from '../roads/donjonPass';
 import type {District} from './district';
@@ -57,7 +58,7 @@ function construction(data: Hill) {
  const tread = new THREE.Color(0xb0a692),
   sett = new THREE.Color(0xa39d90);
  function quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, color: THREE.Color) {
-  for (const p of [a, b, c, a, c, d]) {
+  for (const p of c === d ? [a, b, c] : [a, b, c, a, c, d]) {
    positions.push(p.x, p.y, p.z);
    colors.push(color.r, color.g, color.b);
   }
@@ -98,15 +99,37 @@ function construction(data: Hill) {
   const path = route(curb);
   for (let i = 0; i < path.length - 1; i++)
    // The survey path runs on under the castle gate. Its kerb stops at the wall.
-   if (!collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2))
+   if (
+    !(path[i].x > -188.2 && path[i].x < -131 && path[i].z > -155 && path[i].z < -117) &&
+    !collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2)
+   )
     slab(path, i, 0.23, path[i].y + 0.105, path[i + 1].y + 0.105, 0.32, cap, rock);
+ }
+ // Round the tip at the last tree, then return to the lower stair cheek.
+ const island = route([
+  [-191.54, -127.07],
+  [-183.2, -129.35],
+  [-182.5, -129.36],
+  [-182.04, -129.04],
+  [-181.9, -128.56],
+  [-182.1, -128.08],
+  [-188.21, -120.92]
+ ]);
+ for (let i = 0; i < island.length - 1; i++) {
+  slab(island, i, 0.46, 37.86, 37.86, 4.6, rock);
+  slab(island, i, 0.5, 37.95, 37.95, 0.12, cap);
+  const a = island[i].clone().setY(37.5),
+   b = island[i + 1].clone().setY(37.5);
+  const center = new V(-188.21, 37.5, -120.92);
+  if (i < island.length - 2) quad(a, b, center, center, sett);
  }
  for (const wall of data.walls) {
   const path = route(wall.points);
   for (let i = 0; i < path.length - 1; i++) {
-   const y0 = path[i].y + 0.84,
-    y1 = path[i + 1].y + 0.84;
-   slab(path, i, 0.44, y0, y1, 3.6, rock);
+   const cheek = wall.id === 31584671 || wall.id === 31584673;
+   const y0 = cheek ? 43.88 : path[i].y + 0.84,
+    y1 = cheek ? 43.88 : path[i + 1].y + 0.84;
+   slab(path, i, 0.44, y0, y1, cheek ? 7 : 3.6, rock);
    // M16-inspired continuous dressed coping with an overhanging shoulder.
    slab(path, i, 0.57, y0 + 0.12, y1 + 0.12, 0.15, cap);
    slab(path, i, 0.49, y0 + 0.158, y1 + 0.158, 0.044, cap);
@@ -119,26 +142,32 @@ function construction(data: Hill) {
     [u, v] = f.points[i];
    line.add(new THREE.LineCurve3(new V(x, 0, z), new V(u, 0, v)));
   }
+  const upper = f.id === 31584708;
+  const local = upper || f.id === 31584711;
+  // The top way has two equal runs separated by a level stone landing.
   const path = Array.from({length: f.count + 1}, (_, i) =>
-   line.getPoint(i / f.count).setY(THREE.MathUtils.lerp(f.start, f.end, i / f.count))
+   line
+    .getPoint(upper ? (0.9 * i) / f.count + (i > f.count / 2 ? 0.1 : 0) : i / f.count)
+    .setY(THREE.MathUtils.lerp(f.start, f.end, i / f.count))
   );
-  for (let i = 0; i < f.count; i++) {
+  if (upper) path.splice(f.count / 2 + 1, 0, line.getPoint(0.55).setY(path[f.count / 2].y));
+  for (let i = 0; i < path.length - 1; i++) {
    const a = path[i],
     b = path[i + 1];
    // Imported stair treads take precedence at the direct overlap.
    if (onHochberg(a.x, a.z) && onHochberg(b.x, b.z)) continue;
    const level = Math.max(a.y, b.y) + 0.035;
-   slab(path, i, f.width, level, level, 0.57, tread, riser);
+   slab(path, i, f.width, level, level, local ? 0.85 : 0.57, local ? sett : tread, local ? tread : riser);
    const lead = a.y > b.y ? b : a,
     back = lead === a ? b : a;
    const lip = [lead, lead.clone().lerp(back, 0.144)];
-   slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, cap);
+   if (a.y !== b.y) slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, local ? tread : cap);
    for (const side of [-1, 1]) {
     const offset = side * (f.width / 2 - 0.09);
     slab(path, i, 0.22, a.y + 0.22, b.y + 0.22, 0.85, rock, rock, offset);
     // M15 coping caps follow the pitch without blocking the measured tread.
     slab(path, i, 0.24, a.y + 0.265, b.y + 0.265, 0.065, cap, rock, offset);
-    if (!f.rail) continue;
+    if (!f.rail || local) continue;
     slab(path, i, 0.055, a.y + 1.03, b.y + 1.03, 0.065, iron, iron, offset);
     for (const j of [i, i + 1]) {
      if (j === i ? i % 3 !== 0 : j !== f.count) continue;
@@ -190,6 +219,16 @@ function construction(data: Hill) {
  const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.88, side: THREE.DoubleSide});
  material.shadowSide = THREE.BackSide;
  material.onBeforeCompile = s => {
+  s.uniforms.uStairLight = lampsOn;
+  s.fragmentShader =
+   'uniform float uStairLight;\n' +
+   s.fragmentShader.replace(
+    '#include <emissivemap_fragment>',
+    `#include <emissivemap_fragment>
+  vec3 delta=vBlock-vec3(-194.2,42.,-127.9);
+  float wash=max(0.,1.-dot(delta,delta)/108.);
+  totalEmissiveRadiance+=diffuseColor.rgb*vec3(.58,.32,.14)*wash*wash*uStairLight;`
+   );
   s.vertexShader = s.vertexShader
    .replace('#include <common>', '#include <common>\nvarying vec3 vBlock;')
    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlock=position;');
@@ -198,9 +237,16 @@ function construction(data: Hill) {
    `#include <color_fragment>
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
    vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(dot(vBlock.xz,normalize(vec2(-n.z,n.x)+.00001)),vBlock.y);
-   vec2 tile=uv/vec2(.58,.286);
+   bool stairs=vBlock.x< -187.&&vBlock.x> -204.&&vBlock.z> -142.&&vBlock.z< -118.;
+   bool rubble=vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
+   if(rubble){
+    uv+=vec2(.038*sin(uv.y*12.+uv.x*2.),.021*sin(uv.x*4.+uv.y*5.));
+    diffuseColor.rgb*=vec3(.78,.8,.83);
+   }
+   vec2 tile=uv/(stairs&&!rubble?vec2(1.45,.72):vec2(.58,.286));
    vec2 aa=fwidth(tile);
    tile.x+=floor(tile.y)*.5;
+   if(rubble)tile.x*=.79+.53*fract(sin(floor(tile.y)*12.4)*1452.);
    vec2 edge=smoothstep(vec2(.012),aa+.025,min(fract(tile),1.-fract(tile)));
    float tone=fract(sin(dot(floor(tile),vec2(71.1,92.2)))*8732.);
    float wear=fract(sin(dot(floor(uv*vec2(24.,31.)),vec2(17.1,73.2)))*43758.5)-.5;
@@ -252,6 +298,25 @@ export function prepareHill(
  data.heights = Array.from(new Uint16Array(buffer), y => 429 + y / 1000);
  donjonGrade(data);
  gradeHochberg(data, district);
+ // Remove the DEM shoulder from the carriageway outside the tree island.
+ for (let x = -191; x <= -180; x += 0.5)
+  for (let z = -131; z <= -118; z += 0.5) {
+   const i = (z - data.minZ) * 2 * data.columns + (x - data.minX) * 2;
+   const across = x + 188.21 - 0.54 * (z + 120.92);
+   if (across < -0.1) continue;
+   if (z > -126.45 - 0.27 * (x + 191.54) && z < -121.8 - 1.16 * (x + 188.21)) {
+    data.heights[i] = 429 + 37.42;
+    continue;
+   }
+   const road = 34.05 + 0.09 * (x + 188) - 0.03 * (z + 121);
+   const border = Math.min(across * 2, (-180 - x) * 2, (z + 131) * 2, -118 - z);
+   data.heights[i] = THREE.MathUtils.lerp(data.heights[i], 429 + road, THREE.MathUtils.smoothstep(border, 0, 1.8));
+  }
+ // This crown was centred on the old slope. Seat the trunk in the bed.
+ const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
+ if (tree) tree.splice(0, tree.length, -187.4, -126.7, 3.23, 1, 0, 37.59);
+ data.curbs = data.curbs.map(roundBend);
+ parvisPaving(map.image.data as Uint8Array, map.image.width, data.curbs);
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);
  const {terrain, roads, setLayers} = hillGround(data, map, data.retainingEdge, groundLight(data, district));

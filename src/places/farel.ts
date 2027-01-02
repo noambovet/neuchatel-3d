@@ -16,8 +16,8 @@ export function createFarel(geography: Geography) {
  group.position.set(x, sampleHeight(geography, x, z, true) + 0.1, z);
  group.rotation.y = Math.atan2(15.3, -8.5);
  const parts: THREE.BufferGeometry[] = [];
- const limestone = 0xd4c6af,
-  marble = 0xe1dccd,
+ const limestone = 0xc3b9a9,
+  marble = 0xd4cdbf,
   shade = 0x847968;
  function add(g: THREE.BufferGeometry, p: Point, color = marble, rotation: Point = [0, 0, 0]) {
   g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation)));
@@ -44,13 +44,18 @@ export function createFarel(geography: Geography) {
  function drape(rows: Section[], folds: number) {
   const v: number[] = [],
    indices: number[] = [],
-   n = 64;
+   n = 96;
   rows.forEach(([cx, y, cz, w, d], j) => {
    for (let i = 0; i < n; i++) {
     const a = (i * 2 * Math.PI) / n,
-     b = a * folds + j * 0.42;
-    const r = 1 + 0.083 * Math.cos(b) + 0.036 * Math.sin(2 * b + 0.6);
-    v.push(cx + w * r * Math.cos(a), y, cz + d * r * Math.sin(a));
+     b = a * folds + j * 0.24 + 0.54 * Math.sin(3 * a + y);
+    const groove = Math.pow(0.5 - 0.5 * Math.cos(b), 3);
+    const r = 1.06 - 0.205 * groove + 0.048 * Math.sin(2 * b + 0.6);
+    v.push(
+     cx + w * r * Math.cos(a),
+     y + (j === 0 && folds === 15 ? 0.045 * Math.sin(a * 5) : 0),
+     cz + d * r * Math.sin(a)
+    );
     const k = j * n + i,
      l = j * n + ((i + 1) % n);
     if (j) indices.push(k - n, k, l, l, l - n, k - n);
@@ -66,7 +71,7 @@ export function createFarel(geography: Geography) {
   [3.08, 0.17, 0.56],
   [2.62, 0.34, 0.17]
  ]) {
-  add(new THREE.CylinderGeometry(radius, radius, h, 8), [0, top - h / 2, 0], 0xa48c75, [0, Math.PI / 8, 0]);
+  add(new THREE.CylinderGeometry(radius, radius, h, 8), [0, top - h / 2, 0], 0x887e71, [0, Math.PI / 8, 0]);
  }
  for (const [width, top, h] of [
   [2.55, 0.57, 0.23],
@@ -111,13 +116,26 @@ export function createFarel(geography: Geography) {
   add(new THREE.CylinderGeometry(0.085, 0.16, 0.56, 8), pos);
   oval([pos[0], 0.81, pos[2]], [0.09, 0.12, 0.09]);
   add(new THREE.CylinderGeometry(0.065, 0.078, 1.21, 12), [0.55 * (c + s), 2.13, 0.55 * (c - s)], marble);
-  for (let j = -2; j <= 2; j++) {
+  // Moulded seats, capitals, foliate corners and pointed blind arches.
+  block([2.32, 0.085, 0.48], [s * 1.065, 0.684, c * 1.065], marble, [0, a, 0]);
+  for (const y of [1.58, 2.66, 2.704]) {
+   add(new THREE.CylinderGeometry(0.09, 0.102, 0.043, 8), [cornerX * 0.55, y, cornerZ * 0.55], limestone);
+  }
+  for (let petal = -2; petal <= 2; petal++) {
+   const u = petal * 0.045;
+   oval([cornerX * 0.494 + c * u, 3.076, cornerZ * 0.494 - s * u], [0.034, 0.064, 0.052], marble, [
+    0,
+    a + 0.785,
+    petal * 0.36
+   ]);
+  }
+  for (let j = -3; j <= 3; j++) {
    const arc: Point[] = [];
    for (let t = 0; t <= 8; t++) {
-    const u = 0.19 * j + 0.095 * Math.cos((t * Math.PI) / 8);
-    arc.push([u * c + 0.6 * s, 2.52 + 0.105 * Math.sin((t * Math.PI) / 8), 0.6 * c - u * s]);
+    const u = 0.142 * j + 0.071 * Math.cos((t * Math.PI) / 8);
+    arc.push([u * c + 0.6 * s, 2.465 + 0.138 * Math.pow(Math.sin((t * Math.PI) / 8), 1.34), 0.6 * c - u * s]);
    }
-   cord(arc, 0.029, limestone);
+   cord(arc, 0.015, limestone);
   }
  }
  // Robe and shoes, gathered at the waist under a split mantle.
@@ -136,7 +154,21 @@ export function createFarel(geography: Geography) {
   ],
   15
  );
- oval([0, 4.29, 0], [0.287, 0.048, 0.216], 0xb7afa1);
+ // A gathered mantle falls from the shoulders past the belt.
+ for (let i = -4; i <= 4; i++) {
+  const u = i / 4;
+  cord(
+   [
+    [0.17 * u, 4.83, -0.086],
+    [0.315 * u, 4.68, -0.18 + 0.119 * u * u],
+    [0.291 * u, 4.14, -0.217 + 0.14 * u * u],
+    [0.39 * u, 3.58, -0.246 + 0.155 * u * u],
+    [0.425 * u, 3.22, -0.28 + 0.176 * u * u]
+   ],
+   0.038
+  );
+ }
+ for (let i = 0; i < 6; i++) oval([0.009, 4.37 + 0.066 * i, 0.214], [0.016, 0.021, 0.014], limestone);
  for (const side of [-1, 1]) {
   const s = side;
   cord(
@@ -147,7 +179,8 @@ export function createFarel(geography: Geography) {
     [s * 0.21, 4.74, 0.18],
     [s * 0.11, 4.83, 0.06]
    ],
-   0.055
+   0.037,
+   0xb2a798
   );
   cord(
    [
@@ -156,7 +189,7 @@ export function createFarel(geography: Geography) {
     [s * 0.16, 4.37, 0.19],
     [s * 0.14, 4.78, 0.16]
    ],
-   0.031
+   0.024
   );
   const elbow = s < 0 ? 5.03 : 5.15;
   drape(
@@ -195,7 +228,20 @@ export function createFarel(geography: Geography) {
  oval([0, 5.19, 0.01], [0.163, 0.069, 0.14], 0xc6bead);
  oval([0, 5.016, 0.207], [0.024, 0.047, 0.042]);
  for (const s of [-1, 1]) {
-  oval([s * 0.058, 5.046, 0.195], [0.034, 0.014, 0.011], shade);
+  oval([s * 0.068, 5.002, 0.173], [0.051, 0.042, 0.03], marble);
+  oval([s * 0.058, 5.046, 0.195], [0.029, 0.009, 0.011], shade);
+  for (let tuft = 0; tuft < 4; tuft++) {
+   const u = 0.023 * tuft;
+   cord(
+    [
+     [s * (0.024 + u), 4.953, 0.219 - u * 0.44],
+     [s * (0.033 + u * 0.7), 4.88, 0.225 - u * 0.36],
+     [s * (0.006 + u * 0.38), 4.763 + u, 0.191]
+    ],
+    0.011,
+    limestone
+   );
+  }
   oval([s * 0.059, 5.066, 0.192], [0.058, 0.015, 0.022], marble, [0, 0, s * 0.16]);
   oval([s * 0.041, 4.966, 0.203], [0.056, 0.019, 0.02], 0xc5bdad, [0, 0, -s * 0.27]);
   oval([s * 0.132, 5.016, 0.063], [0.031, 0.055, 0.027]);
@@ -228,6 +274,8 @@ export function createFarel(geography: Geography) {
  );
  for (const s of [-1, 1]) {
   const rot: Point = [-0.126, -s * 0.34, -0.045];
+  for (const y of [5.397, 5.771])
+   block([0.217, 0.011, 0.056], [s * 0.108, y, 0.22 - (y - 5.58) * 0.126], limestone, rot);
   block([0.229, 0.389, 0.056], [s * 0.109, 5.585, 0.22], 0xe5dfcd, rot);
   block([0.244, 0.413, 0.024], [s * 0.112, 5.59, 0.263], 0xa59a87, rot);
  }
@@ -278,33 +326,42 @@ export function createFarel(geography: Geography) {
     vec3 p=cameraPosition-vViewPosition*mat3(viewMatrix);
     float fleck=fract(sin(dot(floor(p*85.),vec3(43.7,17.3,11.1)))*17892.);
     float stain=sin(p.y*18.+sin(p.z*24.))*sin(p.x*13.+sin(p.z*17.));
-    diffuseColor.rgb*=.97+.12*(fleck-.5)*(1.-smoothstep(.01,.03,length(fwidth(p))))+.04*stain;
+    float rain=.5+.5*sin(p.x*23.+sin(p.z*11.)+.6*sin(p.y*3.));
+    float under=1.-smoothstep(-.42,.15,(inverseTransformDirection(normalize(vNormal),viewMatrix)).y);
+    diffuseColor.rgb*=.96+.22*(fleck-.5)*(1.-smoothstep(.01,.03,length(fwidth(p))))+.06*stain-.105*under-.078*rain;
   `
   );
  };
  const mesh = new THREE.Mesh(mergeGeometries(parts), stone);
  mesh.castShadow = mesh.receiveShadow = true;
  group.add(mesh);
- const canvas = document.createElement('canvas');
- canvas.width = 768;
- canvas.height = 384;
- const ctx = canvas.getContext('2d')!;
- ctx.textAlign = 'center';
- ctx.fillStyle = '#514941';
- ctx.font = '52px Georgia, serif';
- ctx.fillText('À', 384, 70);
- ctx.font = 'bold 62px Georgia, serif';
- ctx.fillText('GUILLAUME FAREL', 384, 174);
- ctx.font = '46px Georgia, serif';
- ctx.fillText('RÉFORMATEUR', 384, 268);
- const map = new THREE.CanvasTexture(canvas);
- map.colorSpace = THREE.SRGBColorSpace;
- const text = new THREE.Mesh(
-  new THREE.PlaneGeometry(0.97, 0.485),
-  new THREE.MeshStandardMaterial({map, transparent: true, depthWrite: false})
- );
- text.position.set(0, 2.108, 0.591);
- text.receiveShadow = true;
- group.add(text);
+ for (const rear of [false, true]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#514941';
+  ctx.font = '52px Georgia, serif';
+  if (rear) {
+   ctx.fillText('MDCCCLXXV', 384, 203);
+  } else {
+   ctx.fillText('A', 384, 70);
+   ctx.font = '58px Georgia, serif';
+   ctx.fillText('GUILLAUME FAREL', 384, 174);
+   ctx.font = '46px Georgia, serif';
+   ctx.fillText('RÉFORMATEUR', 384, 268);
+  }
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const text = new THREE.Mesh(
+   new THREE.PlaneGeometry(0.97, 0.485),
+   new THREE.MeshStandardMaterial({map, transparent: true, depthWrite: false})
+  );
+  text.position.set(0, 2.108, rear ? -0.591 : 0.591);
+  if (rear) text.rotation.y = Math.PI;
+  text.receiveShadow = true;
+  group.add(text);
+ }
  return group;
 }

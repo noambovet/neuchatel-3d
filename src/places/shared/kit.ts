@@ -120,9 +120,10 @@ export class Kit {
   object.applyMatrix4(this.basis);
   this.details.push(object);
  }
- at(p: P, yaw: number, fn: () => void) {
+ at(p: P, yaw: number, fn: () => void, tilt?: T.Quaternion) {
   const saved = this.basis;
   this.basis = saved.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(...p));
+  if (tilt) this.basis.multiply(new T.Matrix4().makeRotationFromQuaternion(tilt));
   fn();
   this.basis = saved;
  }
@@ -184,7 +185,7 @@ export class Kit {
   this.post([x, y + h + 0.51, z], 0.32, 0.06, 0.19, iron, 6);
   this.post([x, y + h + 0.65, z], 0.054, 0.04, 0.12, iron, 6);
  }
- bench(x: number, y: number, z: number, yaw: number) {
+ bench(x: number, y: number, z: number, yaw: number, paint = oak) {
   this.at([x, y, z], yaw, () => {
    const a = new V(-0.96, 0, 0).applyMatrix4(this.basis),
     b = new V(0.96, 0, 0).applyMatrix4(this.basis);
@@ -193,8 +194,8 @@ export class Kit {
     for (const t of [-0.2, 0.2]) this.box([s, 0.21, t], [0.075, 0.55, 0.07], iron);
     this.bar([s, 0.4, -0.21], [s, 0.98, -0.32], 0.034, iron);
    }
-   for (let i = 0; i < 4; i++) this.box([0, 0.49, i * 0.144 - 0.217], [1.92, 0.064, 0.125], oak);
-   for (let i = 0; i < 3; i++) this.box([0, 0.67 + i * 0.134, -0.25 - i * 0.029], [1.92, 0.106, 0.048], oak);
+   for (let i = 0; i < 4; i++) this.box([0, 0.49, i * 0.144 - 0.217], [1.92, 0.064, 0.125], paint);
+   for (let i = 0; i < 3; i++) this.box([0, 0.67 + i * 0.134, -0.25 - i * 0.029], [1.92, 0.106, 0.048], paint);
   });
  }
  build(name: string, night: {value: number}, pool?: PlaceFinishes) {
