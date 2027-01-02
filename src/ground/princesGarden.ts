@@ -602,6 +602,7 @@ function lawn(
  const meshes = [true, false].map(fold => {
   const mesh = new T.InstancedMesh(tuft(fold), material, fold ? (phone ? 1600 : 3600) : phone ? 6700 : 18600);
   mesh.name = fold ? 'Folded grass' : 'Meadow grass';
+  mesh.userData.excludeFromAO = true;
   mesh.frustumCulled = false;
   mesh.count = 0;
   mesh.receiveShadow = true;
@@ -614,6 +615,12 @@ function lawn(
  const color = new T.Color();
  const radius = phone ? 14 : 27;
  return (eye: Point) => {
+  // Under snow the shader lays every blade flat: draw none, and plant again in spring.
+  if (seasonAppearance.value.z >= 0.93) {
+   for (const mesh of meshes) mesh.visible = false;
+   last.x = Infinity;
+   return;
+  }
   if (last.distanceToSquared(eye) < 0.25 && mask.current()) return;
   last.copy(eye);
   for (const mesh of meshes) {
@@ -677,7 +684,11 @@ export function createGarden(
 ) {
  const group = new T.Group();
  group.name = 'Princes garden';
+ // Like the crowns and shrubs of the city, leaves and petals stay out of
+ // the occlusion pass: it draws them as solid cards, before they sway or fade.
+ group.userData.excludeFromAO = true;
  const clear = margins(g);
+ const earlier = new Set(vegetation.children);
  vegetation.add(group);
  const draw = paving(roads),
   mask = lawnMask(g, roads, landscape.userData.groundCover, vines, 0, draw);
@@ -693,7 +704,7 @@ export function createGarden(
  const rocks = outcrops(ground);
  landscape.add(rocks);
  const centre = new V(-307, 36, -129);
- return (eye: Point) => {
+ const update = (eye: Point) => {
   rocks.visible = eye.distanceTo(centre) < 180;
   rocks.children[0].visible = seasonAppearance.value.z <= 0.5;
   plants(eye);
@@ -704,4 +715,6 @@ export function createGarden(
   distant(eye);
   bloom(eye, refresh);
  };
+ // Everything built here stands around the camera: the lake reflection leaves it out.
+ return {update, parts: [...vegetation.children.filter(child => !earlier.has(child)), rocks]};
 }

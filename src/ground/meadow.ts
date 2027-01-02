@@ -104,6 +104,7 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
  const mesh = new T.InstancedMesh(geo, material, Math.ceil(Math.PI * (reach + 2) ** 2) * 4);
  mesh.count = 0;
  mesh.name = 'Long grass';
+ mesh.userData.excludeFromAO = true;
  mesh.frustumCulled = false;
  mesh.receiveShadow = true;
  parent.add(mesh);
@@ -111,7 +112,8 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
   obj = new T.Object3D(),
   color = new T.Color();
  return (eye: T.Vector3) => {
-  mesh.visible = eye.y - ground.height(eye.x, eye.z) < range;
+  // The shader lays the tufts flat under snow.
+  mesh.visible = seasonAppearance.value.z < 0.93 && eye.y - ground.height(eye.x, eye.z) < range;
   if (!mesh.visible || (last.distanceToSquared(eye) < 100 && mask.current())) return;
   last.copy(eye);
   mask.update(eye.x, eye.z);

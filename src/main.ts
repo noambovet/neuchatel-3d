@@ -414,7 +414,7 @@ async function init() {
     garden = () => {};
     void import('./ground/princesGarden').then(
      ({createGarden}) => {
-      garden = createGarden(
+      const close = createGarden(
        geography,
        ground,
        vegetation,
@@ -424,6 +424,8 @@ async function init() {
        plants.vineyards,
        district.trees
       );
+      garden = close.update;
+      reflection.closeUp.push(...close.parts);
       garden(camera.position);
       pipeline.sceneChanged();
       renderer.shadowMap.needsUpdate = true;

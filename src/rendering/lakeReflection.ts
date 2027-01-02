@@ -17,6 +17,9 @@ export function lakeReflection(
   // Whether the view moves. A moving reflection leaves out small details:
   moving: false,
   extras: [] as THREE.Object3D[],
+  // Grass, flowers and shrubs built around the camera. They are too small
+  // to read in the lake at any time, and are never drawn there.
+  closeUp: [] as THREE.Object3D[],
   places: [] as {group: THREE.Object3D; target: THREE.Vector3}[],
   paving: [] as THREE.Material[],
   // Whether the view travelled or turned further than this since then.
@@ -33,6 +36,11 @@ export function lakeReflection(
   if (!reflection.due) return;
   const omitPaving = lowDetail() && !reflection.moving;
   if (omitPaving) for (const m of reflection.paving) m.visible = false;
+  for (const o of reflection.closeUp)
+   if (o.visible) {
+    restoreMirror.push(o);
+    o.visible = false;
+   }
   if (reflection.moving) {
    for (const o of reflection.extras)
     if (o.visible) {
