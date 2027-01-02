@@ -545,8 +545,11 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
    // triangles every 35 cm along and ~40 cm across, sharing adjacent edges.
    // Retain the four crossfall samples on widened streets. Their 4 m
    // terrain grid needs fewer rows than a steep switchback.
-   const fine = (road.id === 43138813 && i <= 5) || path?.fine || cerniaFine(road.id, i);
-   const across = fine ? 4 : 1;
+   // The park gravel is sampled as finely, then keeps only the rows where
+   // an edge leaves the straight line by 3 cm, and one centre line.
+   const gravel = path?.gravel || (road.id === 43138813 && i <= 5);
+   const fine = gravel || path?.fine || cerniaFine(road.id, i);
+   const across = gravel ? 2 : fine ? 4 : 1;
    const steps = Math.ceil(
     length /
      (path?.wide ? 1.2 : fine ? 0.35 : path?.inset ? 1 : approach ? 2 : local || path?.cycle ? 3.1 : levelled ? 2 : 10)
@@ -603,7 +606,7 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
     return true;
    };
    for (let step = 0, next = 1; step < steps; step = next++) {
-    if (levelled && !fine && road.id !== 1396034731)
+    if ((gravel || (levelled && !fine)) && road.id !== 1396034731)
      while (next < steps && (next + 1 - step) * l <= 10 && straight(step, next + 1)) next++;
     const a = point(step),
      b = point(next);
@@ -656,10 +659,7 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
       if (road.id === 43141407 && i >= 7 && i <= 14) colors.push(0.22, 0.095, 0.065);
       else colors.push(color.r, color.g, color.b);
       const s = row ? next : step;
-      edges.push(
-       path?.gravel || (road.id === 43138813 && i <= 5) ? 20 + side : path?.paved ? 0.245 + (j % 2) * 2 * width : 0,
-       start + (path ? head : 0) + l * s
-      );
+      edges.push(gravel ? 20 + side : path?.paved ? 0.245 + (j % 2) * 2 * width : 0, start + (path ? head : 0) + l * s);
      }
    }
   }
