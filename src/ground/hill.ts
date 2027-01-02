@@ -176,14 +176,16 @@ function construction(data: Hill) {
        .lerp(section(path, i + 1, w), t)
        .setY(y + 0.02)
      );
-    let row = edge(0, a.y - (i ? 0 : 0.35));
+    // A broad threshold reaches the flat grid behind the first riser.
+    const start = upper && !i ? -0.64 / Math.hypot(b.x - a.x, b.z - a.z) : 0;
+    let row = edge(start, a.y - (i ? 0 : 0.35));
     function strip(t: number, y: number, k: number) {
      const next = edge(t, y);
      quad(row[0], row[1], next[1], next[0], stone.clone().multiplyScalar(k));
      row = next;
     }
-    if (!i) strip(0, a.y, 0.8);
-    strip(a.y === b.y ? 0.035 : 0.14, a.y, 0.63);
+    if (!i) strip(start, a.y, 0.8);
+    if (i) strip(a.y === b.y ? 0.035 : 0.14, a.y, 0.63);
     if (a.y === b.y) strip(1, a.y, 1);
     else {
      strip(0.89, a.y, 1);

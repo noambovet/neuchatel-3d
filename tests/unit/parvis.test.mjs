@@ -48,6 +48,14 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
    dz = v - z,
    d = Math.hypot(dx, dz);
   const upper = f.id === 31584708;
+  // Across the full plaza joint the stone must be above the paving,
+  // but no more than five millimetres proud of it.
+  if (upper)
+   for (let j = -14; j <= 18; j++) {
+    const gap =
+     f.start + 0.02 - surface(x - (0.64 * dx) / d + (j * 0.1 * dz) / d, z - (0.64 * dz) / d - (j * 0.1 * dx) / d);
+    assert.ok(gap > 0.002 && gap < 0.005, 'threshold gap ' + gap);
+   }
   for (let i = 0; i <= 1000; i++) {
    const t = i / 1000,
     progress = upper ? (t <= 0.45 ? t / 0.9 : t < 0.55 ? 0.5 : (t - 0.1) / 0.9) : t;
@@ -55,7 +63,10 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
    for (let j = -8; j <= 8; j++) {
     const offset = (j / 8) * (f.width / 2 - 0.2);
     const ground = surface(x + t * dx + (offset * dz) / d, z + t * dz - (offset * dx) / d);
-    assert.ok(ground < y - 0.01, f.id + ' at ' + t + ' across ' + offset + ' expected ' + ground + ' below ' + y);
+    assert.ok(
+     ground < y - (upper && t < 0.025 ? 0.002 : 0.01),
+     f.id + ' at ' + t + ' across ' + offset + ' expected ' + ground + ' below ' + y
+    );
    }
   }
  }

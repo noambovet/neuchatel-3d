@@ -86,6 +86,7 @@ export const place: Place = {
   turret(k);
   k.fine(street);
   k.fine(staircase);
+  k.fine(stairPlanting);
   k.fine(plaza);
  }
 };
@@ -219,4 +220,76 @@ function plaza(k: Kit) {
    k.box([0, 0.15, i * 1.34], [2.82, 0.33, 0.14], 0xab9673);
   }
  });
+}
+// Reuse a dark branching core with loose sprays of leaves on the outer
+// canopy. Locations are fitted to the strips outside the coping stones.
+function stairPlanting(k: Kit) {
+ const core = new T.IcosahedronGeometry(1);
+ const spray = new T.BufferGeometry(),
+  points: number[] = [],
+  indices: number[] = [];
+ for (let i = 0; i < 84; i++) {
+  const angle = i * 2.4,
+   y = k.random() * 1.45 - 0.46,
+   r = Math.sqrt(1 - y * y);
+  const x = Math.cos(angle),
+   z = Math.sin(angle),
+   w = 0.07 + k.random() * 0.09;
+  const start = points.length / 3;
+  for (const [length, side, h] of [
+   [0.59, 0, -0.16],
+   [0.86, -w, 0.01],
+   [1 + k.random() * 0.24, 0, k.random() * 0.32],
+   [0.86, w, 0.03]
+  ]) {
+   points.push(x * r * length - z * side, y * length + h, z * r * length + x * side);
+  }
+  indices.push(start, start + 3, start + 2, start, start + 2, start + 1);
+ }
+ spray.setAttribute('position', new T.Float32BufferAttribute(points, 3));
+ spray.setIndex(indices);
+ spray.computeVertexNormals();
+ function shrub(p: P, r: number, h: number) {
+  k.at(p, k.random() * 6.28, () => {
+   k.add(core, [0, h * 0.28, 0], 0x304123, 'leaves', [r * 0.81, h * 0.69, r * 0.79]);
+   for (let i = 0; i < 3; i++) {
+    const a = i * 2.1;
+    const center: P = [Math.cos(a) * r * 0.34, h * (0.32 + k.random() * 0.24), Math.sin(a) * r * 0.34];
+    k.add(core, center, 0x415528, 'leaves', [r * 0.54, h * 0.47, r * 0.55]);
+    k.add(spray, center, [0x78913c, 0x587331, 0x65833a][i], 'leaves', [r * 0.72, h * 0.63, r * 0.7]);
+   }
+  });
+ }
+ // Two flanking groups on the square, clear of the opening.
+ k.at([-201.15, 43.35, -141.08], Math.atan2(5.85, 10.85), () => {
+  for (const s of [-1, 1]) {
+   k.at([s * 2.92, 0, -1.18], 0, () => {
+    k.box([0, 0.046, 0], [1.58, 0.16, 0.64], 0x544331);
+    for (const end of [-1, 1]) {
+     k.box([end * 0.83, 0.06, 0], [0.085, 0.25, 0.82], 0xb7a687);
+     k.box([0, 0.06, end * 0.36], [1.58, 0.25, 0.085], 0xb7a687);
+    }
+    for (let i = 0; i < 4; i++)
+     shrub([i * 0.38 - 0.57, 0.13, k.random() * 0.12 - 0.06], 0.31 + k.random() * 0.09, 0.32 + k.random() * 0.23);
+   });
+  }
+ });
+ for (const [x, y, z, dx, dy, dz, offset] of [
+  [-201.15, 43.35, -141.08, 5.85, -5.51, 10.85, 2.13],
+  [-201.15, 43.35, -141.08, 5.85, -5.51, 10.85, -1.72],
+  [-193.27, 37.54, -126.12, 3.24, -3.56, 6.02, 2.07]
+ ]) {
+  const lower = y < 38;
+  for (const t of lower
+   ? [0.08, 0.15, 0.24, 0.45, 0.53, 0.6, 0.77, 0.83, 0.9]
+   : [0.045, 0.078, 0.11, 0.25, 0.29, 0.33, 0.48, 0.52, 0.56, 0.72, 0.76, 0.89, 0.92]) {
+   if (offset < 0 && t > 0.52) continue;
+   const progress = lower ? t : t < 0.5 ? Math.min(0.5, t / 0.9) : Math.max(0.5, (t - 0.1) / 0.9);
+   shrub(
+    [x + t * dx - 0.88 * offset, y + dy * progress - 0.07, z + t * dz + 0.475 * offset],
+    lower ? 0.34 : 0.21,
+    (lower ? 0.52 : 0.38) + k.random() * 0.25
+   );
+  }
+ }
 }

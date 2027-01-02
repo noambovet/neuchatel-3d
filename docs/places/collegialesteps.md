@@ -8,6 +8,8 @@ The hill retains mapped ways 31584708 and 31584711 (© OpenStreetMap contributor
 
 The two stairs use continuous stone treads with an estimated 16 mm bevel. The grid follows both pitches and the level break, with up to 105 mm clearance below the stair surface. The upper east rail is fitted 1.42 m from the mapped axis to clear the projecting survey wall. Its offset, the sloping paving beside the lower house and the height of the island wall are visual estimates. Check the uphill and downhill views after terrain updates and run `node --test tests/unit/parvis.test.mjs` to check the grid triangle heights.
 
+At the square the top stone extends 640 mm into a level patch of paving. A 4 mm reveal keeps the two rendered surfaces separate. Small shrubs occupy gaps outside the rails and two low stone beds frame the approach. The beds, shrubs and joint dimensions are proposed details, not surveyed features. Leave the lower island side clear where the retaining wall meets the rail.
+
 The round base and roof heights of BA8C119F follow swissBUILDINGS3D © swisstopo. Its projecting upper room, tiled courses, window spacing, corbels and lantern are interpretations of street photographs. The concealed sides remain approximate. The model keeps the surveyed wall under the added details.
 
 The contributors' photographs and [Nfriedli’s frontal view, 2014](https://commons.wikimedia.org/wiki/File:Statue_de_Guillaume_Farel_02.jpg) inform the figure, seat and relief. The modelling is original. Only the dedication and rear date are shown. No lettering was guessed for the obscured panels. Photographs are not distributed.
