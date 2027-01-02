@@ -1,3 +1,4 @@
+import {rondeGrade} from './ronde';
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
@@ -24,7 +25,7 @@ interface Hill extends TerrainGrid {
  walls: {id: number; points: Path}[];
  flights: Flight[];
  // Each point is east, south, width and level.
- landings: {points: Path; plain?: number; intermediate?: boolean}[];
+ landings: {points: Path; plain?: number; intermediate?: boolean; lower?: boolean}[];
  curbs: Path[];
  retainingEdge: Path;
 }
@@ -96,6 +97,78 @@ function fitCastleBend(data: Hill) {
    const y = 429 + THREE.MathUtils.lerp(flight.start, flight.end, steps / flight.count) - 0.14;
    const k = j * data.columns + i;
    data.heights[k] = THREE.MathUtils.lerp(y, data.heights[k], THREE.MathUtils.smoothstep(d, 0.32, 0.85));
+  }
+}
+
+// Distances along the three mapped ways. Low-gradient patches in the 2025
+// point cloud are landings. Keep 43 + 10 rises and the existing street tie.
+function fitLowerStairs(data: Hill) {
+ const ids = [498101388, 498101389, 1436510440];
+ const [long, turn, foot] = ids.map(id => data.flights.find(f => f.id === id));
+ if (!long || !turn || !foot) return;
+ const line = new THREE.CurvePath<THREE.Vector3>();
+ const ends: number[] = [];
+ for (const f of [long, turn, foot]) {
+  for (let i = 1; i < f.points.length; i++) {
+   const [x, z] = f.points[i - 1],
+    [u, v] = f.points[i];
+   line.add(new THREE.LineCurve3(new V(x, 0, z), new V(u, 0, v)));
+   ends.push(line.getLength());
+  }
+ }
+ const total = line.getLength(),
+  corner = ends[long.points.length - 2];
+ const at = (d: number) => {
+  const p = line.getPoint(d / total);
+  return [p.x, p.z];
+ };
+ data.flights = data.flights.filter(f => !ids.includes(f.id));
+ const segments: number[][] = [];
+ let from = 0,
+  start = long.start;
+ for (const [to, end, count] of [
+  [2.88, 27.33, 9],
+  [3.87, 27.33, 0],
+  [6.32, 25.83, 9],
+  [7.32, 25.83, 0],
+  [9.07, 24.77, 6],
+  [9.78, 24.77, 0],
+  [11.94, 23.44, 7],
+  [13.74, 23.44, 0],
+  [17.4, 21.4, 12],
+  [corner + 1.76, 21.4, 0],
+  [corner + 4.78, foot.end, turn.count + foot.count],
+  [total, foot.end, 0]
+ ]) {
+  const base = from > corner ? turn : long;
+  const points = [from, ...ends.filter(d => d > from + 0.01 && d < to - 0.01), to].map(at);
+  if (count) data.flights.push({...base, start, end, count, points});
+  else data.landings.push({points: points.map(([x, z]) => [x, z, base.width, start]), lower: true});
+  const [x, z] = points[0],
+   [u, v] = points[points.length - 1];
+  segments.push([x, z, u - x, v - z, start, end - start]);
+  from = to;
+  start = end;
+ }
+ // Recess the old ramp only under the revised runs. Preserve both streets.
+ const column = (x: number) => Math.round(((x - data.minX) * (data.columns - 1)) / data.width);
+ const row = (z: number) => Math.round(((z - data.minZ) * (data.rows - 1)) / data.depth);
+ for (let j = row(-165); j <= row(-142); j++)
+  for (let i = column(-95); i <= column(-75); i++) {
+   const x = data.minX + (i * data.width) / (data.columns - 1),
+    z = data.minZ + (j * data.depth) / (data.rows - 1);
+   let best = 1.65 ** 2;
+   const k = j * data.columns + i;
+   let h = data.heights[k];
+   for (const [a, b, dx, dz, y, rise] of segments) {
+    const t = THREE.MathUtils.clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1);
+    const d = (x - a - t * dx) ** 2 + (z - b - t * dz) ** 2;
+    if (d < best) {
+     best = d;
+     h = 429 + y + t * rise - 0.13;
+    }
+   }
+   data.heights[k] = THREE.MathUtils.lerp(h, data.heights[k], THREE.MathUtils.smoothstep(best, 1.18 ** 2, 1.65 ** 2));
   }
 }
 
@@ -189,7 +262,7 @@ function construction(data: Hill) {
   }
  }
  for (const f of data.flights) {
-  const castle = f.id === 27358278;
+  const castle = f.id === 27358278 || f.id === 498101388 || f.id === 498101389;
   const line = new THREE.CurvePath<THREE.Vector3>();
   for (let i = 1; i < f.points.length; i++) {
    const [x, z] = f.points[i - 1],
@@ -218,7 +291,7 @@ function construction(data: Hill) {
     if (!f.rail) continue;
     slab(path, i, 0.055, a.y + 1.03, b.y + 1.03, 0.065, iron, iron, offset);
     // Close iron pickets on the open, house-facing side.
-    if (castle && side === 1 && f.count < 18) {
+    if (f.id === 27358278 && side === 1 && f.count < 18) {
      for (const t of [0, 0.5]) {
       if (t === 0 && i % 3 === 0) continue;
       const p = section(path, i, offset).lerp(section(path, i + 1, offset), t);
@@ -245,7 +318,7 @@ function construction(data: Hill) {
  // same low side walls. Overlap less than a tread at the narrow bend, a hair
  // lower, to close the wedge where the stair bends. A plain one is the
  // sloping sett ramp beside the steps, with no side walls.
- for (const {points, plain, intermediate: pause} of data.landings) {
+ for (const {points, plain, lower, intermediate: pause} of data.landings) {
   const path = points.map(([x, z, , y]) => new V(x, y, z));
   if (!plain && !pause)
    for (const [end, next] of [
@@ -257,7 +330,7 @@ function construction(data: Hill) {
       .clone()
       .sub(path[next])
       .setY(0)
-      .setLength(points[end][2] === bendWidth ? 0.12 : 0.4)
+      .setLength(lower ? 0.09 : points[end][2] === bendWidth ? 0.12 : 0.4)
     );
   for (let i = 0; i < path.length - 1; i++) {
    const w0 = points[i][2],
@@ -360,6 +433,17 @@ export function prepareHill(
  donjonGrade(data);
  gradeHochberg(data, district);
  fitCastleBend(data);
+ fitLowerStairs(data);
+ rondeGrade(data);
+ if (g.coreTerrain) rondeGrade(g.coreTerrain);
+ // The original illustrative crowns grow across the east walk. Keep the
+ // trunks on the downhill bank and narrow these three crowns.
+ for (const tree of district.trees) {
+  if ([-96.17, -90.71, -85.48].includes(tree[0]) && tree[1] < -190 && tree[1] > -215) {
+   tree[0] += 2.6;
+   tree[2] = 2.6;
+  }
+ }
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);
  const {terrain, roads, setLayers} = hillGround(data, map, data.retainingEdge, groundLight(data, district));

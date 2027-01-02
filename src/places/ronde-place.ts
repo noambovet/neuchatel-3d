@@ -1,0 +1,231 @@
+import {IcosahedronGeometry, Quaternion, Vector3} from 'three';
+import {flights, ronde} from '../ground/ronde';
+import {unitBox} from './shared/batch';
+import {type Kit, type Place, cream, stone, iron} from './shared/kit';
+
+// Keep the rails, stairs and walking surface on one profile. Local +z
+// faces the castle. The same section is seen from both sides of the ravine.
+export const place: Place = {live: true, draw: walk};
+function walk(k: Kit) {
+ const steel = 0x343336,
+  wood = 0x473128,
+  edge = 0xb6aa93;
+ const pebble = new IcosahedronGeometry(1),
+  stem = new Vector3(0, 0, 1);
+ const greens = [0x485a2e, 0x758044, 0x677334, 0x85904c];
+ for (let i = 0; i < ronde.length - 1; i++) {
+  const [a, y, b] = ronde[i],
+   [u, w, v] = ronde[i + 1];
+  const L = Math.hypot(u - a, v - b),
+   rise = w - y;
+  const bridge = i === 2 || i === 3,
+   gallery = i === 4,
+   garden = i >= 14 && i < 22;
+  const width = gallery ? 1.84 : bridge ? 1.43 : i >= 22 ? 1.49 : 1.65;
+  const h = width / 2;
+  k.at([a, y, b], Math.atan2(b - v, u - a), () => {
+   const level = (x: number) => (rise * x) / L;
+   const pitch = new Quaternion().setFromAxisAngle(stem, Math.atan2(rise, L));
+   function strip(z: number, height: number, depth: number, width: number, tone: number, lap = 0.04) {
+    k.add(
+     unitBox,
+     [L / 2, rise / 2 + height - depth / 2, z],
+     tone,
+     'solid',
+     [Math.hypot(L, rise) + lap, depth, width],
+     pitch
+    );
+   }
+   const n = flights[i];
+   if (n) {
+    for (let j = 0; j < n; j++) {
+     const at = ((j + 0.5) * L) / n,
+      top = (rise * (rise > 0 ? j + 1 : j)) / n;
+     k.box([at, top - 0.19, 0], [L / n + 0.002, 0.38, width], 0xa3937b);
+     k.box([at, top - 0.027, 0], [L / n + 0.023, 0.057, width + 0.025], 0xc8bca6);
+    }
+   } else {
+    strip(0, -0.012, bridge || gallery ? 0.24 : i < 2 ? 0.65 : 2.45, width + 0.06, bridge ? steel : 0x928471, 0.21);
+    const count = Math.ceil(L / (bridge ? 0.48 : gallery ? 1.2 : 1.35));
+    for (let j = 0; j < count; j++) {
+     const x = ((j + 0.5) * L) / count;
+     k.add(
+      unitBox,
+      [x, level(x) - 0.033, 0],
+      bridge ? 0xc3bbae : gallery ? 0xa79e90 : garden ? 0x92816a : 0x99958e,
+      'solid',
+      [Math.hypot(L, rise) / count - 0.008, 0.068, width],
+      pitch
+     );
+    }
+   }
+   if (bridge) {
+    for (const s of [-1, 1]) {
+     const z = s * h;
+     strip(z, 1.08, 0.09, 0.088, steel);
+     strip(z, 0.072, 0.078, 0.072, steel);
+     const bays = Math.ceil(L / 1.75);
+     for (let j = 0; j < bays; j++) {
+      const x = (j * L) / bays,
+       m = ((j + 1) * L) / bays;
+      k.box([x, 0.51, z], [0.076, 1.14, 0.077], steel);
+      k.bar([x, 0.1, z - s * 0.034], [(x + m) / 2, 1.02, z - s * 0.034], 0.035, 0x605b56, 4);
+      k.bar([m, 0.1, z - s * 0.034], [(x + m) / 2, 1.02, z - s * 0.034], 0.035, 0x605b56, 4);
+      for (let f = 1; f < 16; f++) k.box([x + ((m - x) * f) / 16, 0.53, z], [0.038, 1, 0.038], steel);
+      if (s === 1 && j % 2 === 0) {
+       k.box([x, -0.25, 0.45], [0.17, 0.16, 2.62], steel);
+       k.bar([x, -0.25, -0.52], [x, -1.68, 1.38], 0.1, steel, 4);
+      }
+     }
+    }
+    return;
+   }
+   if (gallery) {
+    strip(0.73, 0.18, 0.32, 0.35, edge);
+    strip(1.12, 2.72, 2.74, 0.5, 0xe1d6bd);
+    strip(0.86, 0.42, 0.31, 0.07, 0x938b82);
+    strip(-h, 1.09, 0.13, 0.26, cream);
+    strip(-h, 0.14, 0.18, 0.21, edge);
+    // The lean-to falls away from the wall. Tile courses overlap the fascia.
+    const tilt = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -0.36);
+    const roof = (x: number, z: number, y: number, length: number, depth: number, width: number, color: number) =>
+     k.add(unitBox, [x, y + 0.13 + z * 0.376, z], color, 'solid', [length, depth, width], tilt);
+    roof(L / 2, 0, 2.44, L + 0.35, 0.095, 2.86, wood);
+    for (let r = 0; r < 12; r++) {
+     const z = -1.29 + r * 0.225;
+     roof(L / 2, z, 2.535, L + 0.42, 0.077, 0.257, r % 3 === 1 ? 0x754231 : 0x673e30);
+    }
+    strip(-1.31, 2.19, 0.17, 0.13, wood);
+    strip(0.06, 2.53, 0.15, 0.14, wood);
+    k.bar([-0.18, 2.16, -1.43], [L + 0.18, 2.16, -1.43], 0.075, 0x55413a);
+    k.bar([0.92, 2.15, -1.43], [0.92, 1.73, -2.61], 0.067, 0x55413a);
+    for (let j = 0; j <= 16; j++) {
+     const x = (L * j) / 16;
+     roof(x, 0, 2.33, 0.105, 0.14, 2.74, wood);
+     k.box([x, 2.24, 0.82], [0.14, 1.23, 0.16], wood);
+     k.bar([x, 1.78, 0.82], [x, 2.41, 0.06], 0.09, wood, 4);
+     k.box([x, 0.55, -h], [0.105, 1.06, 0.13], cream);
+     if (j % 4 === 0) k.box([x, 1.32, 0.86], [0.41, 2.69, 0.26], stone);
+     if (j === 16) continue;
+     for (let q = 0; q < 9; q++) {
+      const p = x + (q * L) / 144;
+      for (const s of [-1, 1]) {
+       const off = (s * L) / 32;
+       k.bar([p, 0.13, -h], [p + off, 0.99, -h], 0.008, iron, 4);
+      }
+     }
+    }
+    return;
+   }
+   if (i >= 8 && i <= 13) {
+    // Bank on the castle side and a low shoulder under the wire fence.
+    strip(1.93, -0.06, 3.2, 2.3, 0x686c3e);
+    strip(-1.18, -0.18, 2.92, 0.78, 0x64613a);
+    for (let j = 0; j < L / 0.38; j++) {
+     const x = j * 0.38;
+     k.add(pebble, [x, level(x) - 0.12, 1.49 + k.random() * 0.39], greens[j % 4], 'leaves', [
+      0.53,
+      0.28 + k.random() * 0.42,
+      0.6
+     ]);
+    }
+   }
+   if (i === 11) {
+    // The fenced stair peels away to the north beside the open gate.
+    k.at([0.09, 0, -0.6], Math.PI / 2, () => {
+     for (let j = 0; j < 12; j++) {
+      const x = 0.15 + j * 0.29,
+       y = -j * 0.16;
+      k.box([x, y - 0.26, 0], [0.302, 0.5, 1.12], edge);
+      if (j % 3 === 0) k.post([x, y + 0.43, -0.52], 0.026, 0.026, 1.16, iron);
+     }
+     k.bar([0.15, 1, -0.52], [3.38, -0.76, -0.52], 0.03, iron);
+    });
+   }
+   if (i === 11 || i === 22) return;
+   const posts = Math.ceil(L / 1.65);
+   // Close the inside wedge of each bend with a stone landing.
+   if (i > 6 && i < 22) k.post([0, -0.21, 0], h, h, 0.39, 0x918878, 16);
+   for (const s of [-1, 1]) {
+    const z = s * h;
+    strip(z, 0.105, 0.31, 0.135, edge);
+    if (s > 0 && !n && i !== 5) continue;
+    const fence = garden || (i >= 8 && !n);
+    for (let j = 0; j <= posts; j++) {
+     const x = (j * L) / posts;
+     k.post([x, level(x) + 0.52, z], 0.024, 0.024, 1.04, iron, 6);
+     if (j === posts) continue;
+     const next = x + L / posts;
+     k.bar([x, level(x) + 1.03, z], [next, level(next) + 1.03, z], 0.028, iron, 6);
+     if (fence) {
+      for (let q = 1; q <= 5; q++) {
+       const t = 0.105 + q * 0.15;
+       k.bar([x, level(x) + t, z], [next, level(next) + t, z], 0.008, 0x344a38, 4);
+      }
+      for (let q = 1; q < 10; q++) {
+       const p = x + ((next - x) * q) / 10;
+       k.box([p, level(p) + 0.49, z], [0.012, 0.82, 0.012], 0x344a38);
+      }
+     }
+    }
+   }
+   if (!garden) return;
+   // Rounded stones laid in offset rows. Leave the short stair runs bare.
+   if (!n)
+    k.fine(d => {
+     const rows = Math.ceil(L / 0.174);
+     for (let j = 0; j < rows; j++)
+      for (let q = 0; q < 8; q++) {
+       const x = ((j + 0.5) * L) / rows,
+        z = (q - 3.5) * 0.184 + 0.045 * (j % 2);
+       d.add(
+        pebble,
+        [x, level(x) - 0.017, z],
+        [0xb5a485, 0x998a78, 0xaaa392, 0xc7b699, 0x9b9489][Math.floor(d.random() * 5)],
+        'solid',
+        [0.105, 0.043 + d.random() * 0.02, 0.119]
+       );
+      }
+    });
+   for (const s of [-1, 1]) {
+    strip(s * 1.22, -0.02, 1.7, 0.74, 0x706247);
+    for (let j = 0; j < L / 0.32; j++) {
+     const x = j * 0.32,
+      r = 0.25 + k.random() * 0.21;
+     k.add(pebble, [x, level(x) + r * 0.46, s * (1.16 + k.random() * 0.21)], greens[j % 4], 'leaves', [
+      r,
+      r * (s > 0 ? 1.47 : 1),
+      r
+     ]);
+     for (let q = 0; q < 3; q++)
+      k.add(
+       pebble,
+       [x + k.random() * 0.22, level(x) + r * 1.24, s * (1.04 + k.random() * 0.26)],
+       q === 0 ? 0xb29663 : greens[(j + q) % 4],
+       'leaves',
+       [0.14, 0.15, 0.12]
+      );
+    }
+   }
+  });
+ }
+ // Recessed jambs and the underside of the two pierced walls.
+ for (const [x, y, z, yaw, l, width, height] of [
+  [-120.78, 38.12, -241.82, 0, 2.35, 1.84, 2.38],
+  [-86.45, 29.68, -184.9, -1.57, 7.19, 1.72, 4.17]
+ ]) {
+  k.at([x, y, z], yaw, () => {
+   for (const s of [-1, 1]) k.box([0, height / 2 - 0.16, (s * width) / 2], [l, height + 0.34, 0.13], 0xa3957b);
+   k.box([0, height, 0], [l, 0.15, width], 0x978b76);
+   if (l > 3) return;
+   for (const side of [-1, 1]) {
+    for (let j = 0; j < 7; j++)
+     k.box([-1.12, j * 0.35 + 0.135, side * 1.03], [0.16, 0.341, 0.32], j % 3 === 0 ? 0xa89677 : edge);
+    k.box([side * 1.12, 2.49, 0], [0.21, 0.32, 2.44], edge);
+   }
+   for (let j = 0; j < 12; j++) k.box([-0.99 + j * 0.14, 1.07, 0.78], [0.032, 2.22, 0.032], steel);
+   for (const h of [0.22, 1.92]) k.box([-0.22, h, 0.78], [1.63, 0.052, 0.052], steel);
+   for (let j = 0; j < 24; j++) k.box([-1.16, 0.115, j * 0.066 - 0.76], [0.14, 0.018, 0.038], iron);
+  });
+ }
+}

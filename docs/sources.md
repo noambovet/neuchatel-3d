@@ -3129,7 +3129,18 @@ surveyed wall), all widths and the sett colour. The photographs suggest one more
 18-riser flight, which a 2 m survey cannot place. The prepared data leave it out. The [runtime stair fit](places/chemin-de-ronde.md)
 adds a short paved break corroborated by the SITN wall and stair plan and a ground view. It offsets the
 middle descent away from the surveyed house corner and adjusts the supporting hill locally. The split,
-railings and finishes are estimates. The two lowest flights are unchanged.
+railings and finishes are estimates.
+
+### Chemin de ronde and the lower stairs
+
+The [route plan, profile and field checks](places/chemin-de-ronde.md) list the municipal and photographic
+references and the two swissSURFACE3D 2025 tiles (© swisstopo). Exposed path and stair heights are
+interpreted from local sections. The covered floor and passages through solid survey shells are fitted.
+The model trims one overhanging crown and moves three illustrative district trees downhill.
+The original Hochberg meshes and surveyed files remain unchanged. The 43 lower rises and the final ten
+on OpenStreetMap ways 498101388, 498101389 and 1436510440 (© OpenStreetMap contributors) keep their
+combined count. Their distribution between landings follows the laser profile at runtime.
+The rampart walk describes the modern site. The viewer does not date its individual parts.
 
 ### Stairs and lanes above the centre, 29 December 2026
 

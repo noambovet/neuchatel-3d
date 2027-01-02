@@ -1,3 +1,4 @@
+import {rondeFloor} from './ronde';
 import {terraceHeight} from './terraceHeight.ts';
 import type {TerrainGrid} from '../data/geography';
 import {keepArray} from '../rendering/releaseCopies';
@@ -12,6 +13,8 @@ const decks = parts('deck');
 const minimums = parts('minimum');
 
 export function tunnelFloor(x: number, y: number, z: number) {
+ const walk = rondeFloor(x, y, z);
+ if (walk !== undefined) return walk;
  for (const floor of floors) {
   const h = floor(x, y, z);
   if (h !== undefined) return h;

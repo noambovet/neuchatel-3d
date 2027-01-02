@@ -1,3 +1,4 @@
+import {rondeOpenings} from '../ground/ronde';
 import {patina} from '../rendering/patina';
 import * as THREE from 'three';
 import {collegialeOpening} from '../roads/collegialePass';
@@ -95,7 +96,7 @@ vec3 monumentTiles(vec3 p,vec3 n,bool glazed){
   );
   shader.fragmentShader = shader.fragmentShader.replace(
    '#include <clipping_planes_fragment>',
-   `if(monument==1&&!roof){vec3 vCityPos=vMonumentPosition;${collegialeOpening}}
+   `if(monument==1){vec3 vCityPos=vMonumentPosition;${rondeOpenings} if(!roof){${collegialeOpening}}}
 #include <clipping_planes_fragment>`
   );
   shader.fragmentShader = shader.fragmentShader.replace(

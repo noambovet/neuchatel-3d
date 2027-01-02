@@ -1,35 +1,55 @@
 # Chemin de ronde · Collégiale and Château
 
-The most important view is from the path. Walking east from the esplanade, you should see daylight through dark steel against the pale cloister wall. Under the Château eaves the light changes abruptly. The outer rail turns to stone and mesh, the ceiling drops into view and repeated timber braces frame the roofs below. Around the exposed flank, rounded cobbles replace slabs. Shrubs partly hide the fence. The little patterned turret above the stairs is the landmark that tells you where you are again.
+Start at **Chemin de ronde** in Places and face east. The wall on the right belongs to the cloister. Below the steel deck the ground drops away into the Écluse ravine. At the Château the rail changes to a broad stone cap. Look back from **Chemin de ronde · Château** to see the timber brackets and the bridge framed by the last pair of posts.
 
-## Plan of the walk
+Beyond the gallery the route drops to the north gate, turns around the tip of the wall and descends through the east garden. The view closes again at the tower. The passage climbs to a recessed landing and a second flight brings the walker out on the Hochberg terrace. The Escalier du Château runs separately below the garden wall.
 
-Schematic, north up. The letters identify review locations, not surveyed junctions.
+![Plan and modelled elevation profile](chemin-de-ronde.svg)
 
-```text
-                       Rue de l’Écluse below
-        A ─── B  steel bridge ─── C  covered walk ──┐
-        │          cloister                         D  garden path
-  esplanade       COLLÉGIALE          CHÂTEAU        │
-                                      garden ───────┘
-                                   E  turret above wall
-                     Rue de la Collégiale ─ F ↘ Escalier du Château
-```
+## What the distances mean
 
-The [City’s opening report and photograph, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/Vivre_la_ville_1_juillet_2020.pdf#page=3) give **220 m for the whole connection** from the south of the Château to the esplanade. F is a separate descent below it. The [installation report, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/Journal_N_/imported/2019/Vivre_la_Ville_18_decembre_2019.pdf#page=3) describes two metal sections at the north cloister. Compare the [north façade photograph by J.-C. Vuilleumier](https://www.photos-neuch.net/Batiments/Chateaux/neuchatel_5.html) for the older wall relationship.
+The [city’s opening announcement](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/communique_chemin_de_ronde_3006.pdf#page=1) identifies a **24 m bridge**. The [city newspaper, 1 July 2020, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/Vivre_la_ville_1_juillet_2020.pdf#page=3) describes the **220 m connection** from the south side to the esplanade. The diagram covers 174.7 m in plan between two particular tie-ins. It stops at the existing Hochberg model. The published distance has different endpoints. Leave the discrepancy open until those endpoints and the line across the south terraces are confirmed.
 
-## Order of work
+The table uses LV95 metres and LN02 heights. Values are model controls rounded for review. Intermediate heights and all counts of new risers are estimates. The walking line uses local east, up and south with origin 2,561,200 / 1,204,500 / 429. A measured shell constrains the outside of a building. Its solid lower storey can still fill a real passage.
 
-1. **F · Clear the stair bend first.** The supplied downhill view shows two runs separated by grey setts, thin posts along the wall and close vertical pickets opposite. The previous straight run crossed a surveyed house corner. The local model now fits a narrower stair against the castle side and joins both landings. Keep the upper 41 rises and divide the next 18 into 7 and 11. The 1.02 m break, 1.94 m overall width, 1.13 m lateral correction and rail spacing are visual estimates. Verify the count, clear width at the shutters and landing depth on site. Check uphill for exposed undersides and downhill for a continuous walking line.
-2. **A–B · Establish the deck before the railings.** Use the two opposing bridge views to match the plinth, projecting stonework and clearance at the buttress. Tie both thresholds to measured heights. Fit a pale transverse panel deck with a narrow shadow gap at the wall. Model the charcoal top rails and alternating diagonal braces in silhouette. Fade fine vertical infill at distance. Check sightlines from both ends at 1.6 m eye height.
-3. **C · Rebuild the sheltered section separately.** Match the exterior view to the underside view by the ochre stone surrounds. Set a raised wall-side sill, grey slab joints, a weathered coping over mesh and dark timber wall brackets. Align the rafter tails with the shallow tiled roof and project the drain beyond the edge. Check that no brace or pipe crosses the walking line. Keep the view down to the roofs open.
-4. **D · Resolve the gate and the exposed slope.** Use the oblique overview to check the sequence of walls and roofs. At the rectangular opening, model real wall depth, a recessed open iron gate, threshold grate and the separate descending branch behind wire fencing. Confirm the branch location before joining it to the walk. Change from fine grey surfacing to rounded cobbles only where verified. Keep the low green mesh visible in gaps between shrubs.
-5. **E · Check the silhouette from F.** Match the close turret view and the distant stair view together. The hedge sits behind rough crenellations. Keep the bench and trained tree inside the garden. Check the turret’s tiny doorway, coloured roof diamonds and finial against the skyline. Use irregular pale rubble with darker recessed joints on the retaining wall and reserve dressed stone for openings and caps.
+| Distance along plan | Local feature | East | North | Floor | Basis and remaining check |
+|---:|---|---:|---:|---:|---|
+| 0 m | Esplanade | 2560996.0 | 1204692.2 | 474.18 | Tie to the drawn hill. Check paving at the wall return. |
+| 7.8 m | Bridge west | 2561002.3 | 1204696.6 | 473.08 | Repeated laser returns close to 473 m. Check the approach angle. |
+| 31.8 m | Bridge east | 2561023.6 | 1204707.7 | 473.08 | Published span. The additional connector is modelled separately. |
+| 40.3 m | First timber bay | 2561031.3 | 1204711.4 | 473.08 | Floor inferred between visible deck ends. Roof returns near 475 m. |
+| 57.8 m | Last timber bay | 2561046.8 | 1204719.5 | 473.08 | Check the gutter outlet and wall bracket spacing. |
+| 63.2–68.8 m | North descent | 2561056.4 | 1204724.7 | 470.08 | Strong change in level. Check the estimated 18 steps and side rail. |
+| 82.6 m | Outer slope | 2561068.0 | 1204732.3 | 469.25 | Bare slope and path nearly coincide. Check shoulder width. |
+| 96.4 m | Gate approach | 2561077.9 | 1204741.8 | 467.22 | Wall crown visible from above. Passage width and side stair inferred. |
+| 106.2 m | East bend | 2561087.0 | 1204739.5 | 465.92 | Path turns away from the gate under the trees. |
+| 133.6 m | Garden walk | 2561101.0 | 1204716.0 | 462.32 | Straight exposed run. Check fence offset and extent of rounded paving. |
+| 146.6–151.8 m | Garden steps | 2561109.9 | 1204700.1 | 458.10 | Low point followed by a slight rise. Two groups of six are provisional. |
+| 164.1 m | Tower entrance | 2561113.7 | 1204688.4 | 458.72 | Check the lining and the true soffit in the passage. |
+| 171.2 m | Recessed landing | 2561113.5 | 1204681.4 | 460.43 | Fitted to the opening in the original terrace mesh. |
+| 174.7 m | Upper landing | 2561115.1 | 1204678.3 | 462.39 | Tie to the existing gravel. Verify the last tread at both edges. |
 
-## Survey and acceptance
+## Construction and review plan
+
+| Area | Included in this pass | Next comparison |
+|---|---|---|
+| West approach and bridge | Narrow pale panels, charcoal upright bars, alternating diagonals, top rails and cantilever supports | Compare both supplied bridge angles. Keep daylight visible beside the stone base and the valley open below. Check the wall end of each support. |
+| Gallery | Raised wall sill, rendered backing, ochre piers, coping, wire infill, wall brackets, rafters, roof courses, gutter and projecting spout | Compare the exterior and underside together. Align horizontal bands with the surrounding historic stone. Check the clear height at the eaves with a measured section. |
+| North gate | Opening in the solid wall, jamb stones and lintel, open iron leaf, grate, approach fence and beginning of the side stair | Match the downhill gate photograph. The branch beyond the first steps is outside the modelled route. Survey the continuation and the masonry slit before extending it. |
+| East garden | Rounded paving in staggered rows, raised soil beds, varied shrub heights, dark wire fence and selected crown clearance | The oblique overview places the garden against the east wing. Match the close path photo looking back uphill. Replace inferred planting only with better seasonal evidence. |
+| Tower and Hochberg | Open passage, lining, steps and rails fitted to the existing landing recess | Check the height change below the tower. The second flight should emerge between the retaining walls without a jump onto the gravel. |
+| South garden | Existing terrace planting, tower and garden fabric retained | Use the near turret and distant stair photographs together for a later check of roof diamonds, finial, trained tree, hedge height and crenellations. Do not duplicate existing geometry. |
+| Lower Escalier du Château | Five runs separated by paved breaks, lower turn, final flight and paved foot | Check door thresholds from both directions and count steps in the field. Keep the upper 41 + 7 + 11 untouched. |
+
+## How to repeat the height check
+
+1. Use the two 2025 swissSURFACE3D point clouds [2560-1204](https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2025_2560-1204/swisssurface3d_2025_2560-1204_2056_5728.copc.laz) and [2561-1204](https://data.geo.admin.ch/ch.swisstopo.swisssurface3d/swisssurface3d_2025_2561-1204/swisssurface3d_2025_2561-1204_2056_5728.copc.laz) © swisstopo. Both match the hashes in the city tree preparation script. Keep raw files outside the checkout.
+2. Compare cross-sections normal to the north walls with swissBUILDINGS3D. Sample roughly every two metres, first along the deck and then laterally in half-metre bands. Compare concentrations of returns at 20 cm height intervals. On the exposed bridge the narrow horizontal trace separates from the descending hill. Under the eaves use the adjoining thresholds. Foliage, railings and roofs can be the strongest returns.
+3. For the lower stairs, sample along OpenStreetMap ways 498101388, 498101389 and 1436510440 in half-metre lengths within 75 cm of the axis. Compare the median heights with the old continuous profile. The repeated levels around 456.33, 454.83, 453.77 and 452.44 m inform four breaks. Divide 43 rises into 9, 9, 6, 7 and 12. The turn is near 450.40 m. Concentrate the final ten rises on the slope beyond the turn. Keep the existing 448.85 m street tie even though some laser returns at the foot are lower.
+4. Review at walking height in both directions and from the ravine. The camera follows the pitch continuously. Rendered treads stay discrete. Check gate cutouts in the colour and contact passes, gaps at the turns, mesh shimmer, overhead clearances and the transition from stone to gravel. Record actual widths and counts separately from visual checks.
+
+## Reference register
+
+The [installation account, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/Journal_N_/imported/2019/Vivre_la_Ville_18_decembre_2019.pdf#page=3) describes two metal sections. The [north façade reference by J.-C. Vuilleumier](https://www.photos-neuch.net/Batiments/Chateaux/neuchatel_5.html) identifies the attached walk. The supplied photographs informed the finishes. No photographs, maps or cloud extracts are included in the model.
 
 Compare the [SITN hill plan](https://sitn.ne.ch/services/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=mo6_couverture_sol_couleur,mo7_obj_divers_mur_escalier,mo7_obj_divers_sentier&STYLES=&SRS=EPSG:2056&BBOX=2560930,1204620,2561150,1204780&WIDTH=1100&HEIGHT=800&FORMAT=image/png) and [stair detail](https://sitn.ne.ch/services/wms?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=mo6_couverture_sol_couleur,mo7_obj_divers_mur_escalier,mo7_obj_divers_sentier&STYLES=&SRS=EPSG:2056&BBOX=2561070,1204645,2561115,1204670&WIDTH=1170&HEIGHT=650&FORMAT=image/png) with the [federal aerial](https://map.geo.admin.ch/#/map?lang=fr&center=2561040,1204700&z=19&bgLayer=ch.swisstopo.swissimage). At the same extent, SWISSIMAGE shows a straight exposed path along the east flank and a tree canopy obscuring the north edge. The SITN plan separates the garden wall from the stepped way below it and shows a gap in the stair hatching at the bend. Neither overhead view resolves rail spacing. SITN land cover, walls, stairs and paths were inspected as visual references. Données cartographiques du SITN © 2027 / Service de la géomatique et du registre foncier. No tiles or linework are bundled.
-
-The [existing swisstopo profiles](../sources.md#escalier-du-château-31-december-2026) and OpenStreetMap axes give the short descent’s endpoints at 460.85 and 457.95 m LN02. The [bare-earth grid](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) cannot establish a suspended deck. Obtain deck returns or as-built sections before setting its elevation. Record LV95 endpoints, deck levels and the minimum clear section at each transition. Keep uncertainty visible in the notes.
-
-Open **Places → Escalier du Château** to look downhill. For review, pair the same uphill and downhill cameras in daylight and shade, then walk the full route on desktop and touch. Look for a jump at each threshold, a floating tread, flickering mesh or a roof blocking the view. Compare the skyline from across the ravine before adding small surface detail. Only F has a rendering change in this pass.

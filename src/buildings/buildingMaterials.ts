@@ -1,3 +1,4 @@
+import {rondeOpenings} from '../ground/ronde';
 import {patina} from '../rendering/patina';
 import * as THREE from 'three';
 import {litGround} from '../rendering/cityLight';
@@ -14,6 +15,7 @@ import {poteauxOpening} from '../roads/poteauxPass';
 
 // Bays that are open to the street in a surveyed wall, one per passage.
 const wallOpenings =
+ rondeOpenings +
  marvalDoorways +
  meuronOpening +
  poteauxOpening +

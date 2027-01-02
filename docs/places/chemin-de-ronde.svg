@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="930" viewBox="0 0 1100 930" role="img" aria-labelledby="title">
+<title id="title">Chemin de ronde from the esplanade to Hochberg, plan and modelled heights</title>
+<rect width="1100" height="930" fill="#fbf8ef"/>
+<g font-family="Helvetica,Arial,sans-serif" fill="#233c3e">
+<text x="58" y="48" font-size="15" letter-spacing="3">NEUCHÂTEL  /  CHÂTEAU &amp; COLLÉGIALE</text>
+<text x="56" y="99" font-size="42" font-family="Georgia,serif">Chemin de ronde</text>
+<text x="1040" y="93" text-anchor="end" font-size="17">174.7 m of new centreline · north up</text>
+<path d="M58 119H1042M58 593H1042" stroke="#b8b7a9"/>
+<path d="M70 551h130m-130 -6v12m130 -12v12" stroke="#233c3e" stroke-width="3"/>
+<text x="111" y="538">20 m</text>
+<text x="245" y="524" font-size="21" letter-spacing="2" fill="#85795d">COLLÉGIALE</text>
+<text x="545" y="432" font-size="25" letter-spacing="3" fill="#85795d">CHÂTEAU</text>
+<text x="58" y="632" font-size="22">Walking surface · metres LN02</text>
+<text x="1042" y="632" font-size="15" text-anchor="end">Horizontal distance from the esplanade (m)</text>
+<path d="M106 665H1008" stroke="#dcd9ce"/><text x="62" y="670" font-size="15">474</text>
+<path d="M106 705H1008" stroke="#dcd9ce"/><text x="62" y="710" font-size="15">470</text>
+<path d="M106 745H1008" stroke="#dcd9ce"/><text x="62" y="750" font-size="15">466</text>
+<path d="M106 785H1008" stroke="#dcd9ce"/><text x="62" y="790" font-size="15">462</text>
+<path d="M106 825H1008" stroke="#dcd9ce"/><text x="62" y="830" font-size="15">458</text>
+<text x="106.0" y="853" text-anchor="middle" font-size="15">0</text>
+<text x="235.0" y="853" text-anchor="middle" font-size="15">25</text>
+<text x="364.0" y="853" text-anchor="middle" font-size="15">50</text>
+<text x="493.0" y="853" text-anchor="middle" font-size="15">75</text>
+<text x="622.0" y="853" text-anchor="middle" font-size="15">100</text>
+<text x="751.0" y="853" text-anchor="middle" font-size="15">125</text>
+<text x="880.0" y="853" text-anchor="middle" font-size="15">150</text>
+<text x="1009.0" y="853" text-anchor="middle" font-size="15">175</text>
+<polyline points="105,481 140,460 146,452 284,380 334,356" fill="none" stroke="#286677" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="334,356 435,303 466,287" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="466,287 498,269 528,251 573,220 618,183 637,159 654,158 674,158 696,173" fill="none" stroke="#776242" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="696,173 748,253 788,326 820,385 829,400 836,411 845,429 865,476 870,505" fill="none" stroke="#537443" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="870,505 869,529 868,551 879,571" fill="none" stroke="#aa613b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="106,663 138,674 146,674 270,674 314,674" fill="none" stroke="#286677" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="314,674 404,674 432,674" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="432,674 461,704 489,704 532,712 579,728 603,733 617,734 632,740 654,746" fill="none" stroke="#776242" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="654,746 729,765 795,782 849,799 863,804 873,814 889,824 929,820 953,818" fill="none" stroke="#537443" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="953,818 972,816 989,801 1007,781" fill="none" stroke="#aa613b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="105" cy="481" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="106" cy="663" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="51" y="436" font-size="18">Esplanade</text>
+<circle cx="146" cy="452" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="146" cy="674" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="176" y="470" font-size="18">Steel bridge</text>
+<circle cx="334" cy="356" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="314" cy="674" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="193" y="331" font-size="18">Timber gallery</text>
+<circle cx="466" cy="287" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="432" cy="674" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="376" y="263" font-size="18">Descent</text>
+<circle cx="637" cy="159" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="603" cy="733" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="607" y="143" font-size="18">North gate</text>
+<circle cx="788" cy="326" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="795" cy="782" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="812" y="321" font-size="18">Garden path</text>
+<circle cx="870" cy="505" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="953" cy="818" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="892" y="499" font-size="18">Passage</text>
+<circle cx="879" cy="571" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<circle cx="1007" cy="781" r="6" fill="#fbf8ef" stroke="#233c3e" stroke-width="3"/>
+<text x="759" y="566" font-size="18">Hochberg</text>
+<text x="58" y="898" font-size="15">Model interpretation · © swisstopo, swissSURFACE3D 2025 and swissBUILDINGS3D · Fitted levels between observations</text>
+</g></svg>

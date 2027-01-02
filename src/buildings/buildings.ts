@@ -347,6 +347,8 @@ export function loadBuildings(
       }
      }
    }
+   // The pierced north rampart is a wall, with no residential windows.
+   if (!roof && building.id.startsWith('ID_5185FF66')) seed.fill(-3, range.firstVertex, end);
    // Freestanding stadium pylon, without residential windows.
    if (building.id.startsWith('ID_8ADE60')) seed.fill(-8, range.firstVertex, end);
    if (building.id.startsWith('ID_A0920B')) seed.fill(-7, range.firstVertex, end);

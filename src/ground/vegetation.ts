@@ -196,6 +196,8 @@ export function createVegetation(
  }
  const covered = (x: number, z: number) => measured.at(x, z)?.some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < r);
  function add(x: number, z: number, forest = false, mapped = false, height = 0, radius = 0, conifer = false) {
+  // Trim the overhanging edge of one crown outside the timber gallery.
+  if (x === -159.25 && z === -220.75) radius = 4.05;
   // Rue du Stand: the crown overhangs the pavement. Stand the trunk on
   // the bank between the pavement and the service lane.
   if (x === -2705.75 && z === -129.75) {

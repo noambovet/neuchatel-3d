@@ -1,3 +1,4 @@
+import {rondeOpenings} from '../ground/ronde';
 import * as THREE from 'three';
 import {LandmarkDetails, containsFacet, fitsFacet} from './landmarkGeometry';
 import {wallContact} from './buildingMaterials';
@@ -441,6 +442,7 @@ export function createLandmarks(
         s.fragmentShader.replace(
          '#include <color_fragment>',
          `#include <color_fragment>
+        {vec3 vCityPos=vCarving;${rondeOpenings}}
         // Continuous across corners, fading before the pores become subpixel.
         vec3 grain=floor(vCarving*55.);
         float fleck=fract(sin(dot(grain,vec3(12.9898,78.233,37.719)))*43758.5453)-.5;
