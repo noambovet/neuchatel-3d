@@ -1,4 +1,6 @@
-import {IcosahedronGeometry, Quaternion, Vector3} from 'three';
+import {treeRandom} from '../ground/planting';
+import {createIndividualLeaves} from '../ground/foliageGeometry';
+import {BoxGeometry, IcosahedronGeometry, Quaternion, Vector3} from 'three';
 import {flights, ronde} from '../ground/ronde';
 import {unitBox} from './shared/batch';
 import {type Kit, type Place, cream, stone, iron} from './shared/kit';
@@ -12,7 +14,10 @@ function walk(k: Kit) {
   edge = 0xb6aa93;
  const pebble = new IcosahedronGeometry(1),
   stem = new Vector3(0, 0, 1);
- const greens = [0x485a2e, 0x758044, 0x677334, 0x85904c];
+ const leaves = createIndividualLeaves(54, 0.18).deleteAttribute('color'),
+  bloom = createIndividualLeaves(24, 0.32).deleteAttribute('color');
+ const crown = new IcosahedronGeometry(1, 1);
+ const greens = [0x748544, 0x566d32, 0x8a934e, 0x5b743e];
  for (let i = 0; i < ronde.length - 1; i++) {
   const [a, y, b] = ronde[i],
    [u, w, v] = ronde[i + 1];
@@ -121,13 +126,41 @@ function walk(k: Kit) {
     // Bank on the castle side and a low shoulder under the wire fence.
     strip(1.93, -0.06, 3.2, 2.3, 0x686c3e);
     strip(-1.18, -0.18, 2.92, 0.78, 0x64613a);
-    for (let j = 0; j < L / 0.38; j++) {
-     const x = j * 0.38;
-     k.add(pebble, [x, level(x) - 0.12, 1.49 + k.random() * 0.39], greens[j % 4], 'leaves', [
-      0.53,
-      0.28 + k.random() * 0.42,
-      0.6
-     ]);
+   }
+   // Overlapping sprays on a dark woody core, with taller seed heads
+   // scattered along the sunny edge of the garden.
+   if (garden || (i >= 8 && i <= 13 && i !== 11)) {
+    for (const side of garden ? [-1, 1] : [1]) {
+     if (garden) strip(side * 1.22, -0.02, 1.7, 0.74, 0x706247);
+     const random = treeRandom(a, b, side);
+     for (let x = 0.12; x < L; x += 0.26 + random() * 0.42) {
+      const r = 0.29 + random() * 0.19,
+       z = side * (garden ? 1.19 + random() * 0.15 : 1.46 + random() * 0.45);
+      const height = r * (side > 0 ? 1.1 + random() : 0.65 + random() * 0.63);
+      const y = level(x) + height * 0.36;
+      const tone = greens[Math.floor(random() * 4)];
+      k.add(crown, [x, y, z], side > 0 ? 0x394927 : 0x53592a, 'leaves', [r, height * 0.73, r * 0.81]);
+      k.fine(d => {
+       for (let q = 0; q < 6; q++) {
+        const angle = q * 2.4 + x,
+         dy = random() * 0.68;
+        const tip: [number, number, number] = [
+         x + r * 0.68 * Math.cos(angle),
+         y + height * dy,
+         z + r * 0.55 * Math.sin(angle)
+        ];
+        d.add(pebble, tip, dy > 0.38 ? 0x53622b : 0x3b4b24, 'leaves', [r * 0.51, height * 0.35, r * 0.42]);
+        d.add(leaves, tip, dy > 0.4 ? tone : 0x536531, 'leaves', [r * 0.74, height * 0.67, r * 0.62]);
+       }
+       if (side > 0 || random() < 0.46) return;
+       for (let j = 0; j < 5; j++) {
+        const u = x + random() * 0.36 - 0.18,
+         top = y + height * (1 + random() * 0.7);
+        d.bar([x, y, z], [u, top, z + 0.09], 0.006, 0x827044, 3);
+        d.add(bloom, [u, top, z + 0.09], random() < 0.28 ? 0xe0c58d : 0xab784a, 'leaves', [0.09, 0.074, 0.085]);
+       }
+      });
+     }
     }
    }
    if (i === 11) {
@@ -187,45 +220,44 @@ function walk(k: Kit) {
        );
       }
     });
-   for (const s of [-1, 1]) {
-    strip(s * 1.22, -0.02, 1.7, 0.74, 0x706247);
-    for (let j = 0; j < L / 0.32; j++) {
-     const x = j * 0.32,
-      r = 0.25 + k.random() * 0.21;
-     k.add(pebble, [x, level(x) + r * 0.46, s * (1.16 + k.random() * 0.21)], greens[j % 4], 'leaves', [
-      r,
-      r * (s > 0 ? 1.47 : 1),
-      r
-     ]);
-     for (let q = 0; q < 3; q++)
-      k.add(
-       pebble,
-       [x + k.random() * 0.22, level(x) + r * 1.24, s * (1.04 + k.random() * 0.26)],
-       q === 0 ? 0xb29663 : greens[(j + q) % 4],
-       'leaves',
-       [0.14, 0.15, 0.12]
-      );
-    }
-   }
   });
  }
- // Recessed jambs and the underside of the two pierced walls.
- for (const [x, y, z, yaw, l, width, height] of [
-  [-120.78, 38.12, -241.82, 0, 2.35, 1.84, 2.38],
-  [-86.45, 29.68, -184.9, -1.57, 7.19, 1.72, 4.17]
- ]) {
-  k.at([x, y, z], yaw, () => {
-   for (const s of [-1, 1]) k.box([0, height / 2 - 0.16, (s * width) / 2], [l, height + 0.34, 0.13], 0xa3957b);
-   k.box([0, height, 0], [l, 0.15, width], 0x978b76);
-   if (l > 3) return;
-   for (const side of [-1, 1]) {
-    for (let j = 0; j < 7; j++)
-     k.box([-1.12, j * 0.35 + 0.135, side * 1.03], [0.16, 0.341, 0.32], j % 3 === 0 ? 0xa89677 : edge);
-    k.box([side * 1.12, 2.49, 0], [0.21, 0.32, 2.44], edge);
+ // Shape the returns to the two oblique façades. Keep the end faces
+ // inside the surveyed shell, including the kink at the north gate.
+ for (const tower of [true, false]) {
+  const half = tower ? 0.86 : 0.92;
+  for (const side of [-1, 0, 1]) {
+   const lining = new BoxGeometry(1, 1, 1, 1, tower && side ? 3 : 1, tower || side ? 1 : 12);
+   const p = lining.attributes.position;
+   for (let j = 0; j < p.count; j++) {
+    const end = p.getX(j) > 0;
+    const offset = side ? side * half + 0.06 * p.getZ(j) : 2 * half * p.getZ(j);
+    const z = tower ? (end ? -181.92 - 0.614 * offset : -187.89 - 0.481 * offset) : -241.82 + offset;
+    const x = tower
+     ? -86.45 + offset
+     : end
+       ? -120.41 + 0.585 * Math.max(0, z + 241.877)
+       : -121.35 + 0.585 * Math.max(0, z + 241.59);
+    const top = tower ? 32.55 + 0.16 * (z + 187.9) : 40.5;
+    const y = side && p.getY(j) < 0 ? (tower ? 29.3 : 37.7) : top + 0.06 * p.getY(j);
+    // The upper storey steps back from the base of the tower.
+    if (tower && side && end && p.getY(j) < 0.5) {
+     const lower = p.getY(j) < 0;
+     p.setXYZ(j, x, p.getY(j) === -0.5 ? y : 32.737, lower ? -181.64 - 0.49 * offset : z);
+    } else if (tower && side && Math.abs(p.getY(j)) < 0.5) p.setXYZ(j, x, top - (p.getY(j) < 0 ? 0.32 : 0.08), z);
+    else p.setXYZ(j, x, y, z);
    }
-   for (let j = 0; j < 12; j++) k.box([-0.99 + j * 0.14, 1.07, 0.78], [0.032, 2.22, 0.032], steel);
-   for (const h of [0.22, 1.92]) k.box([-0.22, h, 0.78], [1.63, 0.052, 0.052], steel);
-   for (let j = 0; j < 24; j++) k.box([-1.16, 0.115, j * 0.066 - 0.76], [0.14, 0.018, 0.038], iron);
-  });
+   lining.computeVertexNormals();
+   k.add(lining, [0, 0, 0], side ? 0xa3957b : 0x978b76);
+  }
  }
+ // Open iron leaf folded against the return, pivoting at the masonry.
+ k.at([-120.88, 38.12, -241.04], 0, () => {
+  for (let j = 0; j < 12; j++) k.box([j * 0.14, 1.1, 0], [0.032, 2.15, 0.032], steel);
+  for (const h of [0.22, 1.92]) {
+   k.box([0.77, h, 0], [1.6, 0.052, 0.052], steel);
+   k.box([0, h, 0.08], [0.08, 0.11, 0.2], iron);
+  }
+  for (let j = 0; j < 24; j++) k.box([-0.63, 0.077, j * 0.066 - 1.54], [0.14, 0.018, 0.038], iron);
+ });
 }

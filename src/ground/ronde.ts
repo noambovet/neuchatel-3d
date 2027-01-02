@@ -51,9 +51,12 @@ function nearest(x: number, z: number, r: number, first = 0) {
  }
  return h;
 }
-export function rondeFloor(x: number, y: number, z: number) {
+export function rondeHeight(x: number, z: number) {
  if (x < -205 || x > -83 || z < -243 || z > -177) return;
- const h = nearest(x, z, 0.69);
+ return nearest(x, z, 0.69);
+}
+export function rondeFloor(x: number, y: number, z: number) {
+ const h = rondeHeight(x, z);
  if (h !== undefined && y > h - 0.35 && y < h + 3.1) return h;
 }
 
@@ -77,5 +80,5 @@ export function rondeGrade(t: TerrainGrid) {
 // Apertures in two solid surveyed shells. Keep the wall above each lintel.
 export const rondeOpenings = `
 if(abs(vCityPos.x+120.78)<1.18 && abs(vCityPos.z+241.82)<.92 && vCityPos.y>37.7 && vCityPos.y<40.5)discard;
-if(vCityPos.y>29.3 && vCityPos.y<33.85 && abs(vCityPos.z+184.9)<3.64 && abs(vCityPos.x+86.45)<.86)discard;
+if(vCityPos.y>29.3 && vCityPos.y<32.55+.16*(vCityPos.z+187.9) && abs(vCityPos.z+184.6)<4.1 && abs(vCityPos.x+86.45)<.86)discard;
 `;

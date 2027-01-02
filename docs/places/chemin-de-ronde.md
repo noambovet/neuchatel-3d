@@ -6,6 +6,12 @@ Beyond the gallery the route drops to the north gate, turns around the tip of th
 
 ![Plan and modelled elevation profile](chemin-de-ronde.svg)
 
+## Check the openings on foot
+
+Open `#look/-86.44,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
+
+The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
+
 ## What the distances mean
 
 The [city’s opening announcement](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/communique_chemin_de_ronde_3006.pdf#page=1) identifies a **24 m bridge**. The [city newspaper, 1 July 2020, p. 3](https://www.neuchatelville.ch/fileadmin/sites/ne_ville/fichiers/presse/communiques_presse/imported/2020/Vivre_la_ville_1_juillet_2020.pdf#page=3) describes the **220 m connection** from the south side to the esplanade. The diagram covers 174.7 m in plan between two particular tie-ins. It stops at the existing Hochberg model. The published distance has different endpoints. Leave the discrepancy open until those endpoints and the line across the south terraces are confirmed.

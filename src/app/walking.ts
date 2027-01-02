@@ -1,5 +1,6 @@
 import type {Aim, Spot} from './streetView';
-import {inModel} from './location';
+import {inModel} from './location.ts';
+import {rondeHeight} from '../ground/ronde.ts';
 import type {CameraGround} from '../ground/cameraGround';
 
 export type Walker = {
@@ -9,6 +10,17 @@ export type Walker = {
  offset: Aim;
  destination?: Spot;
 };
+
+// The raised decks and covered stairs have their own walking surface.
+export function walkingHeight(ground: CameraGround, x: number, z: number) {
+ return rondeHeight(x, z) ?? ground.height(x, z);
+}
+export function walkable(ground: CameraGround, x: number, z: number) {
+ return (
+  inModel(x, z) &&
+  (rondeHeight(x, z) !== undefined || (ground.height(x, z) > 0.1 && ground.roofs?.floor(x, z) === -Infinity))
+ );
+}
 
 // Keep the chosen destination fixed in world space as the visitor looks around.
 // Keyboard steps instead use the horizontal heading, even when looking up.
@@ -36,12 +48,9 @@ export function advance(w: Walker, keys: Set<string>, ground: CameraGround, dt: 
  const step = Math.min(3 * dt, distance);
  const x = point.x + (dx * step) / distance,
   z = point.z + (dz * step) / distance;
- const y = ground.height(x, z);
  if (
-  !inModel(x, z) ||
-  y <= 0.1 ||
-  Math.abs(y - ground.height(point.x, point.z)) > 0.35 ||
-  ground.roofs?.floor(x, z) !== -Infinity
+  !walkable(ground, x, z) ||
+  Math.abs(walkingHeight(ground, x, z) - walkingHeight(ground, point.x, point.z)) > 0.35
  ) {
   w.destination = undefined;
   return false;

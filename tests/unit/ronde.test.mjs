@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {advance, walkingHeight} from '../../src/app/walking.ts';
 import {flights, ronde, rondeFloor, rondeGrade} from '../../src/ground/ronde.ts';
 
 test('The 24 m span stays level and the floor follows every turn and rise', () => {
@@ -38,4 +39,23 @@ test('Only lower the backing near the walk and preserve the opposite side of the
   changes++;
  }
  assert.ok(changes > 0 && changes < 1500);
+});
+
+test('Walk both ways under the roofs, across the bridge and through both gates', () => {
+ const ground = {height: () => 12, roofs: {floor: () => 60}};
+ for (const path of [ronde, [...ronde].reverse()]) {
+  const [[x, , z], ...targets] = path;
+  const walker = {point: {x, z}, current: {heading: 0}};
+  for (const [u, y, v] of targets) {
+   walker.destination = {x: u, z: v};
+   for (let j = 0; walker.destination && j < 200; j++) assert.ok(advance(walker, new Set(), ground, 0.05));
+   assert.ok(Math.hypot(u - walker.point.x, v - walker.point.z) < 1e-6);
+   assert.ok(Math.abs(walkingHeight(ground, u, v) - y) < 1e-6);
+  }
+ }
+ const walker = {point: {x: -86.44, z: -184.8}, current: {heading: 0}};
+ assert.ok(advance(walker, new Set(['KeyW']), ground, 0.05));
+ assert.ok(advance(walker, new Set(['KeyS']), ground, 0.05));
+ walker.point.x = -80;
+ assert.equal(advance(walker, new Set(['KeyW']), ground, 0.05), false);
 });

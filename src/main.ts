@@ -9,8 +9,9 @@ import {historyOpen, openHistory, onHistoryClose} from './history/history';
 import {timeline} from './history/timeline';
 import {frameLocation, neighbourhoods} from './app/addressSearch';
 import {readView, shareView, viewLink} from './app/shareView';
-import {advance, walkingInput, type Walker} from './app/walking';
-import {port, chateau, inModel} from './app/location';
+import {rondeHeight} from './ground/ronde';
+import {advance, walkable, walkingHeight, walkingInput, type Walker} from './app/walking';
+import {port, chateau} from './app/location';
 import {locationControl} from './app/locationControl';
 import {aligned, follow, streetPoint, readSpot, spotHash, pury, type Aim} from './app/streetView';
 import {guidedWalks} from './app/walks';
@@ -694,8 +695,8 @@ forgetLocation = locationControl(
   const raised = frameLocation(x, z, true, (e, s) => ground.height(e, s));
   // A shared walk can end between mapped paths. Restore that exact open spot.
   const point =
-   exact && ground.height(x, z) > 0.1 && ground.roofs?.floor(x, z) === -Infinity
-    ? {x, y: ground.height(x, z) + 1.6, z}
+   exact && walkable(ground, x, z)
+    ? {x, y: walkingHeight(ground, x, z) + 1.6, z}
     : streetPoint(x, z, accuracy, geography.roads, ground);
   if (!gps && !point) return false;
   history.replaceState(null, '', location.pathname + location.search);
@@ -757,7 +758,20 @@ const clearWalking = walkingInput(
  renderer.domElement,
  () => (transition ? undefined : street),
  (x, y) => {
-  const hit = surface?.(camera, (x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
+  const nx = (x / innerWidth) * 2 - 1,
+   ny = 1 - (y / innerHeight) * 2;
+  // The terrain picker sees the roof above us or the ravine below the deck.
+  if (rondeHeight(camera.position.x, camera.position.z) !== undefined) {
+   const ray = new THREE.Vector3(nx, ny, 0).unproject(camera).sub(camera.position).normalize();
+   const p = camera.position.clone();
+   for (let i = 0; i < 300; i++) {
+    p.addScaledVector(ray, 0.08);
+    const h = rondeHeight(p.x, p.z);
+    if (h === undefined) break;
+    if (p.y <= h) return {x: p.x, z: p.z};
+   }
+  }
+  const hit = surface?.(camera, nx, ny);
   if (!hit || Math.abs(hit.y - ground.height(hit.x, hit.z)) > 0.1 || hit.distanceTo(camera.position) > 150) return;
   return {x: hit.x, z: hit.z};
  },
@@ -1012,15 +1026,7 @@ const map = mapNavigation(
  wake,
  heading => {
   const {x, z} = camera.position;
-  if (
-   !historical &&
-   !fly &&
-   !street &&
-   !touring() &&
-   inModel(x, z) &&
-   ground.roofs?.floor(x, z) === -Infinity &&
-   ground.height(x, z) > 0.1
-  )
+  if (!historical && !fly && !street && !touring() && walkable(ground, x, z))
    forgetLocation?.begin({x, z, bearing: (heading * 180) / Math.PI}, {quiet: true, exact: true});
  }
 );
@@ -1531,7 +1537,7 @@ function animate(now: number) {
   if (!transition) {
    if (advance(street, keys, ground, dt)) {
     const {x, z} = street.point;
-    camera.position.set(x, ground.height(x, z) + 1.6, z);
+    camera.position.set(x, walkingHeight(ground, x, z) + 1.6, z);
     wake();
    }
    if (follow(street.current, street.wanted, dt)) wake();
@@ -1581,7 +1587,7 @@ function animate(now: number) {
  // The map's own moves are constrained as they happen. Flight moves here.
  // Ease down to eye height without the orbit camera's extra ground clearance.
  const lift = street
-  ? Math.max(0, ground.height(camera.position.x, camera.position.z) + 1.6 - camera.position.y)
+  ? Math.max(0, walkingHeight(ground, camera.position.x, camera.position.z) + 1.6 - camera.position.y)
   : bird?.flying
     ? 0 // Its route clears every roof.
     : ground.constrain(camera.position, scripted, !fly);
