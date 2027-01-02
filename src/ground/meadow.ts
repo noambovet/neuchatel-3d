@@ -104,7 +104,6 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
  const mesh = new T.InstancedMesh(geo, material, Math.ceil(Math.PI * (reach + 2) ** 2) * 4);
  mesh.count = 0;
  mesh.name = 'Long grass';
- mesh.userData.excludeFromAO = true;
  mesh.frustumCulled = false;
  mesh.receiveShadow = true;
  parent.add(mesh);

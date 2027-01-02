@@ -286,6 +286,7 @@ export function planting(
 
 export function borders(
  parent: T.Group,
+ layer: T.Object3D,
  tips: T.Matrix4[][],
  phone: boolean,
  mask: ReturnType<typeof lawnMask>,
@@ -323,8 +324,11 @@ export function borders(
    const m = new T.InstancedMesh(flowerGeometry(type, fine), mat, bed.length + (fine ? 160 : phone ? 320 : 1100));
    m.name = 'Princes flowers ' + type;
    m.receiveShadow = true;
+   // Like the flowers of the city, petals a few centimetres wide stay out of
+   // the half-size occlusion pass, which reads the direct children of the layer.
+   m.userData.excludeFromAO = true;
    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-   parent.add(m);
+   layer.add(m);
    return m;
   })
  );

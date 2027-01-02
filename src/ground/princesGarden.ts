@@ -501,7 +501,7 @@ export function understory(
   const winter = seasonAppearance.value.z > 0.5;
   winterWood.visible = winter && Math.hypot(eye.x + 310, eye.y - 36, eye.z + 133) < 160;
   const distances = plants.map(p => Math.hypot(p.x - eye.x, p.z - eye.z, p.y - eye.y));
-  const keys = (phone ? [110, 24, 9] : [165, 42, 16]).map(limit =>
+  const keys = (phone ? [110, 24, 9] : [165, 42, 13]).map(limit =>
    distances.map(d => (d < limit ? '1' : '0')).join('')
   );
   // Retain the existing distant silhouettes. Collapse just those
@@ -602,7 +602,6 @@ function lawn(
  const meshes = [true, false].map(fold => {
   const mesh = new T.InstancedMesh(tuft(fold), material, fold ? (phone ? 1600 : 3600) : phone ? 6700 : 18600);
   mesh.name = fold ? 'Folded grass' : 'Meadow grass';
-  mesh.userData.excludeFromAO = true;
   mesh.frustumCulled = false;
   mesh.count = 0;
   mesh.receiveShadow = true;
@@ -646,7 +645,7 @@ function lawn(
      if (lift < 0) continue;
      const dist = (u - eye.x) ** 2 + (v - eye.z) ** 2;
      const near =
-      dist < (phone ? 6 : 13) * (0.72 + 0.55 * t) || (dist < (phone ? 16 : 64) && rank < (phone ? 0.014 : 0.025));
+      dist < (phone ? 6 : 9.5) * (0.72 + 0.55 * t) || (dist < (phone ? 16 : 64) && rank < (phone ? 0.014 : 0.025));
      if (!near && rank > (phone ? 11 : 26) / Math.max(1, dist)) continue;
      const mesh = meshes[near ? 0 : 1];
      if (mesh.count >= mesh.instanceMatrix.count) continue;
@@ -684,9 +683,6 @@ export function createGarden(
 ) {
  const group = new T.Group();
  group.name = 'Princes garden';
- // Like the crowns and shrubs of the city, leaves and petals stay out of
- // the occlusion pass: it draws them as solid cards, before they sway or fade.
- group.userData.excludeFromAO = true;
  const clear = margins(g);
  const earlier = new Set(vegetation.children);
  vegetation.add(group);
@@ -698,7 +694,7 @@ export function createGarden(
  const field = lawnMask(g, roads, landscape.userData.groundCover, vines, phone ? 50 : 120, draw);
  const distant = meadow(vegetation, ground, field, phone);
  const bases = treeBases(vegetation, ground, mask, phone, district);
- const bloom = borders(group, tips, phone, field, planting(ground, field, bushes, bases.growth));
+ const bloom = borders(group, vegetation, tips, phone, field, planting(ground, field, bushes, bases.growth));
  const grass = lawn(vegetation, mask, ground, phone, bases.growth);
  const conifers = pines(group, vegetation.userData.parkPines, phone);
  const rocks = outcrops(ground);

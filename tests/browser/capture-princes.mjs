@@ -130,7 +130,7 @@ try {
      }
      const pixels = ctx.getImageData(0, 0, size, size).data;
      if (distant)
-      for (const mesh of vegetation.getObjectByName('Princes garden').children) {
+      for (const mesh of vegetation.children) {
        if (!mesh.visible || !mesh.name.startsWith('Princes flowers ')) continue;
        const m = mesh.instanceMatrix.array;
        for (let i = 0; i < mesh.count; i++) {
