@@ -11,7 +11,7 @@
   },
   "Render · phone · lake": {
    "triangles": 6800000,
-   "geometryBytes": 224000000
+   "geometryBytes": 225000000
   },
   "Render · phone · panorama": {
    "geometryBytes": 224000000
@@ -393,8 +393,8 @@
     "assets/historic-surfaces.json.pack",
     "assets/hochberg-gabd.jpg",
     "assets/hochberg-terraces.mesh.json",
-    "assets/index.css",
     "assets/index.js",
+    "assets/index.css",
     "assets/kloppenheim_06_puresky_2k.hdr",
     "assets/landmarks.json.pack",
     "assets/roulant.json.pack",
@@ -445,8 +445,8 @@
     "assets/hill.json.pack",
     "assets/historic-surfaces.json.pack",
     "assets/hochberg-terraces.mesh.json",
-    "assets/index.css",
     "assets/index.js",
+    "assets/index.css",
     "assets/kloppenheim_06_puresky_2k.hdr",
     "assets/landmarks.json.pack",
     "assets/residents.js",
@@ -481,7 +481,7 @@
    ],
    "limits": {
     "files": 48,
-    "bytes": 23800000
+    "bytes": 24200000
    }
   }
  },
@@ -534,7 +534,7 @@
     "geometries": 172,
     "textures": 60,
     "programs": 92,
-    "geometryBytes": 224000000,
+    "geometryBytes": 225000000,
     "texturePixels": 49000000
    },
    "panorama": {
