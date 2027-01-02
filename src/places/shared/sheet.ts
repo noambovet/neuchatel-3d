@@ -76,7 +76,7 @@ export interface Wall {
   out: number;
   depth: number;
   list: Dormer[];
-  colours?: {body: number; front: number; blind?: number};
+  colours?: {body: number; front: number; blind?: number; frame?: number};
  };
  stacks?: {at: number; back: number; from: number; to: number}[];
  pipes?: number[];
@@ -187,8 +187,9 @@ export function drawSheet(k: Kit, {colours: c, walls, extra}: Sheet, lite = fals
   k.add(head === 'gable' ? gable : curve, [x, top + 0.11, out + 0.05], face, 'solid', [w + 0.22, 0.36, 1]);
   near(d => {
    if (!blind) {
-    d.box([x, y - 0.03, out + 0.04], [0.06, h - 0.34, 0.04], c.frame);
-    d.add(plane, [x, y + h * 0.16, out + 0.05], c.frame, 'solid', [w - 0.36, 0.04, 1]);
+    const frame = colours?.frame ?? c.frame;
+    d.box([x, y - 0.03, out + 0.04], [0.06, h - 0.34, 0.04], frame);
+    d.add(plane, [x, y + h * 0.16, out + 0.05], frame, 'solid', [w - 0.36, 0.04, 1]);
    }
    d.box([x, y - h / 2 + 0.08, out + 0.06], [w + 0.14, 0.11, 0.16], face);
   });
