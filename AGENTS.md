@@ -17,6 +17,7 @@ These rules apply to every agent working in this repository, including each chil
 
 - Track changes in GitHub issues. Find or create the relevant issue before implementation, link milestone commits to it, and update its checklist as work progresses. Keep it open while review or integration is pending. Record verification and remaining work without attaching private materials.
 - Follow [the path of a change](docs/adding-to-the-city.md#the-path-of-a-change), the [checks for your change](docs/adding-to-the-city.md#checks-by-change) and the relevant technical section. Keep changes focused and make milestone commits.
+- To catch up with `main`, merge it into the branch. Never rebase a pushed branch: pull requests land squashed. Pull a branch under review before continuing on it, since the maintainer may have pushed fixes. Once a pull request has landed, start new work on a new branch from `main`.
 - Check the author and committer with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Use a repository-local GitHub no-reply email. Keep personal addresses, machine paths and signing details out of public history.
 - Stage specific files. Review `git status --short`, `git diff --cached` and `git diff --cached --check` before committing. Inspect binary files and metadata separately. Never import private archives or old Git history.
 

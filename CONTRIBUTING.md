@@ -17,6 +17,7 @@ You do not need to write code to help. Open an [issue](https://github.com/jean-b
 4. **Check it.** Run `npm run check`, and `npm test` if your computer has a graphics chip. Look at the result on desktop and as a phone, in light and dark, and apply the row for your change in [checks by change](docs/adding-to-the-city.md#checks-by-change). [Development notes](docs/development.md) explain how to run, build and test.
 5. **Open a pull request** against `main`. Pushing your branch and opening the pull request need nobody's permission. The form asks what changed, how you checked it, and for before and after pictures. Say what you could not check.
 6. **Review.** The automatic checks run on your pull request. The maintainer reads it, may ask for changes, runs the full verification and merges it when it is ready.
+7. **Keep up with `main`.** To bring the latest `main` into work in progress, commit what you have, then merge it into your branch: `git fetch upstream` and `git merge upstream/main`, where `upstream` is this repository (`git remote add upstream https://github.com/jean-bovet/neuchatel-3d.git`, once). Do not rebase: a pull request lands as one squashed commit, so a rebase makes you resolve your own earlier changes again. The maintainer may push fixes to your branch during review, so run `git pull` before you continue on it. Once your pull request has landed, start the next piece of work on a new branch from `main`.
 
 You need Node.js 22.12 or later and a browser with WebGL 2. The city data is included.
 
