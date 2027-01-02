@@ -14,7 +14,7 @@
    "geometryBytes": 225000000
   },
   "Render · phone · panorama": {
-   "geometryBytes": 224000000
+   "geometryBytes": 225000000
   }
  },
  "build": {
@@ -543,7 +543,7 @@
     "geometries": 270,
     "textures": 70,
     "programs": 98,
-    "geometryBytes": 224000000,
+    "geometryBytes": 225000000,
     "texturePixels": 49000000
    },
    "pury": {
