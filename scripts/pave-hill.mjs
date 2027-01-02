@@ -87,6 +87,25 @@ fill(landing, [
  [-189.1, -116.3],
  [-194, -116]
 ]);
+// Pave right up to the café steps and wrap the apron around the
+// houses. The road and footways below cut their shared edges out of it.
+fill(landing, [
+ [-131, -159.9],
+ [-122.5, -159.9],
+ [-122.5, -151],
+ [-125, -143],
+ [-134, -139],
+ [-139, -140],
+ [-132, -149]
+]);
+fill(bays, [
+ [-137, -154.9],
+ [-134, -158.8],
+ [-130, -159],
+ [-131, -151],
+ [-139, -144],
+ [-142, -150]
+]);
 // Replace the full old edge at the bend, including the original narrow
 // drainage strip. The road stops at the same path the sidewalk starts on.
 const inside = inner.slice(15),
@@ -119,7 +138,34 @@ band(kerb, apron, 0, 0.16);
 // Continue the house-side route across the short opening at the café stairs.
 const mouth = [outer.at(-2), outer.at(-1), east[0], east[1]];
 band(walk, mouth, 0, walkWidth);
+band(gutter, mouth, -0.14, 0);
 band(kerb, mouth, 0, 0.16);
+// Full depth stone threshold, with returns framing the treads.
+fill(walk, [
+ [-125.55, -158.03],
+ [-124.2, -158.03],
+ [-124.2, -154.63],
+ [-125.55, -154.63]
+]);
+for (const z of [-158.03, -154.8])
+ band(
+  kerb,
+  [
+   [-125.4, z],
+   [-124.2, z]
+  ],
+  0,
+  0.17
+ );
+band(
+ kerb,
+ [
+  [-124.65, -157.86],
+  [-124.65, -154.8]
+ ],
+ -0.28,
+ 0
+);
 // The western branch of Rue du Château is a separate road mesh. Let the
 // shared cobbles underlap its entrance and return the stone around the corner.
 const turn = [

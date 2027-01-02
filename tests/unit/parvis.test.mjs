@@ -98,3 +98,16 @@ test('continuous walking and parking courses along both sides of Rue de la Coll√
   assert.ok(Math.abs(height(s, 5.6) - height(s, 4.5)) < 65);
  }
 });
+
+test('the Hochberg stairhead meets the caf√© walk across the full flight', async () => {
+ const {data, info} = await sharp('public/data/hill-paving.png').greyscale().raw().toBuffer({resolveWithObject: true});
+ const grid = JSON.parse(readFileSync('public/data/hill.json'));
+ const {points, width} = grid.flights.find(f => f.id === 27358278);
+ const [[start, centre]] = points;
+ const scale = info.width / grid.width;
+ for (let z = centre - width / 2; z <= centre + width / 2; z += 0.04)
+  for (let x = start - 1.75; x <= start; x += 0.04) {
+   const id = data[Math.floor((grid.minZ + grid.depth - z) * scale) * info.width + Math.floor((x - grid.minX) * scale)];
+   assert.ok(id === 118 || id === 188, 'landing at ' + x + ',' + z + ' has material ' + id);
+  }
+});

@@ -127,29 +127,41 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     bool slabs=id>165.&&id<231., walk=id>117.&&id<120.;
     bool gutter=id>230.,landing=id>81.&&id<84.;
     p=plaza?mat2(.883,.469,-.469,.883)*p:mat2(.924,.3815,-.3815,.924)*p;
-    vec2 size=slabs?vec2(.44,.245):walk?vec2(.215,.145):landing?vec2(.124,.104):vec2(.16,.13);
+    // Use exact edges along the parked cars, independent of mask resolution.
+    vec2 local=p+mat2(.924,.3815,-.3815,.924)*vec2(176.54,127.04);
+    float across=local.y, edge=abs(across)-(across>0.?4.335:2.175);
+    if(local.x>2.4&&local.x<37.2&&edge>-.25&&edge<1.6){
+     walk=edge>=.16&&edge<1.5;
+     slabs=edge>=0.&&edge<.16;
+     gutter=edge<0.&&edge>-.14&&across<0.;
+     road=!walk&&!slabs&&!gutter;
+    }
+    vec2 size=slabs?vec2(.44,.245):walk?vec2(.36,.225):landing?vec2(.124,.104):vec2(.16,.13);
     vec2 tile=p/size;
     if(road||plaza){
      // Fold adjacent arches into one field. A row never jumps on a fan boundary.
-     float q=fract(p.x/1.56)-.5;
-     tile=vec2(p.x/.108,(p.y+.268*(1.-sqrt(1.-3.5*q*q)))/.097);
+     float q=fract(p.x/1.48)-.5;
+     p.y+=.014*clumps(p*1.8);
+     tile=vec2(p.x/.107,(p.y+.36*(1.-sqrt(1.-3.63*q*q)))/.093);
     }
     vec2 aa=max(fwidth(tile),vec2(.0001));
-    tile.x+=floor(tile.y)*.5;
+    tile.x+=floor(tile.y)*.5+.32*stoneRand(vec2(floor(tile.y),1.));
     vec2 f=fract(tile);
     float fleck=stoneRand(floor(p*124.))-.5;
     vec2 bevel=smoothstep(vec2(.005),vec2(.05)+aa*.48,min(f,1.-f)+fleck*.019);
     float detail=1.-smoothstep(.32,1.08,max(aa.x,aa.y));
     float hue=stoneRand(floor(tile))-.5;
-    vec3 color=road?vec3(.244,.213,.19):landing?vec3(.255,.195,.163):walk?vec3(.346,.323,.283):vec3(.311,.29,.246);
+    vec3 color=road?vec3(.148,.129,.115):landing?vec3(.255,.195,.163):walk?vec3(.315,.289,.241):vec3(.241,.218,.19);
     if(slabs)color=vec3(.426,.393,.332);
-    if(gutter)color=vec3(.169,.159,.143);
+    if(gutter)color=vec3(.083,.077,.069);
     if(id<50.){
      // Fine pale garden gravel from M18; preserve the surveyed paving mask.
      color=looseGround(vec3(.365,.324,.246),vHill.xz,length(fwidth(vHill.xz)),1.);
      detail=0.;
     }
-    float relief=(.32*hue-.34*(1.-bevel.x*bevel.y)+.055*(f.y-.5))*detail;
+    float relief=(.49*hue-.49*(1.-bevel.x*bevel.y)+.1*(f.y-.5))*detail;
+    if(road||plaza||landing)color+=vec3(.041,.006,-.024)*(stoneRand(floor(tile)+73.)-.5)*detail;
+    relief+=.17*clumps(p*.69)+.13*clumps(p*6.)*detail;
     if(pavement)diffuseColor.rgb=color*(.99+relief+.08*fleck+.044*sin(p.x*.72)*sin(p.y*1.25));
     if(pavement&&id<24.){
      // Keep mown strips and grass flecks inside the surveyed lawn mask.
