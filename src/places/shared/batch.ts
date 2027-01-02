@@ -9,11 +9,34 @@ interface Piece {
  color: number;
 }
 export const unitBox = new T.BoxGeometry();
-const cylinders = new Map<number, T.CylinderGeometry>();
+const cylinders = new Map<number, T.BufferGeometry>();
 export function cylinder(sides: number) {
  let shape = cylinders.get(sides);
  if (!shape) {
-  shape = new T.CylinderGeometry(1, 1, 1, sides);
+  // Three emits one centre per cap triangle for UVs. Batches only
+  // consume positions and normals. Keep separate rims and side normals.
+  const source = new T.CylinderGeometry(1, 1, 1, sides);
+  const ids = new Map<string, number>();
+  const order: number[] = [];
+  const position: number[] = [],
+   normal: number[] = [];
+  const p = source.attributes.position,
+   n = source.attributes.normal;
+  for (const i of source.index!.array) {
+   const xyz = [p.getX(i), p.getY(i), p.getZ(i)],
+    axis = [n.getX(i), n.getY(i), n.getZ(i)];
+   const key = xyz + ':' + axis;
+   if (!ids.has(key)) {
+    ids.set(key, ids.size);
+    position.push(...xyz);
+    normal.push(...axis);
+   }
+   order.push(ids.get(key)!);
+  }
+  shape = new T.BufferGeometry();
+  shape.setIndex(order);
+  shape.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  shape.setAttribute('normal', new T.Float32BufferAttribute(normal, 3));
   cylinders.set(sides, shape);
  }
  return shape;

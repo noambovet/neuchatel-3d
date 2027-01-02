@@ -58,6 +58,8 @@ The build generates notices and a separate map-source download from the included
 
 Production keeps only the inactive Three.js WebXR manager. The renderer still registers session listeners, reads the blend mode and disposes the manager. Keep the three camera allocations because their identifiers advance the random sequence before ambient occlusion generates its noise texture. Before updating Three or enabling XR, repeat the #195 method trace on desktop and touch, then review the manager and its callers before updating the version and module digest in Vite.
 
+The production build also drops unused Three.js shader programs and physical-only material branches. Before introducing a new material or a custom shader define, check the exclusions in `vite.config.mjs` and the shader test in `tests/unit/parvis-budgets.test.mjs`. Check the built viewer in daylight and at night on desktop and touch. The shared cylinder batches keep positions and normals only, so use separate geometry for textured cylinders.
+
 Vite stores the main translation table by language in production. Keep each English key with its three translations in the source. The build rejects the column separator (`|`) in those strings and the unit test compares every decoded entry.
 
 ## Progress page

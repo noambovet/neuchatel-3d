@@ -22,6 +22,50 @@ function compactShader(source) {
   .replace(/^(?!#)([^\n]*[;{},(])\n+(?=[^#\n])/gm, '$1');
 }
 
+// Standard materials share GLSL with MeshPhysicalMaterial. Discard only
+// simple guards on physical-only features. Keep the standard side of #else
+// and leave compound conditions to the GPU.
+function standardShader(source) {
+ const physical = /^#ifdef (?:PHYSICAL|USE_(?:CLEARCOAT|IRIDESCENCE|DISPERSION|SHEEN|TRANSMISSION|ANISOTROPY)\w*)$/;
+ let depth = 0,
+  alternate = false;
+ const kept = [];
+ for (const line of source.split('\n')) {
+  const text = line.trim();
+  if (!depth) {
+   if (physical.test(text)) depth = 1;
+   else kept.push(line);
+   continue;
+  }
+  if (text.startsWith('#if')) depth++;
+  else if (text.startsWith('#endif') && --depth === 0) {
+   alternate = false;
+   continue;
+  } else if (depth === 1 && text === '#else') {
+   alternate = true;
+   continue;
+  } else if (depth === 1 && text.startsWith('#elif')) throw Error('Review physical shader branches');
+  if (alternate) kept.push(line);
+ }
+ if (depth) throw Error('Unbalanced physical shader branch');
+ return kept.join('\n');
+}
+
+// The full Three module is pinned in unused-three-xr below. These programs
+// have no material users in the viewer. Keep the include names present.
+const unusedPrograms =
+ /^(?:linedashed|meshmatcap|meshphong|meshtoon|shadow|sprite)_(?:vert|frag)$|^(?:gradientmap|lights_toon|lights_phong)_/;
+function viewerShaders(code) {
+ const chunks = parseAst(code)
+  .body.flatMap(node => node.declarations ?? [])
+  .find(node => node.id.name === 'ShaderChunk').init;
+ const names = new Set(chunks.properties.filter(p => unusedPrograms.test(p.key.name)).map(p => p.value.name));
+ if (names.size !== 17) throw Error('Review the Three shader inventory');
+ return code.replace(/^((?:var|const) ([\w$]+) = )(".*");$/gm, (match, prefix, name, text) => {
+  if (names.has(name)) return prefix + '"";';
+  return text.includes('#ifdef') ? prefix + JSON.stringify(standardShader(JSON.parse(text))) + ';' : match;
+ });
+}
 let phoneDetail = false;
 let fronts;
 // Three embeds the SMAA area lookup table in the pass. Keep it inline so
@@ -253,6 +297,14 @@ export default defineConfig({
    apply: 'build',
    enforce: 'pre',
    async transform(code, id) {
+    if (id.endsWith('/three/build/three.module.js')) code = viewerShaders(code);
+    if (
+     (id.includes('/src/') || id.includes('/three/examples/jsm/')) &&
+     /\b(?:MeshPhysicalMaterial|MeshToonMaterial|MeshPhongMaterial|MeshMatcapMaterial|ShadowMaterial|SpriteMaterial|LineDashedMaterial|Sprite)\b/.test(
+      code
+     )
+    )
+     throw Error('Review the unused Three shaders for ' + id);
     // Accept only simple shader substitutions. Leave nested templates,
     // escaped strings and exact-match replacement patterns untouched.
     if (id.includes('/src/') && id.endsWith('.ts')) {

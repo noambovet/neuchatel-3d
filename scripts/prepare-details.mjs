@@ -57,22 +57,22 @@ try {
   shapes = [],
   templates = new Map();
  let byIdentity = new WeakMap();
- let bytes = 0;
- function store(array) {
+ // Group positions, normals, colours and indices separately so that
+ // deflate sees similar data within its window. Offsets are assigned
+ // after all pieces are known. Shared attributes keep the same span.
+ function store(array, kind = 4) {
   const data = Buffer.from(array.buffer, array.byteOffset, array.byteLength);
-  const span = [bytes, array.length];
-  const padding = (8 - (data.length % 8)) % 8;
-  chunks.push(data, Buffer.alloc(padding));
-  bytes += data.length + padding;
+  const span = [0, array.length];
+  chunks.push({kind, data, span});
   return span;
  }
  // Different shapes often share identical normals or indices. Spans are
  // read-only during expansion, so each archive needs only one copy.
  const attributes = new Map();
- function attributeSpan(array) {
+ function attributeSpan(array, kind) {
   if (!array) return null;
   const key = createHash('sha256').update(array).digest('hex');
-  if (!attributes.has(key)) attributes.set(key, store(array));
+  if (!attributes.has(key)) attributes.set(key, store(array, kind));
   return attributes.get(key);
  }
  function template(shape) {
@@ -150,7 +150,7 @@ try {
   return result;
  }
  function reset() {
-  chunks.length = shapes.length = bytes = 0;
+  chunks.length = shapes.length = 0;
   templates.clear();
   attributes.clear();
   byIdentity = new WeakMap();
@@ -164,11 +164,19 @@ try {
   originals.set(id, kit);
  }
  function serialize(plans) {
+  let offset = 0;
+  const payload = [];
+  for (const {data, span} of chunks.sort((a, b) => a.kind - b.kind)) {
+   span[0] = offset;
+   const padding = (8 - (data.length % 8)) % 8;
+   payload.push(data, Buffer.alloc(padding));
+   offset += data.length + padding;
+  }
   const header = Buffer.from(JSON.stringify({shapes, places: plans}));
   const prefix = Buffer.alloc(Math.ceil((4 + header.length) / 8) * 8);
   prefix.writeUInt32LE(header.length);
   header.copy(prefix, 4);
-  return Buffer.concat([prefix, ...chunks]);
+  return Buffer.concat([prefix, ...payload]);
  }
  const archive = serialize(places);
  // Smaller deflate blocks adapt better to alternating mesh and matrix data.
