@@ -3947,9 +3947,15 @@ is redistributed.
   orthophoto supplies a 3 m fallback. It cannot distinguish all meadows
   from tree canopies. The street triangles, tapered sidewalk profiles,
   Jardin Anglais paths and beds, water, vineyards and roof cells limit
-  planting. The near mask uses 10 cm pixels and a 32 cm road buffer.
+  planting. The near mask uses 10 cm pixels and a 38 cm road buffer.
   The supplied reference informed the palette and blade form. No reference
-  imagery is bundled. Distant grass uses the shared terrain shader.
+  imagery is bundled. Grass clusters use a wider 69 cm buffer and
+  a coarser mask. At walking height the clusters fade out at 120 m on
+  desktop or 50 m on phones. More distant grass uses the terrain shader.
+- Tree bases follow the existing tree positions, girths and heights.
+  Bark tones, scars, roots, grass variation and additional shrub groups
+  are illustrative. Root placement is limited to the grass mask. These
+  details do not imply a species inventory or change the walking surface.
 - Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
   to (-254.78, -155.43). Coordinates are metres east and south from
   E 2561200, N 1204500. Estimated deck levels are 470.12 and 475.22 m LN02

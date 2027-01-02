@@ -1,4 +1,6 @@
-import {lawnMask} from './lawnMask';
+import {treeBases} from './treeBases';
+import {greens, meadow} from './meadow';
+import {lawnMask, paving} from './lawnMask';
 import {outcrops} from './princesRock';
 import * as T from 'three';
 import type {Geography} from '../data/geography';
@@ -92,7 +94,28 @@ export function shrubs(clear: Margin, ground: Ground) {
   [-286, -139, 4, 4],
   [-329, -133, 6, 10],
   [-312, -119, 3, 3],
-  [-295, -126, 3, 11]
+  [-295, -126, 3, 11],
+  [-362, -115, 5, 4],
+  [-353, -127, 5, 1],
+  [-338, -137, 5, 3],
+  [-310, -145, 7, 0],
+  [-300, -151, 6, 1],
+  [-288, -158, 6, 5],
+  [-277, -154, 5, 4],
+  [-281, -144, 4, 11],
+  [-269, -146, 4, 3],
+  [-260, -126, 6, 10],
+  [-255, -119, 4, 8],
+  [-273, -122, 4, 0],
+  [-287, -113, 5, 11],
+  [-318, -116, 4, 8],
+  [-341, -110, 5, 4],
+  [-330, -122, 4, 3],
+  [-355, -105, 4, 11],
+  [-303, -135, 4, 4],
+  [-294, -137, 4, 0],
+  [-283, -129, 4, 11],
+  [-348, -118, 4, 10]
  ]) {
   const rnd = treeRandom(cx, cz);
   for (let j = 0; j < 17; j++) {
@@ -195,7 +218,7 @@ function vegetationMaterial(grass: boolean, phone: boolean, solid = false) {
    ${
     grass
      ? `
-   float fade=1.-smoothstep(${phone ? '6.,10.' : '10.,17.'},range);
+   float fade=1.-smoothstep(${phone ? '8.,13.' : '15.,26.'},range);
    float tip=max(position.y,0.);
    transformed.y*=fade*(1.-.65*season.z);
    transformed.x+=gust*.009*tip*tip;
@@ -298,6 +321,7 @@ export function shootGeometry(family: number) {
 // so losing the shorter offshoots never changes a distant plant's profile.
 function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boolean) {
  const plants = shrubs(clear, ground);
+ parent.userData.parkShrubs = plants.length;
  const scattered = parent.parent?.getObjectByName('Spring shrubs') as T.InstancedMesh | undefined;
  const distant = scattered?.instanceMatrix.array.slice();
  const first = plants.length;
@@ -487,10 +511,16 @@ export function tuft(fold: boolean) {
  return geom;
 }
 
-function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Ground, phone: boolean) {
+function lawn(
+ parent: T.Object3D,
+ mask: ReturnType<typeof lawnMask>,
+ ground: Ground,
+ phone: boolean,
+ growth: (x: number, z: number) => number
+) {
  const material = vegetationMaterial(true, phone);
  const meshes = [true, false].map(fold => {
-  const mesh = new T.InstancedMesh(tuft(fold), material, fold ? (phone ? 1600 : 3200) : phone ? 5100 : 13800);
+  const mesh = new T.InstancedMesh(tuft(fold), material, fold ? (phone ? 1600 : 3600) : phone ? 6700 : 18600);
   mesh.name = fold ? 'Folded grass' : 'Meadow grass';
   mesh.frustumCulled = false;
   mesh.count = 0;
@@ -501,9 +531,8 @@ function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Gro
  });
  const last = new V(Infinity, 0, 0),
   obj = new T.Object3D();
- const color = new T.Color(),
-  bright = new T.Color(0x537249);
- const radius = phone ? 10 : 17;
+ const color = new T.Color();
+ const radius = phone ? 14 : 27;
  return (eye: Point) => {
   if (last.distanceToSquared(eye) < 0.25 && mask.current()) return;
   last.copy(eye);
@@ -529,7 +558,8 @@ function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Gro
      const lift = mask.sample(u, v);
      if (lift < 0) continue;
      const dist = (u - eye.x) ** 2 + (v - eye.z) ** 2;
-     const near = dist < (phone ? 6 : 13) * (0.72 + 0.55 * t);
+     const near =
+      dist < (phone ? 6 : 13) * (0.72 + 0.55 * t) || (dist < (phone ? 16 : 64) && rank < (phone ? 0.014 : 0.025));
      if (!near && rank > (phone ? 11 : 26) / Math.max(1, dist)) continue;
      const mesh = meshes[near ? 0 : 1];
      if (mesh.count >= mesh.instanceMatrix.count) continue;
@@ -539,12 +569,9 @@ function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Gro
      if (y < 0.18) continue;
      obj.position.set(u, y + lift - 0.009, v);
      obj.rotation.y = angle * tau;
-     obj.scale.set(1, height, 1);
+     obj.scale.set(1, height * growth(u, v), 1);
      obj.updateMatrix();
-     color
-      .setHex(0x2c4932)
-      .lerp(bright, patch * 0.82)
-      .multiplyScalar(0.67 + 0.65 * brightness);
+     greens(u, v, color).multiplyScalar(0.67 + 0.65 * brightness);
      mesh.setMatrixAt(mesh.count, obj.matrix);
      mesh.setColorAt(mesh.count++, color);
     }
@@ -560,25 +587,37 @@ function lawn(parent: T.Object3D, mask: ReturnType<typeof lawnMask>, ground: Gro
 
 export function createGarden(
  g: Geography,
- ground: Ground,
+ ground: CameraGround,
  vegetation: T.Object3D,
  landscape: T.Object3D,
  phone: boolean,
  roads: T.Mesh,
- vines: number[][][]
+ vines: number[][][],
+ district: number[][]
 ) {
  const group = new T.Group();
  group.name = 'Princes garden';
  const clear = margins(g);
  vegetation.add(group);
- const plants = understory(group, clear, ground, phone),
-  grass = lawn(vegetation, lawnMask(g, roads, landscape.userData.groundCover, vines), ground, phone);
+ const draw = paving(roads),
+  mask = lawnMask(g, roads, landscape.userData.groundCover, vines, 0, draw);
+ const plants = understory(group, clear, ground, phone);
+ const distant = meadow(
+  vegetation,
+  ground,
+  lawnMask(g, roads, landscape.userData.groundCover, vines, phone ? 50 : 120, draw),
+  phone
+ );
+ const bases = treeBases(vegetation, ground, mask, phone, district);
+ const grass = lawn(vegetation, mask, ground, phone, bases.growth);
  const rocks = outcrops(ground);
  landscape.add(rocks);
  const centre = new V(-307, 36, -129);
  return (eye: Point) => {
   rocks.visible = eye.distanceTo(centre) < 180;
   plants(eye);
+  bases.update(eye);
   grass(eye);
+  distant(eye);
  };
 }

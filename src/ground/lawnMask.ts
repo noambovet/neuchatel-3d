@@ -34,6 +34,13 @@ export function paving(roads: T.Mesh) {
     const u = indices[i],
      v = indices[i + 1],
      w = indices[i + 2];
+    if (
+     Math.min(p.getX(u), p.getX(v), p.getX(w)) > x + r ||
+     Math.max(p.getX(u), p.getX(v), p.getX(w)) < x - r ||
+     Math.min(p.getZ(u), p.getZ(v), p.getZ(w)) > z + r ||
+     Math.max(p.getZ(u), p.getZ(v), p.getZ(w)) < z - r
+    )
+     continue;
     draw([
      [p.getX(u), p.getZ(u)],
      [p.getX(v), p.getZ(v)],
@@ -98,11 +105,17 @@ export function coverAt(data: Uint8Array, x: number, z: number) {
  );
 }
 
-export function lawnMask(g: Geography, roads: T.Mesh, cover: T.DataTexture, vines: number[][][]) {
- const paintRoads = paving(roads);
+export function lawnMask(
+ g: Geography,
+ roads: T.Mesh,
+ cover: T.DataTexture,
+ vines: number[][][],
+ distance = 0,
+ paintRoads = paving(roads)
+) {
  const canvas = document.createElement('canvas');
- const radius = 28,
-  scale = 10,
+ const radius = distance ? distance + 29 : 38,
+  scale = distance ? 3 : 10,
   n = 2 * radius * scale;
  canvas.width = canvas.height = n;
  const ctx = canvas.getContext('2d', {willReadFrequently: true})!;
@@ -164,7 +177,7 @@ export function lawnMask(g: Geography, roads: T.Mesh, cover: T.DataTexture, vine
 
   // Conservative half-width includes the diagonal of the tuft, lean,
   // animation displacement and half a raster sample.
-  const buffer = 0.64;
+  const buffer = distance ? 1.38 : 0.76;
   for (const poly of [...g.water, ...beds, ...vines]) path(poly, buffer);
   path(
    pond.map(([x, z]) => [602.8 + (x - 602.8) * 2.06, -390.1 + (z + 390.1) * 2.06]),
@@ -173,7 +186,7 @@ export function lawnMask(g: Geography, roads: T.Mesh, cover: T.DataTexture, vine
   paths.forEach((p, i) => path(p, (i ? 3.25 : 4.65) + buffer, false));
   for (const {points, kind, tunnel, width, id} of g.roads) {
    if (tunnel && tunnel !== 'no') continue;
-   if (!points.some(([a, b]) => Math.abs(a - cx) < 100 && Math.abs(b - cz) < 100)) continue;
+   if (!points.some(([a, b]) => Math.abs(a - cx) < radius + 100 && Math.abs(b - cz) < radius + 100)) continue;
    const span =
     id === 27158123 || id === 233145642
      ? 9

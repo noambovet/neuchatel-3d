@@ -337,6 +337,8 @@ export function createVegetation(
    // stems in a mesh that is hidden for the rest of the year.
    const trunks = new THREE.InstancedMesh<THREE.BufferGeometry>(stem, bark, total);
    const pineTrunks = new THREE.InstancedMesh<THREE.BufferGeometry>(stem, bark, conifers);
+   trunks.name = 'Survey trunks';
+   trunks.userData.broad = deciduous;
    pineTrunks.name = 'Conifer trunks';
    pineTrunks.visible = false;
    for (const mesh of [trunks, pineTrunks]) {

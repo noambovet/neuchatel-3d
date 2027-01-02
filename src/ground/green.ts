@@ -19,6 +19,8 @@ vec3 turf(vec3 base,vec2 p,float pixel,float mown){
  float patchiness=clumps(q*.35);
  // Dark root litter under the 3D sward, retaining local light and shade.
  vec3 root=vec3(.034,.079,.029)*clamp(.50+3.1*base.g,.55,1.32);
+ float meadow=clumps(p*.043)+.48*clumps(p*.16);
+ root+=vec3(.023,.029,-.012)*meadow;
  base=mix(root,base,.12+.88*smoothstep(.06,.85,pixel));
  float tuft=clumps(p*3.7)*(1.-smoothstep(.09,.32,pixel));
  float blade=grain(floor(q*vec2(27.,13.)))*(1.-smoothstep(.02,.082,pixel));

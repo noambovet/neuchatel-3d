@@ -42,9 +42,8 @@ test('a bare patch gives winter boughs and twigs to its deciduous trees only', a
   const [crown] = named('Deciduous trees'),
    [pineTrunks] = named('Conifer trunks'),
    [twigs] = named('Fine winter twigs');
-  const trunks = vegetation.children.find(
-   mesh => mesh.isInstancedMesh && !mesh.name && mesh.material === pineTrunks.material
-  );
+  const [trunks] = named('Survey trunks');
+  assert.ok(trunks.isInstancedMesh && trunks.material === pineTrunks.material);
   const triangles = mesh => mesh.geometry.index.count / 3;
   const camera = new T.PerspectiveCamera(48);
   camera.position.set(2110, 56, 2085);

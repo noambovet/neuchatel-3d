@@ -1,4 +1,5 @@
 [
+ {"id":"princeswood","area":"castle","name":"Parc des Princes · Bosquets","eye":[-326,36,-119],"target":[-279,37,-137],"fov":55,"hour":14},
  {"id":"princeslawn","area":"castle","name":"Parc des Princes · Pelouse","eye":[-306,35,-116],"target":[-296,33,-115],"fov":44,"hour":14},
  {"id":"princesgarden","area":"castle","name":"Pont des Princes","eye":[-268,39,-133],"target":[-266,41,-151],"fov":55,"hour":14},
  {"id":"princes","area":"castle","name":"Parc des Princes","eye":[-304,107,-48],"target":[-302,32,-120],"fov":55,"hour":14},

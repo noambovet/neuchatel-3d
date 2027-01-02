@@ -395,12 +395,22 @@ async function init() {
    roadNetwork.updatePavements(eye);
    if (
     !garden &&
-    (Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165 || eye.y - ground.height(eye.x, eye.z) < (phone ? 10 : 17))
+    (Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165 ||
+     (ground.height(eye.x, eye.z) > 0.18 && eye.y - ground.height(eye.x, eye.z) < (phone ? 35 : 54)))
    ) {
     garden = () => {};
     void import('./ground/princesGarden').then(
      ({createGarden}) => {
-      garden = createGarden(geography, ground, vegetation, landscape, phone, roadNetwork, plants.vineyards);
+      garden = createGarden(
+       geography,
+       ground,
+       vegetation,
+       landscape,
+       phone,
+       roadNetwork,
+       plants.vineyards,
+       district.trees
+      );
       garden(camera.position);
       pipeline.sceneChanged();
       renderer.shadowMap.needsUpdate = true;
