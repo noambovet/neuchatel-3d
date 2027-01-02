@@ -395,7 +395,7 @@ async function init() {
    roadNetwork.updatePavements(eye);
    if (
     !garden &&
-    (Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165 || eye.y - ground.height(eye.x, eye.z) < 24)
+    (Math.hypot(eye.x + 307, eye.y - 36, eye.z + 129) < 165 || eye.y - ground.height(eye.x, eye.z) < (phone ? 10 : 17))
    ) {
     garden = () => {};
     void import('./ground/princesGarden').then(
@@ -411,7 +411,6 @@ async function init() {
    }
    garden?.(eye);
    buildings.updateTrim(camera, maximum);
-
    trees(camera, moving, maximum);
    vegetation.updateCrowns(camera, moving && !maximum);
    for (const mesh of crops) {
