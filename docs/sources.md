@@ -3126,7 +3126,10 @@ castle wall with a sett ramp between steps and wall, a sett landing, a shorter f
 `scripts/prepare-hill.py` cuts the flights there and keeps the mapped riser totals (59 = 41 + 18, and 43).
 Estimates: the split of the 59 risers, the exact ends of each landing, the 1.8 m ramp width (the gap to the
 surveyed wall), all widths and the sett colour. The photographs suggest one more short landing inside the
-18-riser flight, which a 2 m survey cannot place; it is left out. The two lowest flights are unchanged.
+18-riser flight, which a 2 m survey cannot place. The prepared data leave it out. The [runtime stair fit](places/chemin-de-ronde.md)
+adds a short paved break corroborated by the SITN wall and stair plan and a ground view. It offsets the
+middle descent away from the surveyed house corner and adjusts the supporting hill locally. The split,
+railings and finishes are estimates. The two lowest flights are unchanged.
 
 ### Stairs and lanes above the centre, 29 December 2026
 
