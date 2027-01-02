@@ -10,7 +10,7 @@ Beyond the gallery the route drops to the north gate, turns around the tip of th
 
 Open `#look/-86.44,-184.8` to stand under the tower facing the garden. Walk forward to the cobbles, then reverse up the steps. From the terrace, check that the window sill stays intact and the corner stones stop at the opening. At `#look/-122.1,-241.75` turn east toward the open iron gate. Look along its hinges and check that the leaf clears the path.
 
-The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
+The two passage linings follow the angled faces of the city model. The tower ceiling rises with the stairs. The oak posts, strapped lintel and 2.8 m rise of the terrace window are design choices for the model. The interiors, hinge positions and planting groups are inferred. The walking surface follows the centre line within 69 cm on either side. Outside that strip the ordinary ground and roof checks apply.
 
 ## What the distances mean
 

@@ -307,7 +307,10 @@ function castleDetails(record: LandmarkRecord, roof: THREE.BufferGeometry) {
     // A buried window whose lintel would lie across the castle gate.
     if (bottom < 43 && collegialeClear(position.x, position.z)) continue;
     if (index === 3 && Math.abs(u - middle) < 2.55 && bottom < 47) continue;
-    if (bottom < 37) details.archedWindow(face, u, bottom, 0.76, 1.39, {border: 0.15});
+    // The terrace arch crosses the diagonal between tower facets 53 and 54.
+    // Keep its original bay and lift the entire assembly above the oak head.
+    if (index === 54 && bottom === firstFloor) position.y += 2.8;
+    if (bottom < 37) details.archedWindow(face, u, position.y - 1.1, 0.76, 1.39, {border: 0.15});
     else details.casement(face, u, bottom, 1.18, 1.94, courtyard && fitsFacet(face, u, bottom, 2.86, 2.08));
     placed.push(position);
    }

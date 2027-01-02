@@ -52,7 +52,7 @@
  {"id": "0433BFB4", "address": "Rue de la Cassarde 25", "state": "done"},
  {"id": "F9C734E0", "address": "Rue de la Collégiale 2, Rue de la Collégiale 4, Rue de la Collégiale 6, Rue de la Collégiale 8, Rue de la Collégiale 10, Rue du Château 18, Rue du Château 20", "state": "done"},
  {"id": "EA00076D", "address": "Rue de la Collégiale 5", "state": "done"},
- {"id": "1BFC9017", "address": "Rue de la Collégiale 12", "state": "done"},
+ {"id": "1BFC9017", "address": "Rue de la Collégiale 12", "state": "done", "issue": 70},
  {"id": "B8478725", "address": "Rue de la Maladière 45", "state": "done"},
  {"id": "AFEF1169", "address": "Rue de Saint-Nicolas 4", "state": "done", "issue": 59},
  {"id": "C0A015B5", "address": "Rue de Tivoli 34, Rue des Usines 20, Rue des Usines 22", "state": "done", "issue": 29},

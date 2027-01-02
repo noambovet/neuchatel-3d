@@ -251,6 +251,32 @@ function walk(k: Kit) {
    k.add(lining, [0, 0, 0], side ? 0xa3957b : 0x978b76);
   }
  }
+ // The oak surround follows the terrace wall, independently of the stair axis.
+ // Seat the posts in the reveal and step their feet over the thicker plinth.
+ k.at([-86.45, 33.58, -181.9], Math.atan(0.614), () => {
+  const oak = 0x704329,
+   shade = 0x452719,
+   worn = 0x90603c;
+  k.box([0, 0.19, -0.06], [2.56, 0.38, 0.32], oak);
+  k.box([0, 0.391, 0.015], [2.61, 0.035, 0.21], worn);
+  k.box([0, -0.081, -0.098], [1.85, 0.17, 0.31], shade);
+  k.box([0, 0.034, 0.105], [2.43, 0.045, 0.032], shade);
+  for (const s of [-1, 1]) {
+   const x = s * 1.065;
+   k.box([x, -1.25, -0.07], [0.31, 2.5, 0.3], oak);
+   k.box([s * 0.932, -1.22, 0.077], [0.046, 2.44, 0.045], worn);
+   // Project the lower shoes only as far as the stepped stone base.
+   const foot = 0.295 + s * 0.105;
+   k.box([x, -1.62, foot / 2], [0.323, 1.6, foot], oak);
+   k.box([x, -0.835, foot / 2], [0.34, 0.075, foot + 0.025], shade);
+   k.box([x, -0.063, -0.025], [0.36, 0.124, 0.265], shade);
+   k.box([x, -0.142, 0.064], [0.33, 0.036, 0.065], worn);
+   // Forged straps bridge the joint, with paired pegs in the lintel.
+   k.box([x, 0.005, 0.113], [0.078, 0.48, 0.025], steel);
+   for (const y of [-0.185, 0.076, 0.195]) k.add(pebble, [x, y, 0.131], iron, 'solid', [0.028, 0.028, 0.018]);
+   for (const y of [0.12, 0.266]) k.add(pebble, [s * 0.93, y, 0.105], shade, 'solid', [0.029, 0.029, 0.013]);
+  }
+ });
  // Open iron leaf folded against the return, pivoting at the masonry.
  k.at([-120.88, 38.12, -241.04], 0, () => {
   for (let j = 0; j < 12; j++) k.box([j * 0.14, 1.1, 0], [0.032, 2.15, 0.032], steel);
