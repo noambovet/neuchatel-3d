@@ -121,39 +121,36 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     vec3 base=mix(vec3(.224,.204,.158),vec3(.084,.134,.047),green)*(.83+.30*grain);
     diffuseColor.rgb=mix(photo,base,blend*.88);
     if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,turf(diffuseColor.rgb,p,length(fwidth(p)),.4),green*blend);
-    p=mat2(.883,.469,-.469,.883)*vHill.xz;
-    bool slabs=id>165.&&id<231.;
-    bool court=id>131.&&id<165.;
-    bool road=id<93.;
-    vec2 size=slabs?vec2(.68,.39):court?vec2(.156,.128):vec2(.195,.144);
+    // The street and square use staggered shallow fans of granite.
+    // Keep the course phase continuous across parking and carriageway.
+    bool road=id>70.&&id<81., plaza=id>110.&&id<117.;
+    bool slabs=id>165.&&id<231., walk=id>117.&&id<120.;
+    bool gutter=id>230.,landing=id>81.&&id<84.;
+    p=plaza?mat2(.883,.469,-.469,.883)*p:mat2(.924,.3815,-.3815,.924)*p;
+    vec2 size=slabs?vec2(.44,.245):walk?vec2(.215,.145):landing?vec2(.124,.104):vec2(.16,.13);
     vec2 tile=p/size;
+    if(road||plaza){
+     // Fold adjacent arches into one field. A row never jumps on a fan boundary.
+     float q=fract(p.x/1.56)-.5;
+     tile=vec2(p.x/.108,(p.y+.268*(1.-sqrt(1.-3.5*q*q)))/.097);
+    }
     vec2 aa=max(fwidth(tile),vec2(.0001));
-    bool parvis=(id>78.&&id<80.)||(id>110.&&id<120.&&vHill.x< -143.&&vHill.z> -177.);
-    if(parvis){
-     // Stagger the crowns of successive fans of granite setts.
-     p*=1.18;
-     aa*=1.7;
-     float row=floor(p.y/1.08);
-     float arc=fract(p.x/1.84+.5*row)-.5;
-     tile=vec2(p.x/.125,(p.y+.45*(1.-sqrt(max(.01,1.-3.8*arc*arc))))/.108);
-    }else if(!slabs)tile.y+=.72*cos(p.x*1.8)+.10*sin(p.x*3.6);
     tile.x+=floor(tile.y)*.5;
     vec2 f=fract(tile);
-    float fleck=stoneRand(floor(p*58.))-.5;
-    vec2 bevel=smoothstep(vec2(.012),vec2(.067)+aa*.65,min(f,1.-f)+fleck*.023);
-    float detail=1.-smoothstep(.38,1.35,max(aa.x,aa.y));
+    float fleck=stoneRand(floor(p*124.))-.5;
+    vec2 bevel=smoothstep(vec2(.005),vec2(.05)+aa*.48,min(f,1.-f)+fleck*.019);
+    float detail=1.-smoothstep(.32,1.08,max(aa.x,aa.y));
     float hue=stoneRand(floor(tile))-.5;
-    vec3 color=road?vec3(.221,.208,.179):court?vec3(.38,.349,.283):vec3(.311,.29,.246);
-    if(parvis)color=(road?vec3(.211,.183,.159):vec3(.292,.275,.247))*(1.+.18*hue);
-    if(slabs)color=vec3(.47,.422,.322);
-    if(id>230.)color=vec3(.135,.132,.12);
+    vec3 color=road?vec3(.244,.213,.19):landing?vec3(.255,.195,.163):walk?vec3(.346,.323,.283):vec3(.311,.29,.246);
+    if(slabs)color=vec3(.426,.393,.332);
+    if(gutter)color=vec3(.169,.159,.143);
     if(id<50.){
      // Fine pale garden gravel from M18; preserve the surveyed paving mask.
      color=looseGround(vec3(.365,.324,.246),vHill.xz,length(fwidth(vHill.xz)),1.);
      detail=0.;
     }
-    float relief=(.43*hue-.44*(1.-bevel.x*bevel.y)+.14*(f.y-.5))*detail;
-    if(pavement)diffuseColor.rgb=color*(.94+relief*(parvis?.71:1.)+.14*fleck+.065*sin(p.x*.72)*sin(p.y*1.25));
+    float relief=(.32*hue-.34*(1.-bevel.x*bevel.y)+.055*(f.y-.5))*detail;
+    if(pavement)diffuseColor.rgb=color*(.99+relief+.08*fleck+.044*sin(p.x*.72)*sin(p.y*1.25));
     if(pavement&&id<24.){
      // Keep mown strips and grass flecks inside the surveyed lawn mask.
      float growth=.5+.27*sin(p.x*.72)*sin(p.y*1.25)+.18*sin(p.y*.64+p.x*.32);

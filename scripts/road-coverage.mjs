@@ -132,8 +132,26 @@ try {
  const {centralStreets, terreaux, ecluse, pavingPlan} = await load('roads/streets');
  const {godetSurface} = await load('places/godet-place');
  const {createRoads} = await load('ground/terrain');
+ // Measure the short Château handoff against the actual hill paving.
+ const {default: sharp} = await import('sharp');
+ const {oldTown} = await load('roads/oldTownWays');
+ const branch = g.roads.find(r => r.id === 39383476);
+ const [[x0, z0]] = branch.points,
+  [[x1, z1]] = oldTown[branch.id].f(branch, branch.points).points;
+ const lead = Math.hypot(x1 - x0, z1 - z0);
+ const {data: mask, info} = await sharp(read('hill-paving.png')).greyscale().raw().toBuffer({resolveWithObject: true});
+ const hill = json('hill'),
+  scale = info.width / hill.width;
+ for (let step = 0; step <= 200; step++) {
+  const x = x0 + ((x1 - x0) * step) / 200,
+   z = z0 + ((z1 - z0) * step) / 200;
+  const id = mask[Math.floor((hill.minZ + hill.depth - z) * scale) * info.width + Math.floor((x - hill.minX) * scale)];
+  assert.ok(id === 76 || id === 246, 'Château paving at ' + step);
+ }
+ interval(branch.id, 0, lead);
+ sheets.set(branch.points, ['Castle hill']);
  // Follow main.ts up to createRoads. Only custom surface registrations
- // matter here. No GPU, decoded images or actual canvas pixels are needed.
+ // matter here. No GPU or actual canvas pixels are needed.
  await loadDistricts(g, json);
  g.coreTerrain = json('terrain-core').terrain;
  g.hill = json('hill');
@@ -189,8 +207,22 @@ try {
     : refined.height(x, z)
  };
  if (process.argv[2]) for (const {id, points} of g.roads) profiles.set(id, profile(points, ground));
+ // Inspect the full mesh before the near-camera pass reduces instanceCount.
+ if (process.env.SIDEWALK_REPORT) {
+  const {sidewalkJoins} = await import('./sidewalk-joins.mjs');
+  const {Pavements} = await load('roads/pavements');
+  const mesh = Pavements.prototype.mesh;
+  Pavements.prototype.mesh = function () {
+   const result = mesh.call(this);
+   const leads = sidewalkJoins(result.geometry);
+   writeFileSync(process.env.SIDEWALK_REPORT, JSON.stringify(leads));
+   console.log(leads.length, 'candidate sidewalk interruptions [x,z,x,z,gap,height in metres]');
+   return result;
+  };
+ }
  const roads = createRoads(pavingPlan(g), ground, (id, kind, d, start) => {
-  interval(id, start, start + d);
+  const offset = id === branch.id ? lead : 0;
+  interval(id, start + offset, start + offset + d);
   if (!lengths.has(id)) lengths.set(id, {network: 0, legacy: 0});
   lengths.get(id)[kind] += d;
  });

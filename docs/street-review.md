@@ -36,6 +36,8 @@ For a detailed surface check, append an output CSV path outside the checkout and
 node scripts/road-coverage.mjs /tmp/neuchatel-tivoli.csv 157637741 32795606
 ```
 
+Set `SIDEWALK_REPORT` to an external JSON file when running road-coverage.mjs to inspect generated sidewalk strips. Each row gives the two local x,z positions followed by separation and the first surface height above 429 m LN02, all in metres. This screen pairs facing ends 5 cm to 1.5 m apart, at most 20 cm apart vertically. It skips narrow edges and independently paved squares. Inspect the named roads nearby before changing any opening. The Collégiale pass reduced the candidate count from 299 to 260. Check the wider openings first, especially alongside measured driveways and crossings.
+
 Run the additional checks that apply to the affected area. The previous review used `node tests/browser/check-crossings.mjs` for painted crossings, `node scripts/check-serrieres.mjs` for valley and bridge clearance and `node tests/browser/check-lemail.mjs` for phone detail transitions.
 
 ## Leave a handoff

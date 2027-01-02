@@ -67,13 +67,7 @@ function cloister(k: Kit) {
  k.post([-180.3, y + 0.17, -190.3], 0.77, 0.73, 0.4, stone, 12);
  k.post([-180.3, y + 0.44, -190.3], 0.76, 0.87, 0.18, cream, 12);
  k.post([-180.3, y + 0.55, -190.3], 0.68, 0.68, 0.065, 0x335659, 24);
- for (const [x, z] of [
-  [-215, -167],
-  [-201, -172],
-  [-188, -146],
-  [-171, -154]
- ])
-  k.bench(x, k.height(x, z), z, -0.49);
+ // The overlook seats belong to collegialesteps. Keep the forecourt clear.
  // Courtyard stone benches either side of the open approach.
  for (const x of [-114, -119]) k.bench(x, k.height(x, -201), -201, -1.96);
  // Local x follows the north wing, local z points into the courtyard.

@@ -44,6 +44,7 @@ for (const [root, pattern] of [
   } else inputs[path] = read(path);
  }
 }
+inputs['scripts/pave-hill.mjs'] = read('scripts/pave-hill.mjs');
 inputs['scripts/prepare-details.mjs'] = read('scripts/prepare-details.mjs');
 inputs['scripts/pack-data.mjs'] = read('scripts/pack-data.mjs');
 inputs['scripts/map-encoding.mjs'] = read('scripts/map-encoding.mjs');

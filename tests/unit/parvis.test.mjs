@@ -7,7 +7,7 @@ test('the Collégiale walk eases the bend without detaching either end or changi
  const {curbs} = JSON.parse(readFileSync('public/data/hill.json', 'utf8'));
  const result = curbs.map(roundBend);
  const changed = result.filter((p, i) => p !== curbs[i]);
- assert.equal(changed.length, 1);
+ assert.equal(changed.length, 2);
  const walk = changed[0],
   source = curbs[result.indexOf(walk)];
  assert.deepEqual(walk[0], source[0]);
@@ -69,5 +69,32 @@ test('terrain faces stay below the Collégiale steps and intermediate landing', 
     );
    }
   }
+ }
+});
+
+import sharp from 'sharp';
+import {frame, parallel, halfRoad, walkWidth} from '../../src/ground/parvisLayout.ts';
+
+test('continuous walking and parking courses along both sides of Rue de la Collégiale', async () => {
+ const {data, info} = await sharp('public/data/hill-paving.png').greyscale().raw().toBuffer({resolveWithObject: true});
+ const {minX, minZ, depth, width, columns} = JSON.parse(readFileSync('public/data/hill.json'));
+ const heights = readFileSync('public/data/hill-heights.bin');
+ const scale = info.width / width;
+ function at(s, d) {
+  const [x, z] = frame(s, d);
+  return data[Math.floor((minZ + depth - z) * scale) * info.width + Math.floor((x - minX) * scale)];
+ }
+ function height(s, d) {
+  const [x, z] = frame(s, d);
+  return heights.readUInt16LE(2 * (Math.round((x - minX) * 2) + columns * Math.round((z - minZ) * 2)));
+ }
+ for (let s = parallel.start; s < parallel.start + parallel.count * parallel.length; s += 0.05) {
+  assert.equal(at(s, 0), 76);
+  assert.equal(at(s, halfRoad + parallel.width / 2), 78);
+  for (let t = 0.35; t < walkWidth - 0.15; t += 0.1) {
+   assert.equal(at(s, -halfRoad - t), 118);
+   assert.equal(at(s, halfRoad + parallel.width + t), 118);
+  }
+  assert.ok(Math.abs(height(s, 5.6) - height(s, 4.5)) < 65);
  }
 });

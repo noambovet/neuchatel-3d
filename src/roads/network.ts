@@ -339,7 +339,20 @@ export function network(g: Geography, ground: CameraGround, batch: Batch, audit?
    through ||
    bend ||
    (arms.length === 2 &&
-    arms.some(a => a.way.road.tunnel === 'yes') &&
+    (arms.some(a => a.way.road.tunnel === 'yes') ||
+     // Matched surface streets need a shared outside edge at OSM splits.
+     (first.way.walk > 0 &&
+      Math.cos(first.angle - arms[1].angle) < -0.87 &&
+      arms.every(
+       a =>
+        !a.way.road.bridge &&
+        !a.way.road.tunnel &&
+        !a.way.road.layer &&
+        !a.way.road.rim &&
+        !a.way.lanes &&
+        !street[a.way.road.id!] &&
+        Math.abs(a.way.dist[a.way.dist.indexOf(a.at) + a.dir] - a.at) > 2
+      ))) &&
     first.way.width === arms[1].way.width &&
     first.way.walk === arms[1].way.walk)
   ) {

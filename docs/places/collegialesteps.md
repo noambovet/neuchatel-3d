@@ -15,3 +15,9 @@ The stair rails use a 38 mm grip and 28 mm posts. The coping is 190 mm wide. The
 The round base and roof heights of BA8C119F follow swissBUILDINGS3D © swisstopo. Its projecting upper room, tiled courses, window spacing, corbels and lantern are interpretations of street photographs. The concealed sides remain approximate. The model keeps the surveyed wall under the added details.
 
 The contributors' photographs and [Nfriedli’s frontal view, 2014](https://commons.wikimedia.org/wiki/File:Statue_de_Guillaume_Farel_02.jpg) inform the figure, seat and relief. The modelling is original. Only the dedication and rear date are shown. No lettering was guessed for the obscured panels. Photographs are not distributed.
+
+### Street and promenade
+
+The two paths and the parking tapers share the alignment of way 31695806. The model allows 4.35 m between channels and 1.5 m for each walking strip. Against the houses the path follows six parallel bays of 5.8 × 2.16 m. The other row has four groups of perpendicular bays of 2.55 × 5 m with openings at the trees. The slope of 5.8% along the straight and fall of 1.5% toward the channels are fitted to the existing relief. Widths, slopes, the shallow fan pattern and six seats facing the overlook are visual estimates from the references above.
+
+Run scripts/prepare-hill.py for a fresh grid. It invokes scripts/pave-hill.mjs once with --grade. For a paving adjustment restore the original grid mask first to clear obsolete edges. Each material cell is 62.5 mm across. The granite edging is flush. The top of the stairs and the lower landing use separate courses. At Rue du Château, the hill paving covers the first 5.5 m of 39383476. The tunnel footpath 1125678763 reaches that same surface without a second raised strip. Check this junction from street level as well as overhead.

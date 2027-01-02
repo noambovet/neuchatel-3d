@@ -83,6 +83,7 @@ export interface Geography {
   kind: string;
   bridge?: string;
   tunnel?: string;
+  layer?: string;
  }[];
  parks?: number[][][];
  surfaceAreaIds?: Set<number>;

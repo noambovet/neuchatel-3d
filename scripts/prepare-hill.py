@@ -1,5 +1,6 @@
 """Render-only castle hill relief and paving. Run after geography.py."""
 import json
+import subprocess
 from download.raw_cache import cache_dir
 from pathlib import Path
 import numpy as np
@@ -199,7 +200,10 @@ for line in sh.get_parts(street.boundary.difference(square.buffer(.25)).differen
         curbs.append(np.round(sh.segmentize(line,1).coords,3).tolist())
 meta=dict(minX=x0,minZ=z0,width=w,depth=h,columns=x.shape[1],rows=x.shape[0],
           walls=walls,flights=flights,landings=landings,curbs=curbs,streets=streets,retainingEdge=wall.tolist(),
-          replaced=[*streets,1434667369,1434667370,1434667371,*dict.fromkeys(f['id'] for f in flights),44027183,31566423],
+          replaced=[*streets,1434667369,1434667370,1434667371,*dict.fromkeys(f['id'] for f in flights),44027183,31566423,1125678763],
           source='© OpenStreetMap contributors (ODbL), © swisstopo swissALTI3D. Render heights relative to 429 m LN02 in millimetres.')
 (out/'hill.json').write_text(json.dumps(meta,separators=(',',':')))
 print(len(walls),'walls,',len(flights),'flights,',len(landings),'landings,',sum(f['count'] for f in flights),'steps,',len(curbs),'curb runs')
+
+# Apply the same curb and bay plan as the 3D model.
+subprocess.run(['node', '--experimental-strip-types', 'scripts/pave-hill.mjs', '--grade'], cwd=root, check=True)

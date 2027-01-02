@@ -1,7 +1,7 @@
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
-import {roundBend, parvisPaving, stairBed} from './parvis';
+import {stairBed} from './parvis';
 import {hillGround} from './hillGround';
 import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
@@ -97,14 +97,20 @@ function construction(data: Hill) {
  }
  for (const curb of data.curbs) {
   // The short surveyed strips here are flush with the cobbled landing.
-  if (curb[0][0] === -192.114 || curb[0][0] === -196.215) continue;
+  // Flush granite edge courses in the paving mask follow the same curves.
+  if (
+   curb === data.curbs[1] ||
+   curb === data.curbs[2] ||
+   curb === data.curbs[3] ||
+   curb === data.curbs[4] ||
+   curb[0][0] === -192.114 ||
+   curb[0][0] === -196.215
+  )
+   continue;
   const path = route(curb);
   for (let i = 0; i < path.length - 1; i++)
    // The survey path runs on under the castle gate. Its kerb stops at the wall.
-   if (
-    !(path[i].x > -188.2 && path[i].x < -131 && path[i].z > -155 && path[i].z < -117) &&
-    !collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2)
-   )
+   if (!collegialeClear((path[i].x + path[i + 1].x) / 2, (path[i].z + path[i + 1].z) / 2))
     slab(path, i, 0.23, path[i].y + 0.105, path[i + 1].y + 0.105, 0.32, cap, rock);
  }
  // Round the tip at the last tree, then return to the lower stair cheek.
@@ -370,8 +376,7 @@ export function prepareHill(
  // This crown was centred on the old slope. Seat the trunk in the bed.
  const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
  if (tree) tree.splice(0, tree.length, -187.4, -126.7, 2.85, 0, 0, 37.59);
- data.curbs = data.curbs.map(roundBend);
- parvisPaving(map.image.data as Uint8Array, map.image.width, data.curbs);
+
  g.hill = data;
  for (const id of data.replaced) g.surfaceAreaIds!.add(id);
  const {terrain, roads, setLayers} = hillGround(data, map, data.retainingEdge, groundLight(data, district));

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {angle, frame, halfRoad, walkWidth, parallel, wallBays, bayWidth, bayDepth} from '../ground/parvisLayout';
 import {motorcar} from '../moving/motorcar';
 import {iron, type Kit, type Place, type P} from './shared/kit';
 
@@ -17,7 +18,7 @@ function street(k: Kit) {
   const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), normal);
   k.at([x, (l + r + b + d) / 4 - 0.012, z], a, () => motorcar(k, paint[i % paint.length], i % 3, true), q);
  }
- const lane = (x: number) => -131.68 - 0.413 * (x + 171);
+
  function line(x: number, z: number, angle: number, length: number, color: number) {
   const count = Math.ceil(length / 0.42);
   for (let j = 0; j < count; j++) {
@@ -27,25 +28,41 @@ function street(k: Kit) {
    k.at([u, k.height(u, v) + 0.018, v], angle, () => k.box([0, 0, 0], [length / count + 0.005, 0.016, 0.078], color));
   }
  }
- for (const [i, x] of [-178.3, -175.6, -168.8, -166.3, -160.7, -153.3, -150.6, -147.9].entries()) {
-  const z = lane(x) - 4.75;
-  park(x, z, 1.96 + (i % 3 === 0 ? Math.PI : 0), i + 3);
+ // Keep a clear strip in front of the wall bays. Break the yellow
+ // lines at tree pits, and fit blue markings to the same bay ends as the cars.
+ const normal = angle + Math.PI / 2;
+ for (const [start, count] of wallBays) {
+  const front = -halfRoad - walkWidth;
+  for (let i = 0; i <= count; i++) {
+   const u = start + i * bayWidth;
+   line(...frame(u, front - 0.65), normal, 1.3, 0xd3b963);
+   if (i < count && !(start > 25 && i === 2))
+    park(...frame(u + bayWidth / 2, front - bayDepth / 2), normal + (i % 2) * Math.PI, i + count);
+  }
  }
- for (const x of [-179.5, -174.4, -170, -165, -162, -159.4, -154.5, -146.6])
-  line(x, lane(x) - 2.9, 1.96, 1.35, 0xe1c675);
- for (const [i, x] of [-171, -165.6, -155, -149.6, -139].entries()) {
-  park(x, lane(x) + 5.85, 0.392, i + 1);
+ const {start, count, length, width} = parallel;
+ line(...frame(start + (count * length) / 2, halfRoad), angle, count * length, 0x507a99);
+ for (let i = 0; i <= count; i++) {
+  const u = start + i * length;
+  line(...frame(u, halfRoad + width / 2), normal, width, 0x507a99);
+  if (i < count && i !== 2) park(...frame(u + length / 2, halfRoad + width / 2), angle, i + 1);
  }
- line(-156, lane(-156) + 4.62, 0.392, 40, 0x477595);
- for (const x of [-173.8, -168.4, -163, -157.6, -152.2, -146.8, -141.4]) line(x, lane(x) + 5.5, 1.963, 1.9, 0x477595);
  for (const [i, x] of [-183, -173, -163, -157.7, -152.5].entries()) {
   const z = -152.8 - 0.527 * (x + 170);
   park(x, z, 0.485, i + 4);
   line(x - 2.4, z + 1.26, 2.056, 2.13, 0xe2b84e);
  }
- for (const x of [-188, -179, -173, -162, -155, -149]) {
-  const z = -146.05 - 0.46 * (x + 170);
-  k.bench(x, k.height(x, z), z, 0.435, 0x386857);
+ // Face the overlook. Each pair of feet follows the local parapet,
+ // between the tree trunks and clear of the three links to the church.
+ for (const [x, z, yaw] of [
+  [-188.7, -137.8, 0.39],
+  [-179.5, -142.9, 0.39],
+  [-172.8, -145.9, 0.39],
+  [-162.9, -149.6, 0.35],
+  [-155.9, -152.2, 0.32],
+  [-149.25, -154.05, 0.32]
+ ]) {
+  k.bench(x, k.height(x, z), z, yaw, 0x386857);
  }
  for (const [x, z] of [
   [-185, -139.7],
@@ -71,8 +88,8 @@ function street(k: Kit) {
    }
   });
  }
- for (const x of [-179, -169, -155, -144]) {
-  const z = lane(x) + 0.5;
+ for (const u of [1, 12, 23, 35]) {
+  const [x, z] = frame(u, -halfRoad + 0.12);
   k.at([x, k.height(x, z) + 0.02, z], 0.39, () => {
    k.box([0, 0, 0], [0.44, 0.038, 0.38], iron);
    for (let i = -4; i <= 4; i++) k.box([i * 0.045, 0.021, 0], [0.021, 0.012, 0.32], 0x191a19);
