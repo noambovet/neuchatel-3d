@@ -1,51 +1,31 @@
 import assert from 'node:assert/strict';
-import {readdirSync, readFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {createServer} from 'vite';
+import {
+ openFronts,
+ drawings,
+ overlaps,
+ limit,
+ manifest,
+ survey,
+ heightAt,
+ project,
+ blocked,
+ facesIn
+} from '../../scripts/front-walls.mjs';
 
-// Every front written as a sheet is checked here. It needs no test of its own.
-const files = readdirSync('src/places').filter(
- name => name.endsWith('-place.ts') && /from '\.\/shared\/sheet'/.test(readFileSync('src/places/' + name, 'utf8'))
-);
-const server = await createServer({
- configFile: false,
- appType: 'custom',
- server: {middlewareMode: true, ws: false, watch: null},
- optimizeDeps: {noDiscovery: true}
-});
-const {Kit} = await server.ssrLoadModule('/src/places/shared/kit.ts');
+const city = await openFronts();
+const {server, Kit, fronts} = city;
 const {paintOffset, windowAt} = await server.ssrLoadModule('/src/places/shared/sheet.ts');
 const {modelledWalls} = await server.ssrLoadModule('/src/ground/district.ts');
-const fronts = [];
-for (const name of files) fronts.push([name, await server.ssrLoadModule('/src/places/' + name)]);
+const geometry = await drawings(city, sheet => !problems(sheet).length);
 await server.close();
 
-const manifest = JSON.parse(readFileSync('public/data/buildings-manifest.json')),
- raw = readFileSync('public/data/buildings.bin');
-/** The survey's triangles of one building, seen from above. */
-function survey(building, part) {
- const {offset, count} = manifest.meshes[part].positions,
-  xyz = new Float32Array(raw.buffer, raw.byteOffset + offset, count),
-  {firstVertex, vertexCount} = building.meshes[part],
-  triangles = [];
- for (let i = firstVertex; i < firstVertex + vertexCount; i += 3)
-  triangles.push([i, i + 1, i + 2].map(j => [xyz[j * 3], xyz[j * 3 + 2], xyz[j * 3 + 1]]));
- return triangles;
-}
 function toSegment([x, z], [a, b], [c, d]) {
  const l = (c - a) ** 2 + (d - b) ** 2,
   t = l ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)) : 0;
  return Math.hypot(x - a - t * (c - a), z - b - t * (d - b));
 }
-function heightAt([p, q, r], [x, z]) {
- const side = ([a, b], [c, d]) => (c - a) * (z - b) - (d - b) * (x - a);
- const a = side(q, r),
-  b = side(r, p),
-  c = side(p, q);
- if (Math.min(a, b, c) < 0 && Math.max(a, b, c) > 0) return -Infinity;
- return a + b + c ? (a * p[2] + b * q[2] + c * r[2]) / (a + b + c) : -Infinity;
-}
-
 /** Everything wrong with the walls of a sheet, in words. */
 function problems({walls}) {
  const found = [];
@@ -126,17 +106,6 @@ function problems({walls}) {
  }
  return found;
 }
-// Look squarely at this wall. In (along, height, outward) coordinates
-// heightAt gives the signed distance of the survey from the sheet line.
-function project(left, triangles, length, dx, dz) {
- return triangles
-  .map(tri =>
-   tri.map(([x, z, y]) => [(x - left[0]) * dx + (z - left[1]) * dz, y, (z - left[1]) * dx - (x - left[0]) * dz])
-  )
-  .filter(tri => {
-   return tri.some(([x]) => x > 0) && tri.some(([x]) => x < length);
-  });
-}
 function projection({left, wall, eaves}, triangles, length, dx, dz) {
  const faces = project(left, triangles, length, dx, dz);
  let worst = 0;
@@ -155,35 +124,6 @@ function projection({left, wall, eaves}, triangles, length, dx, dz) {
   }
  }
  return worst;
-}
-
-function blocked({left, right, wall}, building, length, dx, dz) {
- // Start just inside the sheet since surveyed party walls can overlap
- // by the same 35 cm allowed when matching a sheet to its own survey.
- const nearby = manifest.buildings.filter(
-  ({id, bounds: [x, , z, X, , Z]}) =>
-   id !== building.id &&
-   x <= Math.max(left[0], right[0]) + 1.5 &&
-   X >= Math.min(left[0], right[0]) - 1.5 &&
-   z <= Math.max(left[1], right[1]) + 1.5 &&
-   Z >= Math.min(left[1], right[1]) - 1.5
- );
- const faces = nearby.flatMap(b => project(left, survey(b, 'walls'), length, dx, dz));
- let hits = 0;
- const columns = 11,
-  rows = 5;
- for (let i = 0; i < columns; i++)
-  for (let j = 0; j < rows; j++) {
-   const p = [(length * (i + 0.5)) / columns, wall[0] + ((wall[1] - wall[0]) * (j + 0.5)) / rows];
-   if (
-    faces.some(face => {
-     const depth = heightAt(face, p);
-     return depth >= -0.35 && depth <= 1.5;
-    })
-   )
-    hits++;
-  }
- return hits > (columns * rows) / 2;
 }
 
 /** Where a sheet leaves the surveyed walls, or faces into the house. */
@@ -210,12 +150,7 @@ function astray({walls}, building) {
    const off = Math.min(...lines.map(([a, b]) => toSegment(p, a, b)));
    if (off > 0.35) found.push(`wall ${n} is ${off.toFixed(2)} m off the survey at ${Math.round(t * 100)} %`);
   }
-  // Facing the wall with its left end on the left, the house is straight ahead.
-  // A long probe can cross the whole width of a short return.
-  const step = Math.min(length, 1.5);
-  const ahead = [(left[0] + right[0]) / 2 + dz * step, (left[1] + right[1]) / 2 - dx * step];
-  if (!roof.some(t => Number.isFinite(heightAt(t, ahead))))
-   found.push(`wall ${n} faces into the house. Swap left and right`);
+  if (facesIn(walls[n], roof, length, dx, dz)) found.push(`wall ${n} faces into the house. Swap left and right`);
   if (!dormers) continue;
   const {list, out, y, h} = dormers;
   for (const {at} of list) {
@@ -244,12 +179,22 @@ function measure(draw) {
 
 test('some fronts are written as sheets', () => assert.ok(fronts.length >= 2));
 
+const deliberate = new Map([
+ ['hopital20-place.ts:0:poteauxPass.ts', 'The Faucon front leaves an opening for the passage and its arch.']
+]);
+
 for (const [name, {sheet, place}] of fronts)
  test(name, async t => {
   // Drawing an impossible sheet could run forever, so stop at the first list.
   assert.deepEqual(problems(sheet), []);
   const found = manifest.buildings.filter(b => b.id.startsWith('ID_' + sheet.survey));
   assert.equal(found.length, 1, 'survey must name one building');
+  await t.test('leaves existing fronts alone', () => {
+   const conflicts = overlaps(sheet, geometry, name)
+    .filter(({wall, file, share}) => share > limit && !deliberate.has(`${name}:${wall}:${file}`))
+    .map(({wall, file, share}) => `wall ${wall}: ${file} already covers ${(100 * share).toFixed(2)}%`);
+   assert.deepEqual(conflicts, []);
+  });
   await t.test('stands on the surveyed walls, facing out', () => {
    assert.deepEqual(astray(sheet, found[0]), []);
    const [, base, , , ridge] = found[0].bounds;
@@ -290,6 +235,12 @@ for (const [name, {sheet, place}] of fronts)
  });
 
 test('the checks notice the usual mistakes', () => {
+ const chateau12 = {left: [-106.02, -140.24], right: [-85.04, -150.38], wall: [20.1, 33.8]};
+ assert.ok(
+  overlaps({walls: [chateau12]}, geometry).some(({file, share}) => file === 'escalier4-place.ts' && share > limit)
+ );
+ const faucon = fronts.find(([name]) => name === 'hopital20-place.ts')[1].sheet;
+ assert.ok(overlaps(faucon, geometry, 'hopital20-place.ts').some(({file}) => file === 'poteauxPass.ts'));
  // The former Château 4 sheet stood against 9735B221.
  const chateau = manifest.buildings.find(b => b.id.startsWith('ID_2DE534BB'));
  const party = {left: [-40.99, -153.97], right: [-36.25, -149.54], wall: [12.5, 23.8]};
