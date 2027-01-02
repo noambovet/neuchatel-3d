@@ -739,11 +739,12 @@ function fountainFittings(group: T.Group) {
 
 const cafeGround = `
 uniform vec3 uCafeSeason;
-vec3 cafeFinish(vec2 p,float pixel){
- vec3 base=mix(vec3(.087,.153,.044),vec3(.118,.20,.060),uCafeSeason.x);
- vec3 grass=turf(base,p,pixel,.08);
+vec3 cafeTone(vec3 grass,vec2 p){
  return mix(grass,vec3(.24,.183,.066)*(1.+.31*clumps(p*2.4)),.68*uCafeSeason.y);
 }
+// The lawn shading reads the view position and normal, which the shader
+// declares further down: expand it where the finish is used.
+#define cafeFinish(p,pixel) cafeTone(turf(mix(vec3(.087,.153,.044),vec3(.118,.20,.060),uCafeSeason.x),p,pixel,.08),p)
 `;
 const terraceGravel = `
  // Two scales of irregular pale limestone chips in a compacted fines bed.
