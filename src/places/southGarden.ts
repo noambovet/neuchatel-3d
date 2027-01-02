@@ -20,24 +20,14 @@ export function southGarden(k: Kit) {
    k.post([x, 54.71, -0.066], 0.076, 0.024, 0.52, iron, 6);
   }
   k.bar([0.221, 39.75, 0.335], [0.221, 51.77, 0.335], 0.076, iron);
-  const mount = new T.Vector3(5.99, 45.22, 0.18);
-  const poleCenter = new T.Vector3(6.106, 46.16, 1.46);
-  const yaw = -0.19;
-  const width = 1.49,
-   height = 1.42;
-  const lean = (0.135 * width) / height;
-  const rise = new T.Vector3(-lean * Math.cos(yaw), 1, lean * Math.sin(yaw));
-  const top = poleCenter.clone().addScaledVector(rise, 0.83);
-  const foot = poleCenter.clone().addScaledVector(rise, -1.11);
-  // The shader shears the hoist along the same vector as the pole. Let
-  // the cloth overlap the pole radius slightly so daylight cannot show.
-  const hoist = poleCenter.clone().addScaledVector(new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), 0.024);
-  const silver = 0xc0c6c6;
-  k.box(mount.toArray(), [0.16, 0.24, 0.12], 0x777e7b);
-  k.bar(mount.toArray(), top.toArray(), 0.023, silver);
-  k.bar(foot.toArray(), top.toArray(), 0.032, silver);
-  k.add(new T.SphereGeometry(0.052, 12, 8), top.toArray(), 0xd4d8d5);
-  k.attach(banner(width, height, true), hoist.toArray(), yaw);
+  // One inclined mast between windows. The cloth's local Y axis follows the shaft.
+  const tilt = Math.atan2(1.55, 2.2);
+  k.box([5.97, 45.08, 0], [0.16, 0.23, 0.24], iron);
+  k.bar([5.97, 45.08, 0.08], [5.97, 47.28, 1.63], 0.033, 0xa7afb2, 10, 0.022);
+  k.add(new T.SphereGeometry(0.048, 10, 8), [5.97, 47.28, 1.63], 0xc6cacc);
+  const flag = banner(1.42, 1.42, true);
+  flag.rotation.x = tilt;
+  k.attach(flag, [5.97, 47.28 - 0.8 * Math.cos(tilt), 1.63 - 0.8 * Math.sin(tilt)]);
  });
  front(k, [-115.4, -169.6], [-118.1, -176.3], L => {
   // Leave the lower window open between the four runs of stone cladding.
