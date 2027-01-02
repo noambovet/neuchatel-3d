@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {princesDeck} from '../roads/raisedWalks';
+import {seasonAppearance} from './season';
+import {Sprig} from './princesFlowers';
 import {groundCover} from './green';
 import {treeRandom} from './planting';
 import type {CameraGround} from './cameraGround';
@@ -7,6 +10,39 @@ import type {CameraGround} from './cameraGround';
 // measured slope, keeping the deck and the path through the gorge clear.
 export function outcrops(ground: Pick<CameraGround, 'height'>) {
  const random = treeRandom(114540663);
+ const leaves = new Sprig();
+ // Curled fronds rooted in the joints. Shorter pinnae toward the tip.
+ function fern(x: number, y: number, z: number) {
+  const base = new T.Vector3(x, y, z),
+   green = new T.Color(0x769544);
+  for (let k = 0; k < 7; k++) {
+   const a = k * 2.4,
+    axis = new T.Vector3(Math.cos(a), 0, Math.sin(a)),
+    side = new T.Vector3(axis.z, 0, -axis.x);
+   const l = 0.26 + 0.32 * random();
+   for (let j = 0; j < 10; j++) {
+    const t = j / 10,
+     root = base.clone().addScaledVector(axis, l * t);
+    root.y += l * (1.73 * t - 1.36 * t * t);
+    for (const sign of [-1, 1]) {
+     const tip = root
+      .clone()
+      .addScaledVector(side, sign * l * (0.23 - 0.19 * t))
+      .addScaledVector(axis, 0.08);
+     tip.y += l * (0.18 - 0.28 * t);
+     leaves.strip(
+      root,
+      root.clone().addScaledVector(axis, 0.033),
+      tip,
+      tip.clone().addScaledVector(axis, 0.004),
+      green,
+      0.42 + t,
+      0.79 + t * 0.46
+     );
+    }
+   }
+  }
+ }
  const vertices: number[] = [],
   colors: number[] = [],
   normals: number[] = [],
@@ -74,7 +110,7 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
    n.fromArray(normals, offset).lerp(sums.get(v)!, 0.46).normalize().toArray(normals, offset);
   });
  }
- for (let z = -158; z < -125; z += 1.12 + random() * 1.34) {
+ for (let z = -158; z < -117; z += 1.12 + random() * 1.34) {
   const start = Math.max(-261.9, -258 + (z + 154) * 0.64 - 2);
   const floor = ground.height(start, z);
   for (let y = floor + 0.15; y < 45.6; ) {
@@ -101,6 +137,59 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
    if (y < 41 && u > -154) block(x, y - 0.13 * size, u, size, size * 1.34, size * 1.12);
   }
  }
+ // Western edge of swissBUILDINGS3D FE97E6CD sampled from the wall
+ // triangles. Turn around the tower and follow the north return. Local
+ // outcrop heights are illustrative and stay below the gateway deck.
+ const rim = [
+  [-239, -181],
+  [-267.4, -172],
+  [-264.6, -162],
+  [-259.4, -160],
+  [-258.6, -158],
+  [-255.5, -156],
+  [-254.5, -154],
+  [-249.2, -146],
+  [-242.8, -136],
+  [-235.6, -126],
+  [-229.7, -116],
+  [-229.5, -113]
+ ];
+ for (let i = 1; i < rim.length; i++) {
+  const [x, z] = rim[i - 1],
+   dx = rim[i][0] - x,
+   dz = rim[i][1] - z,
+   length = Math.hypot(dx, dz);
+  for (let s = 0; s < length; s += 0.78 + random() * 0.66) {
+   const u = x + (s * dx - 0.52 * dz) / length,
+    v = z + (s * dz + 0.52 * dx) / length;
+   const base = ground.height(u, v);
+   if (base > 45.31) continue;
+   const h = Math.max(0.75, Math.min(2.7, 45.85 - base));
+   const width = 1.64 + random() * 1.56;
+   block(u, base + h * 0.16, v, width, h, 1.4 + random() * 0.84);
+   for (let j = 0; j < 5; j++) {
+    const d = 0.74 + random() * 1.22,
+     l = (random() - 0.5) * 1.5;
+    const a = u + (-dz * d + dx * l) / length,
+     b = v + (dx * d + dz * l) / length;
+    const y = ground.height(a, b),
+     size = 0.31 + random() * 0.9;
+    if (y > 45.5 || b > -114 || Math.hypot(a + 265.74, b + 181.25) < 2.6) continue;
+    block(a, y + 0.04, b, size, size * 0.89, size * 0.94);
+    if (j === 1 && Math.abs(b + 155) > 3) fern(a, y + 0.26 * size, b);
+   }
+  }
+ }
+ // Keep even the corners of individual ledges under the sloping deck.
+ const [bx, bz, dx, dz, deck, rise, half] = princesDeck;
+ const length = Math.hypot(dx, dz);
+ for (let i = 0; i < vertices.length; i += 3) {
+  const u = vertices[i] - bx,
+   v = vertices[i + 2] - bz;
+  const t = (u * dx + v * dz) / (length * length);
+  const margin = Math.max(0, Math.abs(u * dz - v * dx) / length - half - 1.8);
+  vertices[i + 1] = Math.min(vertices[i + 1], deck + rise * t - 0.58 + 1.2 * margin);
+ }
  const geometry = new T.BufferGeometry();
  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
@@ -108,6 +197,7 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
  geometry.setAttribute('ledgeNormal', new T.Float32BufferAttribute(shelves, 3));
  const material = new T.MeshStandardMaterial({vertexColors: true, roughness: 0.93});
  material.onBeforeCompile = s => {
+  s.uniforms.rockSeason = seasonAppearance;
   s.vertexShader =
    'attribute vec3 ledgeNormal; varying vec3 cliff; varying vec3 shelf;\n' +
    s.vertexShader.replace(
@@ -119,7 +209,7 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
   `
    );
   s.fragmentShader =
-   'varying vec3 cliff; varying vec3 shelf;\n' +
+   'uniform vec3 rockSeason; varying vec3 cliff; varying vec3 shelf;\n' +
    groundCover +
    s.fragmentShader
     .replace(
@@ -137,10 +227,12 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
    vec2 joint=st*vec2(.64,1.51)+vec2(.31*st.y,-.09*st.x)+broad*.54+rough*.13+grit*.037;
    vec2 seam=abs(fract(joint)-.5)/vec2(.64,1.51);
    float split=(1.-smoothstep(.002,.023,min(seam.x,seam.y)))*smoothstep(-.29,.07,clumps(st*1.7));
-   vec3 stone=mix(vec3(.142,.124,.097),vec3(.324,.293,.246),.52+broad+.44*rough);
+   vec3 stone=mix(vec3(.188,.167,.129),vec3(.386,.349,.286),.52+broad+.44*rough);
    float wet=.67*clumps(st*1.32)+.55*clumps(cliff.xz*1.68)+.51*rough+.34*grit+.38*shelf.y;
    float moss=smoothstep(.18,.35,wet);
    vec3 growth=mix(vec3(.022,.039,.009),vec3(.095,.129,.033),clamp(.18+wet+grit,0.,1.));
+   growth=mix(growth,vec3(.129,.095,.061),rockSeason.z);
+   stone=mix(stone,vec3(.86,.9,.935),rockSeason.z*smoothstep(.51,.81,shelf.y));
    diffuseColor.rgb*=mix(stone,growth,moss)*(1.+grit*.43+.27*rough)*(1.-split*.74);
   `
     )
@@ -159,5 +251,9 @@ export function outcrops(ground: Pick<CameraGround, 'height'>) {
  const rocks = new T.Mesh(geometry, material);
  rocks.name = 'Princes limestone';
  rocks.castShadow = rocks.receiveShadow = true;
+ const ferns = new T.Mesh(leaves.finish(), new T.MeshStandardMaterial({vertexColors: true, side: T.DoubleSide}));
+ ferns.name = 'Rampart ferns';
+ ferns.receiveShadow = true;
+ rocks.add(ferns);
  return rocks;
 }

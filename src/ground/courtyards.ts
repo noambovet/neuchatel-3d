@@ -2,6 +2,7 @@ import * as T from 'three';
 import type {Geography} from '../data/geography';
 import type {CameraGround} from './cameraGround';
 import {litGround} from '../rendering/cityLight';
+import {donjonApron} from './green';
 import {phone} from '../app/phone';
 import {seasonalSurface} from './season';
 import {paintShore, shoreFinish} from './shore';
@@ -61,8 +62,10 @@ export const courtFinish = `
  if(abs(metres.x+310.)<67.&&abs(metres.y+135.)<40.){
   vec2 q=metres+vec2(300.,108.);
   float verge=smoothstep(0.,2.,-q.y+.0038*q.x*q.x)* (1.-smoothstep(33.,42.,abs(q.x)));
-  float grassCover=max(park,verge);
-  vec3 sward=turf(vec3(.031,.068,.023),metres,pixel,.5);
+  vec2 edge=metres+vec2(272.,166.);
+  float apron=1.-smoothstep(8.,12.,length(edge*vec2(.83,1.)));
+  float grassCover=max(apron,max(park,verge));
+  vec3 sward=turf(vec3(.059,.117,.038),metres,pixel,.5);
   diffuseColor.rgb=mix(diffuseColor.rgb,sward,
    grassCover*smoothstep(0.,8.,min(67.-abs(metres.x+310.),40.-abs(metres.y+135.))));
  }
@@ -171,12 +174,13 @@ export function courtyardDetail(
   // The western boundary of the court map used to leave a square of
   // paving across the Princes lawn. Walks here have their own meshes.
   const park = g.parks?.find(p => p[0][0] === -355.65);
-  if (park) {
-   ctx.beginPath();
-   for (const [x, z] of park) ctx.lineTo(x + 300, z + 400);
-   ctx.fillStyle = 'black';
-   ctx.fill();
-  }
+  for (const polygon of [donjonApron, park])
+   if (polygon) {
+    ctx.beginPath();
+    for (const [x, z] of polygon) ctx.lineTo(x + 300, z + 400);
+    ctx.fillStyle = 'black';
+    ctx.fill();
+   }
   const data = ctx.getImageData(0, 0, width, height).data;
   cells = new Uint8Array(width * height);
   for (let i = 0; i < cells.length; i++) {

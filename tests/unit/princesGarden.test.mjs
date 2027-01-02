@@ -13,6 +13,12 @@ const {paving, coverAt} = await server.ssrLoadModule('/src/ground/lawnMask.ts');
 const T = await import('three');
 const {greens} = await server.ssrLoadModule('/src/ground/meadow.ts');
 const {bole, treeBases} = await server.ssrLoadModule('/src/ground/treeBases.ts');
+const {planting, flowerGeometry, flowers} = await server.ssrLoadModule('/src/ground/princesFlowers.ts');
+const {boughs} = await server.ssrLoadModule('/src/ground/princesPines.ts');
+const {outcrops} = await server.ssrLoadModule('/src/ground/princesRock.ts');
+const {princesDeck} = await server.ssrLoadModule('/src/roads/raisedWalks.ts');
+const {parkBends} = await server.ssrLoadModule('/src/roads/paths.ts');
+
 test.after(() => server.close());
 const {margins, shrubs} = await server.ssrLoadModule('/src/ground/princesGarden.ts');
 const g = JSON.parse(readFileSync('public/data/geography.json', 'utf8'));
@@ -27,7 +33,7 @@ test('the Princes garden leaves the gravel walks and bridge landing open', () =>
  assert.deepEqual(plants, shrubs(clear, ground));
  assert.ok(plants.length >= 270 && plants.length < 350);
  for (const {x, z, r} of plants) assert.ok(clear(x, z) > r);
- assert.equal(new Set(plants.map(p => p.type)).size, 12);
+ assert.equal(new Set(plants.map(p => p.type)).size, 20);
 });
 
 test('folded blades stay inside the 38 cm street clearance including gusts', () => {
@@ -137,4 +143,72 @@ test('roots follow soft ground and stop on hard paving', () => {
  bases.update(new T.Vector3(2, 2, 0));
  assert.equal(roots.count, 24);
  assert.ok(bases.growth(0, 0) < bases.growth(2, 0));
+});
+
+test('spring flowers leave open grass between stems and stay clear of the paths', () => {
+ const ground = {height: () => 35};
+ const wood = shrubs(clear, ground);
+ const spring = planting(ground, clear, wood, true);
+ const summer = planting(ground, clear, wood);
+ assert.equal(flowers.length, 30);
+ for (const beds of [spring, summer]) {
+  assert.equal(beds.length, 30);
+  for (const bed of beds) assert.ok(bed.length > 0);
+ }
+ const stems = spring.flat().map(m => new T.Vector3().setFromMatrixPosition(m));
+ assert.ok(stems.length > 300 && stems.length < summer.flat().length / 2);
+ for (const [i, p] of stems.entries()) {
+  assert.ok(clear(p.x, p.z) >= 0.59);
+  for (let j = 0; j < i; j++) assert.ok(p.distanceTo(stems[j]) >= 0.869);
+ }
+ for (const type of flowers.keys())
+  for (const fine of [true, false]) {
+   const g = flowerGeometry(type, fine);
+   assert.ok(g.attributes.normal.array.every(Number.isFinite));
+   g.computeBoundingBox();
+   assert.ok(g.boundingBox.max.y > 0.12);
+  }
+});
+
+test('the surveyed pine retains its height at both levels of detail', () => {
+ const tree = {x: -341.25, y: 33, z: -120.75, h: 20, r: 6.3};
+ for (const touch of [false, true]) {
+  const {wood, foliage} = boughs(tree, touch);
+  wood.computeBoundingBox();
+  assert.ok(Math.abs(wood.boundingBox.max.y - tree.h) < 0.05);
+  assert.equal(foliage.attributes.uv.count, foliage.attributes.position.count);
+  assert.ok(foliage.attributes.normal.array.every(Number.isFinite));
+ }
+});
+
+test('the full rampart ledge stays below the bridge walking surface', () => {
+ const [x, z, dx, dz, y, rise, half] = princesDeck;
+ const L = Math.hypot(dx, dz);
+ const mesh = outcrops({height: () => 45});
+ mesh.geometry.computeBoundingBox();
+ assert.ok(mesh.geometry.boundingBox.min.z < -179 && mesh.geometry.boundingBox.max.z > -116);
+ const p = mesh.geometry.attributes.position;
+ let under = 0;
+ for (let i = 0; i < p.count; i++) {
+  const u = p.getX(i) - x,
+   v = p.getZ(i) - z;
+  const t = (u * dx + v * dz) / (L * L);
+  if (t >= 0 && t <= 1 && Math.abs(u * dz - v * dx) < half * L) {
+   under++;
+   assert.ok(p.getY(i) < y + t * rise - 0.45);
+  }
+ }
+ assert.ok(under > 0);
+});
+test('the principal gravel path rounds its bends and preserves the fork and bridge landing', () => {
+ const road = g.roads.find(r => r.id === 32148545);
+ const {points} = parkBends(road);
+ assert.ok(points.length > road.points.length);
+ assert.deepEqual(points.at(-1), road.points.at(-1));
+ for (const [x, z] of [
+  [-283.93, -133.89],
+  [-331.75, -128.8],
+  [-279.02, -142.45]
+ ])
+  assert.ok(points.some(p => p[0] === x && p[1] === z));
 });

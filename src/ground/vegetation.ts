@@ -332,9 +332,8 @@ export function createVegetation(
     if (count) group.add(crown);
     return crown;
    });
-   // Seasonal trunks first, conifers after them: a bare patch draws its
-   // winter boughs on the first range only. Conifers then keep their own
-   // stems in a mesh that is hidden for the rest of the year.
+   // Seasonal trunks first. Bare conifers retain the tiered scaffold
+   // instead of the forked deciduous winter branches.
    const trunks = new THREE.InstancedMesh<THREE.BufferGeometry>(stem, bark, total);
    const pineTrunks = new THREE.InstancedMesh<THREE.BufferGeometry>(stem, bark, conifers);
    trunks.name = 'Survey trunks';
@@ -410,6 +409,20 @@ export function createVegetation(
   dummy.updateMatrix();
   trunks.setMatrixAt(kind ? deciduous + index : index, dummy.matrix);
   if (kind) pineTrunks.setMatrixAt(index, dummy.matrix);
+  if (kind && x > -365 && x < -260 && z > -170 && z < -100) {
+   (group.userData.parkPines ??= []).push({
+    x,
+    y,
+    z,
+    h,
+    r: radius || h * 0.21,
+    crown,
+    index,
+    trunks,
+    pineTrunks,
+    deciduous
+   });
+  }
  });
  fruit.build(group);
  // Keep the forest edges irregular without moving any surveyed trees.
@@ -537,6 +550,8 @@ export function createVegetation(
     dummy.rotation.set((random() - 0.5) * 0.24, a, (random() - 0.5) * 0.24);
     dummy.scale.set(size, size * (0.81 + random() * 0.33), size);
     dummy.updateMatrix();
+    // The Princes beds supply their own spaced flowers.
+    if (Math.abs(px + 312) < 66 && Math.abs(pz + 138) < 37) continue;
     mesh.setMatrixAt(mesh.count++, dummy.matrix);
     flowerCount++;
    }
@@ -670,7 +685,7 @@ export function createVegetation(
    const tier = distance > (moving ? 95 : 210) ? 'far' : 'full';
    crown.geometry = combined ? distant : templates[0][tier];
    crown.count = combined ? total : deciduous;
-   pine.visible = !combined;
+   pine.visible = !combined && crown.visible;
    pine.geometry = combined ? distant : templates[1][tier];
    trunks.visible = distance < (moving ? 330 : 500);
    // Only the seasonal trees are bare: boughs and twigs never reach the

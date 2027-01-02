@@ -1,4 +1,6 @@
 [
+ {"id":"princesfleurs","area":"castle","name":"Parc des Princes · Fleurs","eye":[-279,49,-175],"target":[-268,37,-164],"fov":55,"hour":14},
+ {"id":"princestrees","area":"castle","name":"Parc des Princes · Sapins","eye":[-321,45,-103],"target":[-341,44,-121],"fov":55,"hour":14},
  {"id":"princeswood","area":"castle","name":"Parc des Princes · Bosquets","eye":[-326,36,-119],"target":[-279,37,-137],"fov":55,"hour":14},
  {"id":"princeslawn","area":"castle","name":"Parc des Princes · Pelouse","eye":[-306,35,-116],"target":[-296,33,-115],"fov":44,"hour":14},
  {"id":"princesgarden","area":"castle","name":"Pont des Princes","eye":[-268,39,-133],"target":[-266,41,-151],"fov":55,"hour":14},

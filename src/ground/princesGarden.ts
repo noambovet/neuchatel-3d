@@ -1,3 +1,5 @@
+import {pines} from './princesPines';
+import {borders, planting, Sprig} from './princesFlowers';
 import {treeBases} from './treeBases';
 import {greens, meadow} from './meadow';
 import {lawnMask, paving} from './lawnMask';
@@ -42,8 +44,9 @@ export function margins(g: Geography) {
     [c, d] = ring[i];
    if (b > z !== d > z && x < a + ((z - b) * (c - a)) / (d - b)) inside = !inside;
   }
-  if (!inside || x < -370 || z < -161 || Math.hypot(x + 306, z + 153) < 8) return -1;
-  let distance = 12;
+  const tower = x > -279 && x < -265 && z > -170 && z < -154;
+  if ((!tower && (!inside || x < -370 || z < -161)) || Math.hypot(x + 306, z + 153) < 8) return -1;
+  let distance = tower ? Math.min(12, -265 - x, z + 170) : 12;
   for (const [a, b, u, v, q, w] of segments) {
    const t = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) * q));
    distance = Math.min(distance, Math.sqrt((x - a - t * u) ** 2 + (z - b - t * v) ** 2) - w);
@@ -55,7 +58,7 @@ type Margin = ReturnType<typeof margins>;
 
 // Radius, height, leaf family, colour and habit. The looser woodland
 // forms dominate. Reserve clipped growth for the maintained borders.
-const forms = [
+export const forms = [
  [1.17, 1.55, 0, 0x688448, 0],
  [0.86, 1.17, 1, 0x416338, 1],
  [1.23, 2.18, 0, 0x689343, 2],
@@ -67,7 +70,15 @@ const forms = [
  [0.76, 0.82, 2, 0x416141, 1],
  [0.57, 2.25, 2, 0x486136, 4],
  [0.96, 1.51, 0, 0x838944, 2],
- [0.67, 0.36, 1, 0x70943c, 0]
+ [0.67, 0.36, 1, 0x70943c, 0],
+ [1.14, 1.28, 0, 0x54872f, 1],
+ [0.88, 0.73, 1, 0x669546, 0],
+ [0.77, 1.34, 0, 0x709144, 2],
+ [1.32, 1.17, 1, 0x639449, 1],
+ [0.74, 0.54, 0, 0x76a847, 0],
+ [1.33, 0.51, 2, 0x63855e, 0],
+ [0.67, 1.8, 1, 0x517c42, 4],
+ [1.55, 1.91, 0, 0x809a52, 2]
 ];
 // Each drape follows the shelter of an existing tree or the back
 // of the wall. Deterministic offsets leave the lawn centres open.
@@ -98,9 +109,9 @@ export function shrubs(clear: Margin, ground: Ground) {
   [-362, -115, 5, 4],
   [-353, -127, 5, 1],
   [-338, -137, 5, 3],
-  [-310, -145, 7, 0],
+  [-310, -145, 7, 19],
   [-300, -151, 6, 1],
-  [-288, -158, 6, 5],
+  [-288, -158, 6, 17],
   [-277, -154, 5, 4],
   [-281, -144, 4, 11],
   [-269, -146, 4, 3],
@@ -115,7 +126,20 @@ export function shrubs(clear: Margin, ground: Ground) {
   [-303, -135, 4, 4],
   [-294, -137, 4, 0],
   [-283, -129, 4, 11],
-  [-348, -118, 4, 10]
+  [-348, -118, 4, 10],
+  [-271, -166, 4, 12],
+  [-270, -161, 3, 13],
+  [-268, -157, 3, 14],
+  [-274, -165, 4, 15],
+  [-310, -119, 3, 16],
+  [-302, -116, 2, 12],
+  [-323, -121, 4, 13],
+  [-316, -125, 3, 14],
+  [-296, -120, 3, 15],
+  [-342, -128, 4, 16],
+  [-286, -132, 3, 17],
+  [-320, -141, 4, 18],
+  [-305, -144, 4, 19]
  ]) {
   const rnd = treeRandom(cx, cz);
   for (let j = 0; j < 17; j++) {
@@ -222,15 +246,17 @@ function vegetationMaterial(grass: boolean, phone: boolean, solid = false) {
    float tip=max(position.y,0.);
    transformed.y*=fade*(1.-.65*season.z);
    transformed.x+=gust*.009*tip*tip;
-   vColor.rgb*=mix(vec3(1.),vec3(1.34,.86,.52),season.y);
-   vColor.rgb=mix(vColor.rgb,vec3(.32,.31,.23),season.z*.73);
+   float greenness=vColor.g;
+   float field=.5+.28*sin(root.x*.25+sin(root.z*.18))+.22*cos(root.z*.49+root.x*.13);
+   vec3 straw=mix(vec3(.181,.212,.053),vec3(.434,.266,.072),field)*(.36+min(1.14,greenness*4.6));
+   vColor.rgb=mix(vColor.rgb,straw,season.y*.96);
+   vColor.rgb=mix(vColor.rgb,vec3(.38,.296,.208),season.z);
+   transformed.y*=1.-smoothstep(.49,.93,season.z);
    `
      : `
 
-   float tender=1.-step(.33333,uv.x);
    transformed.x+=.022*gust*max(0.,position.y)*(1.-smoothstep(10.,45.,range));
-   transformed*=1.-tender*season.z;
-   vColor.rgb*=mix(vec3(1.),vec3(2.1,.75,.35),tender*season.y);
+   vColor.rgb=mix(vColor.rgb,vec3(.56,.148,.022)*(.24+vColor.g*3.6)*vec3(1.,.7+.6*fract(root.x),1.),season.y*.82);
    `
    }
    vColor.rgb*=1.+season.x*vec3(.06,.12,-.05);
@@ -249,7 +275,7 @@ function vegetationMaterial(grass: boolean, phone: boolean, solid = false) {
    `
    #include <lights_fragment_end>
    #if NUM_DIR_LIGHTS > 0
-    reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*.078*max(0.,-dot(normal,directionalLights[0].direction));
+    reflectedLight.directDiffuse+=diffuseColor.rgb*directionalLights[0].color*.115*max(0.,-dot(normal,directionalLights[0].direction));
    #endif`
   );
  };
@@ -319,9 +345,15 @@ export function shootGeometry(family: number) {
 }
 // Sort detail into stable batches. The first sprays trace the entire crown,
 // so losing the shorter offshoots never changes a distant plant's profile.
-function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boolean) {
- const plants = shrubs(clear, ground);
+export function understory(
+ parent: T.Group,
+ ground: Ground,
+ phone: boolean,
+ plants: ReturnType<typeof shrubs>,
+ beds: T.Matrix4[][]
+) {
  parent.userData.parkShrubs = plants.length;
+ parent.userData.shrubTypes = new Set(plants.map(p => p.type)).size;
  const scattered = parent.parent?.getObjectByName('Spring shrubs') as T.InstancedMesh | undefined;
  const distant = scattered?.instanceMatrix.array.slice();
  const first = plants.length;
@@ -333,7 +365,7 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
     z = matrix.elements[14],
     r = new V().setFromMatrixScale(matrix).z;
 
-   plants.push({x, y: ground.height(x, z), z, r, h: r * (1.02 + 0.24 * Math.sin(x)), type: i % forms.length});
+   plants.push({x, y: ground.height(x, z), z, r, h: r * (1.02 + 0.24 * Math.sin(x)), type: i % 12});
   }
  }
  const leaves = vegetationMaterial(false, phone);
@@ -366,6 +398,29 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
   });
   return meshes;
  });
+ // A leafless spray forks off each retained stem in the dormant season.
+ const brush = new Sprig(),
+  barkTint = new T.Color(0x785641);
+ const end = new V(0, 0.32, 0);
+ brush.stem(new V(), end, 0.009, barkTint, 0.003);
+ for (let i = 0; i < 6; i++) {
+  const root = new V(0, 0.06 + i * 0.04, 0),
+   a = 2.4 * i;
+  const tip = root.clone().add(new V(0.115 * Math.cos(a), 0.14, 0.115 * Math.sin(a)));
+  brush.stem(root, tip, 0.004, barkTint, 0.0015, 3);
+  brush.stem(
+   tip.clone().lerp(root, 0.48),
+   tip.clone().add(new V(-0.082 * Math.sin(a), 0.02, 0.082 * Math.cos(a))),
+   0.003,
+   barkTint,
+   0.001,
+   3
+  );
+ }
+ const winterWood = new T.InstancedMesh(brush.finish(), new T.MeshStandardMaterial({vertexColors: true}), first * 14);
+ winterWood.name = 'Bare Princes twigs';
+ winterWood.count = 0;
+ parent.add(winterWood);
  const ends: number[][] = [];
  for (const {x, y, z, r, h, type} of plants) {
   const rnd = treeRandom(x, z),
@@ -398,6 +453,24 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
    const tip = base.clone().add(new V(0.72 * radius * Math.cos(a), (0.26 + 0.44 * t) * h, 0.72 * radius * Math.sin(a)));
    branch(base, shoulder, 0.017 * r, 0);
    branch(shoulder, tip, 0.011 * r, 0);
+   if (ends.length < first) {
+    obj.position.copy(tip);
+    obj.rotation.set(0, a, -0.42 + 0.23 * Math.sin(a * 3), 'YXZ');
+    obj.scale.set(r, h, r);
+    obj.updateMatrix();
+    winterWood.setMatrixAt(winterWood.count++, obj.matrix);
+   }
+   // Flowering forms bear short shoots near each branch tip.
+   if (type >= 12 && type <= 16 && x > -380 && x < -248 && z > -175 && z < -106) {
+    obj.position.copy(tip);
+    obj.position.x += 0.13 * radius * Math.cos(a);
+    obj.position.z += 0.13 * radius * Math.sin(a);
+    obj.rotation.set(0, a, 0, 'YXZ');
+    obj.rotateX(0.41);
+    obj.scale.setScalar(0.46 * h);
+    obj.updateMatrix();
+    beds[[20, 23, 22, 21, 24][type - 12]].push(obj.matrix.clone());
+   }
    for (let k = 0; k < 9; k++) {
     const level = k < 3 ? 0 : k < 6 ? 1 : 2;
     const dir = a + k * 2.4;
@@ -425,6 +498,8 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
   key: ''
  }));
  return (eye: Point) => {
+  const winter = seasonAppearance.value.z > 0.5;
+  winterWood.visible = winter && Math.hypot(eye.x + 310, eye.y - 36, eye.z + 133) < 160;
   const distances = plants.map(p => Math.hypot(p.x - eye.x, p.z - eye.z, p.y - eye.y));
   const keys = (phone ? [110, 24, 9] : [165, 42, 16]).map(limit =>
    distances.map(d => (d < limit ? '1' : '0')).join('')
@@ -438,8 +513,13 @@ function understory(parent: T.Group, clear: Margin, ground: Ground, phone: boole
    scattered.instanceMatrix.needsUpdate = true;
   }
   for (const {mesh, i, mat, rgb} of tables) {
-   const key = keys[Math.floor(i / 4)];
+   const key = winter && i % 4 ? '' : keys[Math.floor(i / 4)];
    const table = tables[i];
+   if (!key) {
+    mesh.visible = false;
+    table.key = '';
+    continue;
+   }
    if (table.key === key) continue;
    table.key = key;
    let n = 0,
@@ -601,7 +681,14 @@ export function createGarden(
  vegetation.add(group);
  const draw = paving(roads),
   mask = lawnMask(g, roads, landscape.userData.groundCover, vines, 0, draw);
- const plants = understory(group, clear, ground, phone);
+ const bushes = shrubs(clear, ground);
+ const beds = planting(ground, clear, bushes);
+ const spring = planting(ground, clear, bushes, true);
+ const counts = beds.map(b => b.length);
+ const plants = understory(group, ground, phone, bushes, beds);
+ // Retain a few flowering tips per bush while spacing the meadow.
+ spring.forEach((bed, i) => bed.push(...beds[i].slice(counts[i]).filter((_, j) => j % 4 === 0)));
+ const bloom = borders(group, beds, spring, phone);
  const distant = meadow(
   vegetation,
   ground,
@@ -610,12 +697,16 @@ export function createGarden(
  );
  const bases = treeBases(vegetation, ground, mask, phone, district);
  const grass = lawn(vegetation, mask, ground, phone, bases.growth);
+ const conifers = pines(group, vegetation.userData.parkPines, phone);
  const rocks = outcrops(ground);
  landscape.add(rocks);
  const centre = new V(-307, 36, -129);
  return (eye: Point) => {
   rocks.visible = eye.distanceTo(centre) < 180;
+  rocks.children[0].visible = seasonAppearance.value.z <= 0.5;
   plants(eye);
+  conifers(eye);
+  bloom(eye);
   bases.update(eye);
   grass(eye);
   distant(eye);

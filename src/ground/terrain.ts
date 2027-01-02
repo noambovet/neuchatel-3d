@@ -24,7 +24,7 @@ import {cadollesWall} from '../roads/cadolles';
 import {walkRim} from '../roads/raisedWalks';
 import {network, type Audit} from '../roads/network';
 import {cerniaFine, cerniaLift} from '../roads/cerniaPath';
-import {pathStyle} from '../roads/paths';
+import {parkBends, pathStyle} from '../roads/paths';
 import {nearbyPavements} from '../roads/pavements';
 import {streetFurniture} from '../roads/streetFurniture';
 import {litGround} from '../rendering/cityLight';
@@ -475,6 +475,7 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
   if ((hiddenTunnel(road) && !details.exposed(road.id)) || (road.bridge && road.bridge !== 'no')) continue;
   if (road.points.length < 2) continue;
   const path = pathStyle(road);
+  if (path?.gravel) road = parkBends(road);
   const walking = path || road.kind === 'steps';
   // The network and street sheets already own all motor pavements.
   const width = path?.width ?? (walking ? 1 : 2.1);
@@ -544,7 +545,7 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
    // triangles every 35 cm along and ~40 cm across, sharing adjacent edges.
    // Retain the four crossfall samples on widened streets. Their 4 m
    // terrain grid needs fewer rows than a steep switchback.
-   const fine = path?.fine || cerniaFine(road.id, i);
+   const fine = (road.id === 43138813 && i <= 5) || path?.fine || cerniaFine(road.id, i);
    const across = fine ? 4 : 1;
    const steps = Math.ceil(
     length /
@@ -656,7 +657,7 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
       else colors.push(color.r, color.g, color.b);
       const s = row ? next : step;
       edges.push(
-       path?.gravel ? 20 + side : path?.paved ? 0.245 + (j % 2) * 2 * width : 0,
+       path?.gravel || (road.id === 43138813 && i <= 5) ? 20 + side : path?.paved ? 0.245 + (j % 2) * 2 * width : 0,
        start + (path ? head : 0) + l * s
       );
      }

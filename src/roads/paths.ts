@@ -11,6 +11,39 @@ import {crossingRamp} from './crossings';
 export function walkWidth({kind, width}: Geography['roads'][number]) {
  return typeof width === 'number' && /^(pedestrian|footway|path|cycleway)$/.test(kind) ? width / 2 : undefined;
 }
+// Round single bends within the gravel footprint. Keep junctions, steps
+// and the raised bridge tie-in exactly on the mapped nodes.
+export function parkBends(road: Geography['roads'][number]) {
+ const points: number[][] = [];
+ const p = road.points;
+ for (let i = 0; i < p.length; i++) {
+  const [x, z] = p[i];
+  if (
+   !i ||
+   i === p.length - 1 ||
+   [-341.55, -331.75, -283.93, -279.02, -289.04, -256.28, -269.48, -250.02].includes(x)
+  ) {
+   points.push(p[i]);
+   continue;
+  }
+  const offset = ([a, b]: number[]) => {
+   const scale = Math.min(0.28, 1.9 / Math.hypot(a - x, b - z));
+   return [(a - x) * scale, (b - z) * scale];
+  };
+  const [u, v] = offset(p[i - 1]),
+   [w, h] = offset(p[i + 1]);
+  if (u * w + v * h > 0) {
+   points.push(p[i]);
+   continue;
+  }
+  for (let j = 0; j <= 6; j++) {
+   const a = (1 - j / 6) ** 2,
+    b = (j / 6) ** 2;
+   points.push([x + a * u + b * w, z + a * v + b * h]);
+  }
+ }
+ return {...road, points};
+}
 export function pathStyle(road: Geography['roads'][number]) {
  const {id, kind, points} = road,
   halfWidth = walkWidth(road);
@@ -21,9 +54,9 @@ export function pathStyle(road: Geography['roads'][number]) {
  const [x, z] = points[0];
  // Compacted gravel on the Princes slope. Follow creases across the
  // whole width, including the long diagonal and its narrow lower fork.
- if ([32148545, 114540663, 114540664, 1148539921, 1148540616, 1148540617].includes(id!))
+ if ([32148545, 114540663, 114540664, 1148539921, 1148540616, 1148540617, 114540669].includes(id!))
   return {
-   width: id === 32148545 ? 1.06 : id === 114540664 ? 0.74 : 0.86,
+   width: id === 32148545 ? 1.06 : id === 114540664 ? 0.82 : 0.92,
    color: 0xb9a78c,
    gravel: true,
    paved: false,

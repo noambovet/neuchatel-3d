@@ -78,11 +78,16 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
    vec3 root=instanceMatrix[3].xyz;
    float d=distance(cameraPosition,root);
    float fade=smoothstep(${phone ? '3.,9.' : '5.,15.'},d)*(1.-smoothstep(${range * 0.7}.,${range}.,d));
-   transformed.y*=fade*(1.-.66*season.z);
+   float steep=abs(cameraPosition.y-root.y)/max(d,.01);
+   transformed*=fade*(1.-smoothstep(.11,.38,steep));
    transformed.x+=.02*transformed.y*sin(root.x*.73+root.z*.44+gust*1.87);
    vColor.rgb*=mix(vec3(.29,.34,.33),vec3(1.3,1.26,1.2),position.y);
-   vColor.rgb*=mix(vec3(1.),vec3(1.34,.86,.52),season.y);
-   vColor.rgb=mix(vColor.rgb,vec3(.32,.31,.23),season.z*.73);
+   float greenness=vColor.g;
+   float field=.5+.28*sin(root.x*.25+sin(root.z*.18))+.22*cos(root.z*.49+root.x*.13);
+   vec3 straw=mix(vec3(.181,.212,.053),vec3(.434,.266,.072),field)*(.36+min(1.14,greenness*4.6));
+   vColor.rgb=mix(vColor.rgb,straw,season.y*.96);
+   vColor.rgb=mix(vColor.rgb,vec3(.38,.296,.208),season.z);
+   transformed.y*=1.-smoothstep(.49,.93,season.z);
    vColor.rgb*=1.+season.x*vec3(.06,.12,-.05);
   `
    );
@@ -119,8 +124,8 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
     if ((ground.roofs?.floor(x + 0.5, z + 0.5) ?? -Infinity) > -Infinity) continue;
     for (let i = 0; i < 4; i++) {
      const seed = Math.sin(x * 23.21 + z * 19.12 + i * 78.45) * 971.3;
-     const u = x + 0.25 + (i & 1) * 0.5 + 0.13 * Math.sin(seed),
-      v = z + 0.25 + (i >> 1) * 0.5 + 0.13 * Math.cos(seed * 1.7);
+     const u = x + 0.25 + (i & 1) * 0.5 + 0.197 * Math.sin(seed),
+      v = z + 0.25 + (i >> 1) * 0.5 + 0.197 * Math.cos(seed * 1.7);
      const lift = mask.sample(u, v);
      if (lift < 0) continue;
      const y = ground.height(u, v);
@@ -128,7 +133,7 @@ export function meadow(parent: T.Object3D, ground: CameraGround, mask: ReturnTyp
      const a = ground.height(u + 0.4, v) - ground.height(u - 0.4, v),
       b = ground.height(u, v + 0.4) - ground.height(u, v - 0.4);
      if (Math.abs(a) + Math.abs(b) > 1.1) continue;
-     const theta = seed * 0.001;
+     const theta = seed * 0.079;
      obj.position.set(u, y + lift - 0.035, v);
      obj.rotation.y = theta;
      obj.scale.set(1, (lift ? 0.17 : 0.23) + 0.06 + 0.06 * Math.cos(seed), 1);

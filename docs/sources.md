@@ -3938,7 +3938,7 @@ is redistributed.
   illustrate occupancy. This is not a parking inventory.
 - Gravel widths and planting interpret the ground views and SWISSIMAGE.
   The prepared survey trees stay in place. Additional crowns, shrubs,
-  tufts, ivy, seats and surface colours are illustrative. The twelve shrub
+  tufts, ivy, seats and surface colours are illustrative. The twenty shrub
   forms, leaf atlas, grass blades, rock fractures and moss are procedural.
   Outcrops follow the viewer terrain below the rampart. Their individual
   ledges and rubble are estimates and do not change walking heights.
@@ -3956,6 +3956,18 @@ is redistributed.
   Bark tones, scars, roots, grass variation and additional shrub groups
   are illustrative. Root placement is limited to the grass mask. These
   details do not imply a species inventory or change the walking surface.
+- The gravel follows the existing OSM footways with short rounded bends
+  between junctions. The Donjon lawn continues across the former paving
+  artifact at the tower. Its limits, the extra planting and the rock
+  apron are estimates. The apron follows the western edge and north
+  return of the FE97E6CD wall in the packaged swissBUILDINGS3D mesh.
+- The 30 flower shapes, flowering tips, 20 shrub shapes and conifer
+  branches are procedural interpretations. Height and crown width for
+  the pines use the existing survey. Spring scatters the ground flowers
+  at least 87 cm apart, summer fills the beds, and autumn changes the
+  turf from green to straw and gold. The winter treatment deliberately
+  strips even evergreen needles and shrubs for a bare landscape. It is
+  a visual convention, not a botanical prediction.
 - Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
   to (-254.78, -155.43). Coordinates are metres east and south from
   E 2561200, N 1204500. Estimated deck levels are 470.12 and 475.22 m LN02

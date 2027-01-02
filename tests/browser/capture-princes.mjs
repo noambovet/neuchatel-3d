@@ -16,10 +16,11 @@ try {
    viewport: phone ? {width: 430, height: 780} : {width: 1200, height: 700},
    hasTouch: phone
   });
-  page.on('pageerror', console.error);
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
   page.on('console', msg => {
    if (msg.text().startsWith('grass range')) console.log(msg.text());
-   if (msg.type() === 'error') console.error(msg.text().slice(0, 700));
+   if (msg.type() === 'error') errors.push(msg.text().slice(-700));
   });
   await page.goto(server.origin);
   await page.waitForFunction(() => window.neuchatel?.ready, null, {timeout: 90000});
@@ -31,6 +32,8 @@ try {
    })
   );
   for (const [name, position, target] of [
+   ['court', [-279, 49, -175], [-268, 37, -164]],
+   ['pine', [-321, 45, -103], [-341, 44, -121]],
    ['jardin', [535, 6, -302], [553, 4, -319]],
    ['bark', [-302.2, 36, -118.2], [-300, 35, -119]],
    ['slope', [-326, 36, -119], [-279, 37, -137]],
@@ -47,7 +50,7 @@ try {
    ['bend', [-334, 35, -95], [-278, 30, -105]],
    ['deck', [-275, 44, -148.4], [-254.78, 47.6, -155.43]]
   ]) {
-   if (fast && !['jardin', 'slope', 'grass', 'bridge', 'bark'].includes(name)) continue;
+   if (fast && !['jardin', 'slope', 'grass', 'bridge', 'bark', 'court', 'pine'].includes(name)) continue;
    if (['macro', 'blades', 'jardin', 'rives', 'bark'].includes(name)) {
     const y = await page.evaluate(([x, , z]) => window.neuchatel.ground.height(x, z), position);
     position[1] = y + (name === 'macro' ? 0.35 : name === 'blades' ? 0.47 : 1.8);
@@ -119,6 +122,9 @@ try {
       }
      }
     }
+    const {springCounts, bloomCounts, shrubTypes} = vegetation.getObjectByName('Princes garden').userData;
+    if (shrubTypes !== 20 || [springCounts, bloomCounts].some(a => a.length !== 30 || a.some(c => !c)))
+     throw Error('Missing plant variety');
     const far = vegetation.getObjectByName('Long grass');
     let farthest = 0;
     if (far?.visible)
@@ -157,6 +163,7 @@ try {
     await page.screenshot({path: join(folder, (phone ? 'phone-' : '') + name + hour + '.png')});
    }
   }
+  if (errors.length) throw Error(errors.join('\n'));
   await page.close();
  }
 } finally {

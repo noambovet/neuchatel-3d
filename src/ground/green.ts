@@ -18,7 +18,7 @@ vec3 turf(vec3 base,vec2 p,float pixel,float mown){
  vec2 q=mat2(.8,.6,-.6,.8)*p;
  float patchiness=clumps(q*.35);
  // Dark root litter under the 3D sward, retaining local light and shade.
- vec3 root=vec3(.034,.079,.029)*clamp(.50+3.1*base.g,.55,1.32);
+ vec3 root=vec3(.054,.111,.036)*clamp(.50+3.1*base.g,.55,1.32);
  float meadow=clumps(p*.043)+.48*clumps(p*.16);
  root+=vec3(.023,.029,-.012)*meadow;
  base=mix(root,base,.12+.88*smoothstep(.06,.85,pixel));
@@ -43,6 +43,15 @@ vec3 looseGround(vec3 base,vec2 p,float pixel,float gravel){
 }
 `;
 
+// Grassy apron outside the Donjon, between the rampart and the lower
+// walk. This extends beyond the mapped park. Estimated from the site plan.
+export const donjonApron = [
+ [-285, -171],
+ [-265, -182],
+ [-260, -175],
+ [-261, -158],
+ [-273, -152]
+];
 // Jeunes-Rives. Inset convex outlines estimated from the bundled swisstopo
 // centre.jpg (3 pixels/m, upper left at 300,-400). Exclude the temporary
 // structures, shore, paths and car park. These are approximate interiors,

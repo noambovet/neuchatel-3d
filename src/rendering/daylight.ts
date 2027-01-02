@@ -3,7 +3,7 @@ import type {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import type {Sky} from 'three/addons/objects/Sky.js';
 import {phone} from '../app/phone';
 import {regionalAir} from '../ground/distantTerrain';
-import {defaultDate, seasonName, setSeason, turnSeason} from '../ground/season';
+import {defaultDate, seasonAppearance, seasonName, setSeason, turnSeason} from '../ground/season';
 import {breeze} from '../places/shared/fountain';
 import type {photographicSky} from './atmosphere';
 import {buildingNight} from './evening';
@@ -154,7 +154,7 @@ export function createDaylight({
   sun.shadow.autoUpdate = sun.intensity > 0;
   sun.shadow.needsUpdate = sun.shadow.map === null;
   softenShadows();
-  ambient.intensity = 0.32 + daylight * (0.65 + 1.48 * (1 - beam));
+  ambient.intensity = 0.32 + daylight * (1.06 + 1.18 * (1 - beam));
   // Keep the sky bright through civil twilight while street lights come on.
   buildingNight.value = 1 - THREE.MathUtils.smoothstep(direction.y, -0.085, 0.095);
   renderer.toneMappingExposure = 0.968 + 0.22 * (1 - daylight) + 0.055 * (1 - beam);
@@ -177,6 +177,11 @@ export function createDaylight({
    .lerp(new THREE.Color(0x756983), 1 - daylight);
   ambient.color.lerp(new THREE.Color(0xe4e9f0), daylight * 0.78 * cloud);
   ambient.intensity += 0.34 * dusk;
+  const amber = seasonAppearance.value.y * daylight * 0.38;
+  ambient.color.lerp(new THREE.Color(0xffc28c), amber * 0.57);
+  ambient.groundColor.lerp(new THREE.Color(0xff9c55), amber * 0.64);
+  sun.color.lerp(new THREE.Color(0xffae6d), amber * 0.54);
+  fog.lerp(new THREE.Color(0xf6c590), amber * 0.35);
   waterMaterial.uniforms.sunTint.value.copy(sun.color).multiplyScalar(sun.intensity);
   // Retain the blue cast of distant ridges as the horizon warms.
   fog.lerp(new THREE.Color(0xffb485), dusk * 0.68);

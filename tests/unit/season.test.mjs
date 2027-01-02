@@ -9,6 +9,7 @@ import {
  seasonalSurface,
  setSeason,
  snowfall,
+ turnSeason,
  winterBare
 } from '../../src/ground/season.ts';
 
@@ -26,7 +27,7 @@ test('calendar selector and seasonal uniforms track representative dates', () =>
  }
 });
 
-test('winter removes deciduous foliage but not conifers; summer restores colours', () => {
+test('winter drops deciduous leaves and pine needles; summer restores colours', () => {
  const group = new T.Group();
  const geometry = new T.BoxGeometry(),
   material = new T.MeshStandardMaterial();
@@ -44,7 +45,7 @@ test('winter removes deciduous foliage but not conifers; summer restores colours
  setSeason(group, '2026-01-15');
  assert.deepEqual(
   trees.map(tree => tree.visible),
-  [false, true, false, false]
+  [false, false, false, false]
  );
  setSeason(group, '2026-06-21');
  assert.ok(trees.every(tree => tree.visible));
@@ -69,7 +70,7 @@ test('seasonal surface wraps existing shader hooks once and skips transparency',
  assert.equal(glass.onBeforeCompile, previous);
 });
 
-test('spring blooms and autumn drifts follow calendar; evergreens stay visible', () => {
+test('spring blooms and autumn drifts follow calendar; pines go bare in winter', () => {
  const group = new T.Group();
  const names = [
   'Spring wildflowers',
@@ -93,7 +94,7 @@ test('spring blooms and autumn drifts follow calendar; evergreens stay visible',
  setSeason(group, '2026-10-23');
  assert.deepEqual(active(), [false, false, false, true, true, true]);
  setSeason(group, '2026-01-15');
- assert.deepEqual(active(), [false, false, false, false, false, true]);
+ assert.deepEqual(active(), [false, false, false, false, false, false]);
 });
 
 // The actual flowering and fruit batches use vertex colors instead of
@@ -257,4 +258,17 @@ test('flower borders registered later are bare in winter and return in spring', 
  assert.deepEqual([late.visible, early.visible], [false, false]);
  setSeason(undefined, '2026-06-21');
  assert.deepEqual([late.visible, early.visible], [true, true]);
+});
+
+test('winter has neither autumn colour nor spring blooms, even across New Year', () => {
+ for (const date of ['2026-11-25', '2026-12-21', '2027-01-15', '2027-03-12']) {
+  setSeason(undefined, date);
+  assert.equal(seasonName(date), 'winter');
+  assert.equal(seasonAppearance.value.x, 0);
+  assert.equal(seasonAppearance.value.y, 0);
+ }
+ const transition = turnSeason(undefined, '2026-10-21', '2026-12-21');
+ transition(0.8);
+ assert.equal(seasonAppearance.value.y, 0);
+ setSeason(undefined, defaultDate);
 });

@@ -2,7 +2,7 @@ import type * as T from 'three';
 import type {Geography} from '../data/geography';
 import {lawn, paths, beds, pond} from '../places/jardinData';
 import {grassCells} from './centreImagery';
-import {lawns} from './green';
+import {donjonApron, lawns} from './green';
 
 // Broad phase over the spatially ordered road triangles. Keep the original
 // indices (including junction fans, rail beds, ramps and inset footways).
@@ -160,7 +160,7 @@ export function lawnMask(
    ctx.fillRect(minX, minZ, width, depth);
    ctx.fillStyle = '#00ff00';
   }
-  for (const ring of [...(g.parks ?? []), ...lawns]) {
+  for (const ring of [...(g.parks ?? []), ...lawns, donjonApron]) {
    if (![-56.84, 385.89, 1045.95, 80.62, 741.08, 306.45, 358.62].includes(ring[0][0])) path(ring);
   }
   // The central atlas also supplies hard relief slabs and gravel.

@@ -12,10 +12,10 @@ function appearance(date: string): Look {
  const fall = T.MathUtils.smoothstep(m, 9, 10.6);
  const bare = m < 4 ? 1 - T.MathUtils.smoothstep(m, 3, 4) : T.MathUtils.smoothstep(m, 10.7, 12);
  const spring = T.MathUtils.smoothstep(m, 3, 4.15) * (1 - T.MathUtils.smoothstep(m, 4.65, 6.15));
- return {m, spring, fall, bare};
+ // Once the snow season starts, December uses the same tint as January.
+ return {m, spring: bare > 0.5 ? 0 : spring, fall: bare > 0.5 ? 0 : fall, bare};
 }
-// Winter once snow covers more than half and the crowns are going bare, even
-// under the last autumn colour. Otherwise the strongest of the other three.
+// Snow cover over half ends the colour season, including in December.
 export function seasonName(date: string) {
  const {spring, fall, bare} = appearance(date);
  if (bare > 0.5) return 'winter';
@@ -68,6 +68,7 @@ export function turnSeason(group: T.Object3D | undefined, from: string, date: st
  return (u: number) => {
   const mix = (key: keyof Look) => a[key] + (b[key] - a[key]) * u;
   const look = {m: u < 0.5 ? a.m : b.m, spring: mix('spring'), fall: mix('fall'), bare: mix('bare')};
+  if (look.bare > 0.5) look.fall = look.spring = 0;
   wear(look);
   const coloured = meshes.filter(mesh => dress(mesh, look));
   const total = coloured.reduce((sum, mesh) => sum + crowns(mesh), 0);
@@ -96,18 +97,19 @@ function dress(mesh: T.InstancedMesh, {m, spring, fall, bare}: Look) {
  if (mesh.name === 'Autumn leaf piles') mesh.visible = fall > 0.3 && bare < 0.68;
  if (mesh.name.startsWith('Terrace bed flowers ')) {
   const tier = Number(mesh.name.slice(-1));
-  mesh.visible = m >= 3.25 && m < (tier === 0 ? 11.1 : tier === 1 ? 9.4 : 6.1);
+  mesh.visible = bare <= 0.5 && m >= 3.25 && m < (tier === 0 ? 11.1 : tier === 1 ? 9.4 : 6.1);
  }
+ if (mesh.name === 'Conifers') mesh.visible = bare <= 0.5;
  if (mesh.name === 'Garden flowers') mesh.visible = bare < 0.4;
  if (mesh.name === 'Spring wildflowers' || mesh.name === 'Spring shrub blossoms') mesh.visible = spring > 0.18;
- if (mesh.name === 'Spring shrubs') mesh.visible = bare < 0.73;
+ if (mesh.name === 'Spring shrubs') mesh.visible = bare <= 0.5;
  if (!mesh.instanceColor) return false;
  if (
   ['Deciduous trees', 'Terrace foliage', 'Terrace leaf blades', 'Forest undergrowth', 'Vine foliage'].includes(
    mesh.name
   )
  )
-  mesh.visible = bare < 0.73;
+  mesh.visible = bare <= 0.5;
  return [
   'Terrace foliage',
   'Terrace leaf blades',
@@ -131,7 +133,7 @@ function tint(mesh: T.InstancedMesh, {spring, fall, bare}: Look, first: number, 
   const lum = 0.12 + color.g * 0.66;
   color.lerp(target.setHSL(0.159 + v * 0.092, 0.65, lum + 0.16), spring);
   // A few lower city crowns represent spring-flowering fruit and
-  // ornamental trees; forest and conifer crowns stay green.
+  // ornamental trees. Conifers keep their hue until the bare season.
   if (mesh.name === 'Deciduous trees' && matrix.elements[13] < 60 && v > 0.993) {
    color.lerp(target.setRGB(0.83, 0.55 + 0.25 * v, 0.67), spring * 0.85);
   }
@@ -194,18 +196,19 @@ export function seasonalSurface(group: T.Object3D, flora = false) {
      petal=max(petal,1.-smoothstep(.09,.16,length(uv+vec2(.14,0.))));
      petal=max(petal,1.-smoothstep(.09,.16,length(uv-vec2(0.,.14))));
      petal=max(petal,1.-smoothstep(.09,.16,length(uv+vec2(0.,.14))));
+     if(abs(p.x+312.)>66.||abs(p.y+138.)>37.)
      c=mix(c,bloom,ground*grass*seasonAppearance.x*step(.78-.15*max(0.,meadow),rnd)*max(petal,dotShape*.65)*detail);
      // Golden-green turf: broad natural patches rather than orange-painted lawns.
      float dry=.5+.28*sin(p.x*.13+sin(p.y*.18))+.22*cos(p.y*.093+p.x*.057);
      float luma=dot(c,vec3(.25,.65,.10));
-     vec3 autumnTurf=mix(vec3(1.78,1.51,.31),vec3(2.62,1.78,.18),smoothstep(.03,.96,dry))*max(luma,.065);
+     vec3 autumnTurf=mix(vec3(1.18,1.53,.36),vec3(2.74,1.84,.32),smoothstep(.03,.96,dry))*clamp(luma,.079,.165);
      c=mix(c,autumnTurf,grass*seasonAppearance.y);
      float litter=(1.-smoothstep(.18,.36,length(uv*vec2(.85,2.))))*step(.76,rnd)*detail;
      c=mix(c,mix(vec3(.37,.096,.017),vec3(.72,.38,.045),rnd),grass*ground*seasonAppearance.y*litter);
      float drift=.85+.15*sin(p.x*.7+p.y*.9)*cos(p.y*.51);
      // Grass fades and holds snow on banks too steep for a roof to keep it.
      c=mix(c,vec3(1.12,.97,.7)*luma,grass*seasonAppearance.z*.85);
-     float snow=seasonAppearance.z*smoothstep(${flora ? '.12,.55' : '.38,.83'},up)*drift;
+     float snow=smoothstep(.5,.95,seasonAppearance.z)*smoothstep(${flora ? '.12,.55' : '.38,.83'},up)*drift;
      diffuseColor.rgb=mix(c,vec3(.91,.945,.98),snow);
      roughnessFactor=mix(roughnessFactor,.92,snow);
      }`
@@ -365,7 +368,7 @@ export function autumnLeaves(vegetation: T.Object3D) {
   // The leaves belong to the trees: pass false while vegetation is hidden.
   update(camera: T.Camera, dt: number, shown = true) {
    const {y: fall, z: bare} = seasonAppearance.value;
-   group.visible = shown && fall > 0.22 && bare < 0.73;
+   group.visible = shown && fall > 0.22 && bare <= 0.5;
    if (!group.visible) return;
    clock.value += dt;
    for (const {mesh, base, full, centre} of patches) {
