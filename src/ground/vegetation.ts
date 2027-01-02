@@ -8,6 +8,7 @@ import type {CameraGround} from './cameraGround';
 import {createCanopyGeometry, createIndividualLeaves, createLeafTexture, leafLight} from './foliageGeometry';
 import {lawn as jardin} from '../places/jardinData';
 import {FruitPlanting, gardenFlower} from './plantDetails';
+import {terraceHeight} from './terraceHeight';
 
 export const foliageTime = {value: 0};
 // Sunlit outer shoots and a cooler shaded skirt. Use the same ramp for
@@ -552,6 +553,8 @@ export function createVegetation(
     dummy.updateMatrix();
     // The Princes beds supply their own spaced flowers.
     if (Math.abs(px + 312) < 66 && Math.abs(pz + 138) < 37) continue;
+    // The café has planted borders and clear seating. Match its surveyed terrace level.
+    if (Math.abs((terraceHeight(px, pz) ?? 0) - 39.51) < 0.024) continue;
     mesh.setMatrixAt(mesh.count++, dummy.matrix);
     flowerCount++;
    }

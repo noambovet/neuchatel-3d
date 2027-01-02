@@ -1,10 +1,13 @@
 import {BoxGeometry, PlaneGeometry, Shape, ShapeGeometry} from 'three';
 import {front} from './craft';
+import {withoutSides} from './light';
 import {glass, iron, type Kit, type P, type Place, type XY} from './kit';
 
 // A front written as a list of what is on it, with no drawing code of its
 // own. Each wall is read facing it, from its left end, in metres. Heights are
 // metres above the model lake. docs/front-sheets.md explains every entry.
+export const paintOffset = 0.02;
+
 export interface Row {
  /** Middle of the glass, and its size. An arched head adds `rise` on top. */
  y: number;
@@ -19,6 +22,14 @@ export interface Row {
  bars?: number;
  /** Width of each open shutter leaf. 0.48 when left out, 0 for no shutters. */
  leaf?: number;
+ /** Extend these bays down to the balcony floor. */
+ french?: {bays: number[]; from: number};
+}
+export function windowAt(row: Row, bay: number): Row {
+ const {french, y, h} = row;
+ if (!french?.bays.includes(bay)) return row;
+ const top = y + h / 2;
+ return {...row, y: (top + french.from) / 2, h: top - french.from};
 }
 export interface Shop {
  at: number;
@@ -58,7 +69,15 @@ export interface Wall {
  shut?: [bay: number, row: number][];
  shops?: Shop[];
  /** `out` is how far the face stands in front of the wall. */
- dormers?: {y: number; w: number; h: number; out: number; depth: number; list: Dormer[]};
+ dormers?: {
+  y: number;
+  w: number;
+  h: number;
+  out: number;
+  depth: number;
+  list: Dormer[];
+  colours?: {body: number; front: number; blind?: number};
+ };
  stacks?: {at: number; back: number; from: number; to: number}[];
  pipes?: number[];
  awning?: {y: number; from: number; to: number};
@@ -66,6 +85,8 @@ export interface Wall {
 export interface Sheet {
  /** First eight characters of the survey identifier, after ID_. */
  survey: string;
+ /** Middle of the front, for a house without a view in src/stages.json. */
+ target?: P;
  colours: {wall: number; stone: number; shutter: number; roof: number; frame: number; foot?: number};
  walls: Wall[];
  /** The rare piece no entry covers, in the same wall coordinates. Anything small goes through `near`. */
@@ -82,7 +103,10 @@ function faces(...keep: number[]) {
  return box;
 }
 const slab = faces(0, 1, 2, 3, 4),
- edges = faces(0, 1, 2, 3);
+ edges = faces(0, 1, 2, 3),
+ ledge = faces(2, 4),
+ hood = faces(0, 1, 2),
+ shaft = faces(0, 1, 4, 5);
 function outline(draw: (s: Shape) => void, steps = 1) {
  const s = new Shape();
  s.moveTo(-0.5, 0);
@@ -149,19 +173,24 @@ export function drawSheet(k: Kit, {colours: c, walls, extra}: Sheet, lite = fals
   });
  }
 
- function dormer({at: x, head = 'gable', blind}: Dormer, {y, w, h, out, depth}: NonNullable<Wall['dormers']>) {
-  const top = y + h / 2;
-  k.box([x, y, out - depth / 2 - 0.1], [w, h, depth], c.roof);
-  k.box([x, y, out - 0.08], [w + 0.02, h, 0.16], c.stone);
-  k.add(plane, [x, y - 0.03, out + 0.02], blind ? c.frame : glass, blind ? 'solid' : 'glass', [w - 0.36, h - 0.34, 1]);
-  k.box([x, top + 0.05, out - depth / 4], [w + 0.22, 0.12, depth / 2 + 0.24], c.stone);
-  k.add(head === 'gable' ? gable : curve, [x, top + 0.11, out + 0.05], c.stone, 'solid', [w + 0.22, 0.36, 1]);
+ function dormer({at: x, head = 'gable', blind}: Dormer, {y, w, h, out, depth, colours}: NonNullable<Wall['dormers']>) {
+  const top = y + h / 2,
+   face = colours?.front ?? c.stone;
+  k.box([x, y, out - depth / 2 - 0.1], [w, h, depth], colours?.body ?? c.roof);
+  k.box([x, y, out - 0.08], [w + 0.02, h, 0.16], face);
+  k.add(plane, [x, y - 0.03, out + 0.02], blind ? (colours?.blind ?? c.frame) : glass, blind ? 'solid' : 'glass', [
+   w - 0.36,
+   h - 0.34,
+   1
+  ]);
+  k.box([x, top + 0.05, out - depth / 4], [w + 0.22, 0.12, depth / 2 + 0.24], face);
+  k.add(head === 'gable' ? gable : curve, [x, top + 0.11, out + 0.05], face, 'solid', [w + 0.22, 0.36, 1]);
   near(d => {
    if (!blind) {
     d.box([x, y - 0.03, out + 0.04], [0.06, h - 0.34, 0.04], c.frame);
     d.add(plane, [x, y + h * 0.16, out + 0.05], c.frame, 'solid', [w - 0.36, 0.04, 1]);
    }
-   d.box([x, y - h / 2 + 0.08, out + 0.06], [w + 0.14, 0.11, 0.16], c.stone);
+   d.box([x, y - h / 2 + 0.08, out + 0.06], [w + 0.14, 0.11, 0.16], face);
   });
  }
 
@@ -186,7 +215,7 @@ export function drawSheet(k: Kit, {colours: c, walls, extra}: Sheet, lite = fals
    // Overlap neighbouring runs a little, so no gap opens at a bend.
    const course = ([from, to]: [number, number], out: number, colour: number) =>
     put([mid, (from + to) / 2, out / 2 - 0.1], [L + 0.1, to - from, 0.2 + out], colour);
-   course(w.wall, 0.02, w.colour ?? c.wall);
+   course(w.wall, paintOffset, w.colour ?? c.wall);
    if (w.ground) course(w.ground, 0.06, c.stone);
    if (w.foot) course(w.foot, 0.12, c.foot ?? 0xaaa59d);
    for (const y of w.bands ?? []) put([mid, y, 0.1], [L + 0.18, 0.16, 0.32], c.stone);
@@ -216,7 +245,7 @@ export function drawSheet(k: Kit, {colours: c, walls, extra}: Sheet, lite = fals
     }
    for (const [b, x] of (w.bays ?? []).entries())
     for (const [r, row] of (w.rows ?? []).entries())
-     window(x, row, !!w.shut?.some(([i, j]) => i === b && j === r), (b * 3 + r * 2 + n) % 5 === 0);
+     window(x, windowAt(row, b), !!w.shut?.some(([i, j]) => i === b && j === r), (b * 3 + r * 2 + n) % 5 === 0);
    for (const s of w.shops ?? []) shop(s);
    if (w.dormers) for (const one of w.dormers.list) dormer(one, w.dormers);
    for (const {at, back, from, to} of w.stacks ?? []) {
@@ -235,9 +264,91 @@ export function drawSheet(k: Kit, {colours: c, walls, extra}: Sheet, lite = fals
   });
 }
 
+/** The same sheet for computers to show from beyond 430 m: flat pieces in the
+ * same places and colours, with one shutter panel behind each open window. */
+function drawLight(k: Kit, {colours: c, walls, extra}: Sheet) {
+ const flat = (p: P, w: number, h: number, colour: number, finish?: 'pane' | 'glass') =>
+  k.add(plane, p, colour, finish, [w, h, 1]);
+ for (const [n, w] of walls.entries())
+  front(k, w.right, w.left, L => {
+   const mid = L / 2;
+   const course = ([from, to]: [number, number], out: number, colour: number) =>
+    flat([mid, (from + to) / 2, out], L + 0.1, to - from, colour);
+   course(w.wall, paintOffset, w.colour ?? c.wall);
+   if (w.ground) course(w.ground, 0.06, c.stone);
+   if (w.foot) course(w.foot, 0.12, c.foot ?? 0xaaa59d);
+   for (const y of w.bands ?? []) flat([mid, y, 0.26], L + 0.18, 0.16, c.stone);
+   if (w.eaves) {
+    const {y, out} = w.eaves;
+    flat([mid, y - 0.12, 0.34], L + 0.12, 0.3, c.stone);
+    k.add(ledge, [mid, y + 0.13, out / 2], c.roof, 'solid', [L + out, 0.16, out]);
+   }
+   for (const {ends, from, to, w: wide, strip} of w.corners ?? [])
+    if (strip)
+     for (const end of ends)
+      flat([end === 'left' ? wide / 2 : L - wide / 2, (from + to) / 2, 0.17], wide, to - from, c.stone);
+   for (const [b, x] of (w.bays ?? []).entries())
+    for (const [r, row] of (w.rows ?? []).entries()) {
+     const {y, w: wide, h, rise = 0, leaf = 0.48, crown} = windowAt(row, b);
+     const shut = !!w.shut?.some(([i, j]) => i === b && j === r),
+      open = leaf && !shut,
+      // An arched head covers two thirds of the height it adds.
+      head = (rise * 2) / 3,
+      over = y + h / 2 + 0.14 + rise;
+     if (open) flat([x, y, 0.16], wide + 2 * leaf + 0.1, h, c.shutter);
+     flat([x, y + head / 2, 0.205], wide + (open ? 0.1 : 0.34), h + 0.28 + head, c.stone);
+     const lit = (b * 3 + r * 2 + n) % 5 === 0;
+     flat(
+      [x, y + head / 2, 0.225],
+      wide,
+      h + head,
+      shut ? c.shutter : glass,
+      shut ? undefined : lit ? 'pane' : 'glass'
+     );
+     if (crown === 'crest') flat([x, over + 0.11, 0.25], wide * 0.8, 0.22, c.stone);
+     else if (crown) flat([x, over + 0.2, 0.42], wide + 0.72, 0.45, c.stone);
+    }
+   for (const {at, w: wide, from, to, frame = c.stone, sign, lit} of w.shops ?? []) {
+    const y = (from + to) / 2;
+    flat([at, y, 0.26], wide, to - from, frame);
+    flat([at, y, 0.28], wide - 0.16, to - from - 0.16, glass, lit ? 'pane' : 'glass');
+    if (sign !== undefined) flat([at, to - 0.24, 0.305], wide - 0.14, 0.4, sign);
+   }
+   if (w.dormers) {
+    const {y, w: wide, h, out, depth, list, colours} = w.dormers,
+     face = colours?.front ?? c.stone,
+     top = y + h / 2;
+    for (const {at, blind} of list) {
+     k.add(hood, [at, y, out - depth / 2 - 0.1], colours?.body ?? c.roof, 'solid', [wide, h, depth]);
+     flat([at, y, out], wide + 0.02, h, face);
+     flat(
+      [at, y - 0.03, out + 0.02],
+      wide - 0.36,
+      h - 0.34,
+      blind ? (colours?.blind ?? c.frame) : glass,
+      blind ? undefined : 'glass'
+     );
+     k.add(ledge, [at, top + 0.05, out - depth / 4], face, 'solid', [wide + 0.22, 0.12, depth / 2 + 0.24]);
+     flat([at, top + 0.22, out + 0.05], wide + 0.22, 0.22, face);
+    }
+   }
+   for (const {at, back, from, to} of w.stacks ?? []) {
+    k.add(shaft, [at, (from + to) / 2, -back], 0xbeb9aa, 'solid', [0.52, to - from, 0.6]);
+    k.add(slab, [at, to, -back], c.roof, 'solid', [0.7, 0.16, 0.76]);
+   }
+   if (w.awning) {
+    const {y, from, to} = w.awning;
+    k.add(ledge, [(from + to) / 2, y, 0.35], c.frame, 'solid', [to - from, 0.14, 0.5]);
+   }
+   extra?.(k, n, () => {});
+  });
+}
+
 /** A place made from a sheet alone. */
 export const sheetPlace = (sheet: Sheet): Place => ({
  facade: true,
+ target: sheet.target,
  draw: k => drawSheet(k, sheet),
- far: k => drawSheet(k, sheet, true)
+ far: k => drawSheet(k, sheet, true),
+ light: withoutSides(k => drawLight(k, sheet))
 });
