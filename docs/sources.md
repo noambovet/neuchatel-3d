@@ -3917,3 +3917,36 @@ at the kerb on each side as far as (733, −441); trees hide the rest of the
 bend. The street draws those pavements itself, so the two ways are left out
 and path [1516925347](https://www.openstreetmap.org/way/1516925347) is
 continued 6.7 m along the mapped pavement to start on it.
+
+## Parc des Princes and the Collégiale footbridge
+
+Reviewed 2 January 2027 for #70. The park west of the Collégiale is also
+called the Jardins du Prince in the [2015 account of the walk from the
+terrace](https://lodeurducafe.com/2015/08/une-journee-a-neuchatel/).
+Compared [SWISSIMAGE](https://map.geo.admin.ch/) © swisstopo with the
+[SITN land-cover plan](https://sitn.ne.ch/services/docs/api/WMS/)
+(`mo6_couverture_sol_couleur`, © SITN, visual check only). Both views used
+LV95 E 2560810–2560980, N 1204570–1204670. The WMS requests used the default
+edition. The consultation date does not date the photographs. No imagery
+is redistributed.
+
+- Rue Jehanne-de-Hochberg 27158123 and Rue du Château 233145642 retain
+  their mapped axes. The north pavement takes over way 746995607, with
+  an estimated 1.88 m width through the bend. The bank follows the road
+  levels and turns behind stair 1148540618. Wall heights, treads and the
+  23 parallel spaces in three runs (5.75 m pitch) are estimates. The cars
+  illustrate occupancy. This is not a parking inventory.
+- Gravel widths and planting interpret the ground views and SWISSIMAGE.
+  The prepared survey trees stay in place. Additional crowns, shrubs,
+  tufts, ivy, seats and surface colours are illustrative.
+- Footbridge 32148544 spans 26.11 m in plan, from local (-279.45, -146.87)
+  to (-254.78, -155.43). Coordinates are metres east and south from
+  E 2561200, N 1204500. Estimated deck levels are 470.12 and 475.22 m LN02
+  at the banks. The six openings, tapered piers, railings and round-headed
+  gateway interpret ground views. The gate crosses the two measured faces
+  of swissBUILDINGS3D rampart FE97E6CD. Its clearance and the deck grade
+  are approximate. The walking height follows the upper deck within its width.
+
+Mapped ways © OpenStreetMap contributors, ODbL. Swiss heights and rampart
+© swisstopo. See [data rights](../LICENSES.md). Run
+`node tests/browser/capture-princes.mjs` on a build for the private comparison.

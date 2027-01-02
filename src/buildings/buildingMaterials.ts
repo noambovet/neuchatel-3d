@@ -21,7 +21,15 @@ const wallOpenings =
  usinesPassOpening +
  perrierOpening +
  collegialeOpening +
- donjonOpening;
+ donjonOpening +
+ // The park bridge passes through the west rampart, survey FE97E6CD.
+ `if(abs(vCityPos.x+254.78)<1.2&&vCityPos.y>46.1&&vCityPos.y<48.85){
+  vec2 q=vCityPos.xz+vec2(254.78,155.43);
+  float t=dot(q,vec2(.32782,.94474));
+  if(abs(dot(q,vec2(.94474,-.32782)))<.65&&abs(t)<.82&&
+    vCityPos.y<48.02+sqrt(max(0.,.6724-t*t)))discard;
+ }
+ `;
 
 // Original procedural material study. Geometry remains the measured source mesh.
 // The loader supplies building-level attributes so adjoining triangles agree.

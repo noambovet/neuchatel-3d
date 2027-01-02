@@ -121,6 +121,16 @@ export function hillGround(t: TerrainGrid, paving: THREE.Texture, edge: number[]
     vec3 base=mix(vec3(.224,.204,.158),vec3(.084,.134,.047),green)*(.83+.30*grain);
     diffuseColor.rgb=mix(photo,base,blend*.88);
     if(!pavement)diffuseColor.rgb=mix(diffuseColor.rgb,turf(diffuseColor.rgb,p,length(fwidth(p)),.4),green*blend);
+    // Exposed bank below the western rampart. Use height for the
+    // vertical texture coordinate so rock and ivy follow steep faces.
+    if(!pavement&&p.x< -242.&&abs(p.y+144.)<26.&&vHill.y<46.){
+     vec2 rock=vec2(p.y-.32*p.x,vHill.y);
+     float cover=clumps(rock*.44)+.45*clumps(rock*2.4)+.21*clumps(rock*13.);
+     vec3 chalk=vec3(.205,.173,.125)*(.9+.43*clumps(rock*vec2(2.,5.))+.27*clumps(rock*26.));
+     vec3 ivy=vec3(.046,.08,.019)*(.84+clumps(rock*23.)*.7+clumps(rock*8.)*.6);
+     float weight=smoothstep(.5,3.,-242.-p.x)*smoothstep(0.,3.,26.-abs(p.y+144.));
+     diffuseColor.rgb=mix(diffuseColor.rgb,mix(chalk,ivy,smoothstep(.05,.27,cover)),weight);
+    }
     p=mat2(.883,.469,-.469,.883)*vHill.xz;
     bool slabs=id>165.&&id<231.;
     bool court=id>131.&&id<165.;

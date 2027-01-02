@@ -3,6 +3,8 @@ import type {Streets} from './street';
 export const chateauWalk = (path: number[][]) => path.length === 5 && path[0][0] === -35.73 && path[4][0] === -80.94;
 
 export const oldTown: Streets = {
+ 233145642: {F: 13},
+ 27158123: {F: 5},
  24959531: {
   f: (road, points) => {
    // Stop both Pommier kerbs with the asphalt before computing the

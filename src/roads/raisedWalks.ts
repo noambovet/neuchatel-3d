@@ -3,6 +3,10 @@ import type {CameraGround} from '../ground/cameraGround';
 import type {pathStyle} from './paths';
 import type {roadOffsets} from './rail';
 
+// OSM 32148544, park to Collégiale. The survey samples the ditch under
+// the crossing. Interpolate between the two landings instead.
+export const princesDeck = [-279.45, -146.87, 24.67, -8.56, 41.12, 5.1, 0.99];
+
 type Road = Geography['roads'][number];
 
 // Level a footway or stair keeps between points i - 1 and i, where the outer grid is
@@ -90,6 +94,7 @@ export function walkBanks(
  offset: typeof roadOffsets
 ) {
  legs.clear();
+ addWalk(princesDeck);
  // There the street's own coping would lie along the middle of both paths. Past
  // x 1740 the pavement and the second path part.
  const doubled = ([x, z]: number[]) => Math.abs(x - 1664.7) < 75.2 && Math.abs(z + 1314) < 33.4;

@@ -655,7 +655,10 @@ export function createRoads(g: Geography, ground: CameraGround, audit?: Audit) {
       if (road.id === 43141407 && i >= 7 && i <= 14) colors.push(0.22, 0.095, 0.065);
       else colors.push(color.r, color.g, color.b);
       const s = row ? next : step;
-      edges.push(path?.paved ? 0.245 + (j % 2) * 2 * width : 0, start + (path ? head : 0) + l * s);
+      edges.push(
+       path?.gravel ? 20 + side : path?.paved ? 0.245 + (j % 2) * 2 * width : 0,
+       start + (path ? head : 0) + l * s
+      );
      }
    }
   }
@@ -732,6 +735,11 @@ export function streetMesh(geo: THREE.BufferGeometry) {
     diffuseColor.rgb=mix(bed,vec3(.61,.58,.52),detail*(1.-smoothstep(.037-aa,.037+aa,rail)));
     diffuseColor.rgb*=1.-.73*vColor.b;
     if(roadXZ.x < -1500.) diffuseColor.rgb*=1.-.94*vColor.b;
+   }else if(z>=19.&&z<=21.){
+    // Compacted centre, grit and a ragged grass margin at each edge.
+    float shoulder=smoothstep(.74,1.09,abs(z-20.)+grit*.18*detail+.05*wear);
+    vec3 earth=mix(vec3(.193,.143,.074),vec3(.101,.133,.041),smoothstep(.6,1.,shoulder));
+    diffuseColor.rgb=mix(diffuseColor.rgb*(.87+.44*grit*detail+.06*wear),earth,shoulder);
    }else if(z<=0.){
     ${crossingPaint}
    }else{

@@ -205,6 +205,14 @@ export function network(g: Geography, ground: CameraGround, batch: Batch, audit?
   // Taper from the 13.6 m painted avenue to the narrower Faubourg du Lac junction.
   if (id === 321474664) way.offset[0] = way.offset[0].map(v => (v * 6.8) / width);
   if (id === 51622182) way.offset[0] = [0, -6.07];
+  // Parallel bays on both sides of the bend. Keep the mapped axis and
+  // blend the shoulders out before the two junctions.
+  if (id === 233145642 || id === 27158123)
+   way.offset = way.offset.map((pair, i) => {
+    const x = points[i][0],
+     taper = Math.max(0, Math.min(1, (x + 353) / 12, (-245 - x) / 14));
+    return pair.map(v => v * (1 + (1.17 * taper) / width));
+   });
   // The Tivoli link keeps the section of its bridge past both street mouths.
   if (id === tivoliLink) Object.assign(way, tivoliSection, {offset: roadOffsets(points, tivoliSection.width)});
   ways.set(id, way);
@@ -333,7 +341,9 @@ export function network(g: Geography, ground: CameraGround, batch: Batch, audit?
   // Rue des Tunnels (39267344, 1312964410) bends by a degree between its two
   // halves above the A5, and Rue du Suchiez (43967213, 1333517363) by 14° below its steps.
   // The two lower Gare arms also share a mitre beneath the separate station apron.
-  const bend = (key === '-1434.05,184.94' || key === '-1852.43,62.53' || key === '345.49,-603') && arms.length === 2;
+  const princes = key === '-316.26,-100.68';
+  const bend =
+   (princes || key === '-1434.05,184.94' || key === '-1852.43,62.53' || key === '345.49,-603') && arms.length === 2;
   if (
    ledge ||
    through ||
@@ -347,7 +357,7 @@ export function network(g: Geography, ground: CameraGround, batch: Batch, audit?
     neighbour = (a: Arm) => a.way.road.points[place(a) + a.dir];
    const joint = roadOffsets(
     [neighbour(pair[0]), [center.x, center.z], neighbour(pair[1])],
-    ledge ? 1.55 : first.way.width
+    ledge ? 1.55 : princes ? 3.8 : first.way.width
    )[1];
    pair.forEach((a, i) => {
     a.way.offset[place(a)] = joint.map(v => v * a.dir * (i ? 1 : -1));
@@ -686,6 +696,9 @@ export function network(g: Geography, ground: CameraGround, batch: Batch, audit?
      continue;
     }
     const walk = (p: Point) => {
+     // One continuous park-side pavement replaces the overlapping footway.
+     if (s > 0 && (id === 233145642 || id === 27158123))
+      return w.walk + 0.76 * Math.max(0, Math.min(1, (p.x + 353) / 10, (-238 - p.x) / 9));
      // Carry the existing kerb back to the paths on the Sablons apron.
      if (id === 625276406 && s < 0) return w.walk + Math.max(0, Math.min(2.2, p.x - 393, 411 - p.x));
      return steps && s > 0 ? landingWalk(p.d) : w.walk;

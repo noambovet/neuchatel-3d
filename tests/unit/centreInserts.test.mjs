@@ -73,7 +73,10 @@ test('the triangles of an insert join along whole sides', () => {
 test('the drawn triangles stay on the shape they stand for, with few points', () => {
  let count = 0;
  for (const {name, points, faces} of meshes) {
-  count += points.length / 2;
+  // Keep the original pair's bound. The park replaces a further 86 m
+  // of hillside, with a separate limit on the vertices of its mesh.
+  if (name === 'Parc des Princes') assert.ok(points.length / 2 < 1050);
+  else count += points.length / 2;
   let worst = 0,
    lane = 0;
   for (let f = 0; f < faces.length; f += 3) {
@@ -177,5 +180,20 @@ test('Rue du Roc keeps its level to the foot of the uphill wall', () => {
   // The carriageway, 2 m from the axis, and the ground 11.5 m uphill are unchanged.
   for (const t of [-2, 0, 1.7, 11.5])
    assert.ok(Math.abs(after(...roc(s, t)) - before(...roc(s, t))) < 1e-9, `changed ${t} m from the axis at ${s} m`);
+ }
+});
+
+test('Princes bays and walk stay level beside the bank', () => {
+ for (const [x, z] of [
+  [-330.93, -97.66],
+  [-316.26, -100.68],
+  [-300.9, -101.97],
+  [-283.29, -101.93],
+  [-275.41, -101.47]
+ ]) {
+  const street = after(x, z);
+  for (const offset of [1.8, 3.8, 4.75, 5.67])
+   assert.ok(Math.abs(after(x, z - offset) - street) < 0.01, `crossfall at ${x}, ${offset}`);
+  assert.ok(after(x, z - 6.5) > street + 1, `bank at ${x}`);
  }
 });

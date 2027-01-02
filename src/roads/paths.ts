@@ -19,6 +19,20 @@ export function pathStyle(road: Geography['roads'][number]) {
   foot = kind === 'footway';
  if (!cycle && !trail && !foot && kind !== 'pedestrian') return;
  const [x, z] = points[0];
+ // Compacted gravel on the Princes slope. Follow creases across the
+ // whole width, including the long diagonal and its narrow lower fork.
+ if ([32148545, 114540663, 114540664, 1148539921, 1148540616, 1148540617].includes(id!))
+  return {
+   width: id === 32148545 ? 1.06 : id === 114540664 ? 0.74 : 0.86,
+   color: 0xb9a78c,
+   gravel: true,
+   paved: false,
+   inset: true,
+   cycle,
+   setback: 0,
+   fine: true,
+   wide: false
+  };
  const loop = id === 44680836 || id === 44680837;
  const wooded = z < -1400 || (x < -450 && z < -700);
  // Clear of the road sheets in the bundled SWISSIMAGE insets. Leave

@@ -57,6 +57,20 @@ export const courtFinish = `
    break;
   }
  }
+ // The Princes lawn straddles the west edge of the courtyard mask.
+ if(abs(metres.x+310.)<67.&&abs(metres.y+135.)<40.){
+  vec2 q=metres+vec2(300.,108.);
+  float verge=smoothstep(0.,2.,-q.y+.0038*q.x*q.x)* (1.-smoothstep(33.,42.,abs(q.x)));
+  float grassCover=max(park,verge);
+  float mottling=clumps(metres*.105)+.4*clumps(metres*.45);
+  vec3 base=mix(vec3(.055,.098,.028),vec3(.127,.172,.053),smoothstep(-.37,.38,mottling));
+  vec2 roots=mat2(.78,.625,-.625,.78)*metres;
+  float blades=clumps(roots*vec2(45.,17.))*(1.-smoothstep(.016,.068,pixel));
+  vec3 sward=base*(1.+.56*clumps(roots*.68)+.34*clumps(roots*4.)+.81*blades);
+  sward+=vec3(.049,.024,.003)*smoothstep(.21,.48,mottling+blades*.25);
+  diffuseColor.rgb=mix(diffuseColor.rgb,sward,
+   grassCover*smoothstep(0.,8.,min(67.-abs(metres.x+310.),40.-abs(metres.y+135.))));
+ }
  ${shoreFinish}`;
 
 // One load, shared by everyone who asks. After a failure the next attempt

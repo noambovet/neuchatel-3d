@@ -46,6 +46,37 @@ const step = 0.5,
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 
 const inserts: Insert[] = [
+ // Parc des Princes. Interpolate the Hochberg rim and the Château road
+ // centre heights. The 4 m grid spreads the bank into the bays.
+ // Offsets here are north from z = -90, including the walk behind the cars.
+ {
+  name: 'Parc des Princes',
+  from: [-348, -90],
+  to: [-262, -90],
+  side: 1,
+  rows: [
+   [0, 31.91, 7.9, 33],
+   [6, 31.73, 10.4, 33.15],
+   // Recess for the stair along the wall and its lower landing.
+   [6.85, 31.71, 12.93, 33.15],
+   [15.1, 31.51, 15.44, 33.2],
+   [17.07, 31.46, 13.79, 33.2],
+   [23.52, 31.31, 15.4, 33.25],
+   [31.74, 31.11, 16.63, 33.4],
+   [39.43, 30.9, 17.44, 33.3],
+   [47.1, 30.67, 17.88, 33.2],
+   [55.51, 30.44, 17.95, 33.1],
+   [64.71, 30.17, 17.84, 33],
+   [72.59, 30.05, 17.41, 32.8],
+   [80.62, 29.92, 16.59, 32.5],
+   [86, 29.86, 15.75, 32]
+  ],
+  ends: [0, 6, 86, 6],
+  open: 2,
+  fade: 3,
+  hold: 0.65,
+  far: 2.15
+ },
  // The ramp of Quai du Port (OSM 37299405), from the promenade down to the
  // lower quay. swissALTI3D 2021 at 0.5 m: a level lane with the promenade
  // wall 3.1 m inland of the mapped axis (2.65 to 3.5 m). The lane keeps the
