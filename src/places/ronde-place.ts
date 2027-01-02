@@ -28,13 +28,8 @@ function walk(k: Kit) {
    garden = i >= 14 && i < 22;
   const width = gallery ? 1.84 : bridge ? 1.43 : i >= 22 ? 1.49 : 1.65;
   const h = width / 2;
-  // The terrace mesh carries the splayed landing. Join the handrails
-  // between the last post on each flight in their respective wall planes.
-  if (i === 24) {
-   for (const s of [-h, h])
-    k.bar([a - s * 0.988, y + 1.03, b + s * 0.154], [u - s * 0.852, w + 1.03, v + s * 0.524], 0.028, iron, 6);
-   continue;
-  }
+  // The terrace mesh carries the stone landing under the oak frame.
+  if (i === 24) continue;
   k.at([a, y, b], Math.atan2(b - v, u - a), () => {
    const level = (x: number) => (rise * x) / L;
    const pitch = new Quaternion().setFromAxisAngle(stem, Math.atan2(rise, L));
@@ -189,7 +184,9 @@ function walk(k: Kit) {
    for (const s of [-1, 1]) {
     const z = s * h;
     strip(z, 0.105, 0.31, 0.135, edge);
-    if (s > 0 && !n && i !== 5) continue;
+    if (i === 23 || (s > 0 && !n && i !== 5)) continue;
+    // Return the two outside rails into the jambs at the threshold.
+    if (i === 25) k.bar([0, 1.03, z], [-0.4, 1.03, s * 0.92], 0.028, iron, 6);
     const fence = garden || (i >= 8 && !n);
     for (let j = 0; j <= posts; j++) {
      const x = (j * L) / posts;

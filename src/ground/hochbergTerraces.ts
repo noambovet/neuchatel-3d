@@ -172,7 +172,8 @@ export function gradeHochberg(t: TerrainGrid, district: District) {
   Math.hypot(u - 44.4, v + 13.55) < 2.05 ||
   (u > 50.1 && u < 56.3 && v < -14.55 && v > -20.9) ||
   Math.hypot(u - 67.25, v + 17.47) < 2.1 ||
-  Math.hypot(u - 89.38, v + 2.03) < 1.17;
+  Math.hypot(u - 89.38, v + 2.03) < 1.17 ||
+  Math.hypot(u - 86.95, v + 1.46) < 1.36;
  const borders = [
   [
    [41.32, -7.23],

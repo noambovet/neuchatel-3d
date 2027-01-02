@@ -83,6 +83,13 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
  }
  // The soil lies inside the bevelled limestone rim on each side.
  for (const side of [-1, 1]) {
+  // The paving meets the façade beside both jambs without covering the passage.
+  for (const d of [1, 1.4, 1.85]) {
+   const x = p0[0] + tangent[0] * ((minU + maxU) / 2 + side * d);
+   const z = p0[2] + tangent[2] * ((minU + maxU) / 2 + side * d);
+   assert.ok(Math.abs(terraceHeight(x, z) - high) < 0.001);
+  }
+  const width = side > 0 ? 1.57 : 0.5;
   const rim = [];
   for (const kind of ['soil', 'stone']) {
    const p = groups[kind].p;
@@ -91,12 +98,13 @@ test('The terrace stair is normal to the tower, with clear landings and paired p
     const x = ox + p[j],
      z = oz - p[j + 1],
      d = side * across(x, z);
-    if (d < 0.9 || d > 1.6 || Math.hypot(x - a, z - b) > 3 || p[j + 2] + 35 < 33.37) continue;
+    if (d < 0.9 || d > 2.65 || Math.hypot(x - a, z - b) > 3.6 || p[j + 2] + 35 < 33.37 || p[j + 2] + 35 > 33.59)
+     continue;
     points.push(d);
     if (kind === 'stone') rim.push((x - a) * tangent[2] - (z - b) * tangent[0]);
    }
-   assert.ok(points.length && Math.min(...points) > 0.98 && Math.max(...points) < 1.51);
-   if (kind === 'stone') assert.ok(Math.abs(Math.max(...points) - Math.min(...points) - 0.5) < 0.002);
+   assert.ok(points.length && Math.min(...points) > 0.98 && Math.max(...points) < 1.01 + width);
+   if (kind === 'stone') assert.ok(Math.abs(Math.max(...points) - Math.min(...points) - width) < 0.002);
   }
   assert.ok(Math.abs(Math.max(...rim) - Math.min(...rim) - 2.2) < 0.002);
  }

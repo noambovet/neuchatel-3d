@@ -3665,7 +3665,7 @@ indices without textures, images or Blender metadata:
 - `src/buildings/collegiale-blend.mesh.bin`: spires, parapet details,
   turret domes and flashing, quantized to millimetres.
 - `src/ground/hochberg-terraces.mesh.json`: terraces, stairs, beds,
-  kerbs, fountain and café furniture. The modelled [tower stair](places/chemin-de-ronde.md) has a re-centred opening, a fitted landing and two matching flower beds. These additions were drawn directly in the terrace mesh for the model.
+  kerbs, fountain and café furniture. The modelled [tower stair](places/chemin-de-ronde.md) has a re-centred opening, a fitted landing, paving extended to the jambs and two flower beds of different widths. These additions were drawn directly in the terrace mesh for the model.
 - `src/buildings/milestone33Porch.ts`: the arch of the south porch.
 - The folded leaf and spray outlines in `src/ground/foliageGeometry.ts`.
 
