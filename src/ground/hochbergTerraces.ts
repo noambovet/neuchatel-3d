@@ -445,7 +445,7 @@ export function terraceFlowers(group: T.Object3D) {
   group.add(mesh);
  }
 }
-function upperIronwork(group: T.Group) {
+function upperIronwork(group: T.Group, near: T.Group) {
  const parts: T.BufferGeometry[] = [];
  const point = (p: number[], y: number) => new T.Vector3(...world(p[0], p[1], y));
  const bar = (a: T.Vector3, b: T.Vector3, r: number) => {
@@ -607,7 +607,7 @@ function upperIronwork(group: T.Group) {
  const entrance = new T.Mesh(apron, stone);
  entrance.name = 'Grass-jointed upper stair landing';
  entrance.receiveShadow = true;
- group.add(entrance);
+ near.add(entrance);
  const unindexedCoping = coping.map(g => (g.index ? g.toNonIndexed() : g));
  const cap = mergeGeometries(unindexedCoping, false);
  if (cap) {
@@ -677,7 +677,7 @@ function upperIronwork(group: T.Group) {
   const m = new T.Mesh(geom, new T.MeshStandardMaterial({color: 0x303330, roughness: 0.72, metalness: 0.38}));
   m.name = 'Hochberg terrace guards and open gate';
   m.castShadow = m.receiveShadow = true;
-  group.add(m);
+  near.add(m);
  }
 }
 // The basin and its back pier are in the imported model. The dressed
@@ -780,8 +780,7 @@ export function hochbergTerraces() {
   sidewalk: 0xb1a99b,
   streetJoin: 0xb1a99b
  };
- for (const [kind, {p, i}] of Object.entries(source.groups)) {
-  if (kind === 'sidewalk' || kind === 'streetJoin') continue;
+ const faces = ({p, i}: MeshSource) => {
   const position = new Float32Array(p.length);
   for (let j = 0; j < p.length; j += 3) position.set(world(p[j], p[j + 1], p[j + 2]), j);
   const geo = new T.BufferGeometry()
@@ -789,6 +788,12 @@ export function hochbergTerraces() {
    .setIndex(i)
    .toNonIndexed();
   geo.computeVertexNormals();
+  return geo;
+ };
+ for (const kind of Object.keys(source.groups)) {
+  // The mulch is drawn with the soil, which has the same loose finish.
+  if (kind === 'sidewalk' || kind === 'streetJoin' || kind === 'mulch') continue;
+  let geo = faces(source.groups[kind]);
   if (kind === 'stone') {
    const p = geo.attributes.position.array;
    const retaining = new Float32Array(geo.attributes.position.count);
@@ -803,6 +808,20 @@ export function hochbergTerraces() {
    roughness: kind === 'water' ? 0.24 : kind === 'iron' ? 0.65 : 0.94,
    side: T.DoubleSide
   });
+  if (kind === 'soil') {
+   // One draw for both beds: each keeps its own colour on its vertices.
+   const beds = [geo, faces(source.groups.mulch)];
+   beds.forEach((bed, n) => {
+    const tint = new Float32Array(bed.attributes.position.count * 3);
+    const color = new T.Color(n ? colors.mulch : colors.soil);
+    for (let j = 0; j < tint.length; j += 3) color.toArray(tint, j);
+    bed.setAttribute('color', new T.BufferAttribute(tint, 3));
+   });
+   geo = mergeGeometries(beds);
+   beds.forEach(bed => bed.dispose());
+   material.vertexColors = true;
+   material.color.set(0xffffff);
+  }
   if (kind === 'lawn') material.userData.seasonGrassMask = '1.-step(39.48,seasonalPosition.y)';
   if (kind === 'furniture') {
    const flat = geo.attributes.position.array;
@@ -870,7 +889,13 @@ export function hochbergTerraces() {
   mesh.receiveShadow = true;
   group.add(mesh);
  }
- fountainFittings(group);
- upperIronwork(group);
+ // Thin iron, the fountain's fittings and the stair apron are too small to
+ // see from across the town: the hill shows them on approach.
+ const near = new T.Group();
+ near.name = 'Hochberg fittings seen from nearby';
+ near.visible = false;
+ fountainFittings(near);
+ upperIronwork(group, near);
+ group.add(near);
  return group;
 }

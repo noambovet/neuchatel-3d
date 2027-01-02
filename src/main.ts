@@ -403,6 +403,7 @@ async function init() {
   const trees = plantDistrict(district, geography, layers.vegetation);
   sceneDetail = (camera, moving, maximum, inMotion) => {
    buildings.updateTrim(camera, maximum);
+   hill.detail(camera, maximum);
    roadNetwork.updatePavements(camera.position);
    trees(camera, moving, maximum);
    vegetation.updateCrowns(camera, moving && !maximum);

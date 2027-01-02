@@ -533,10 +533,18 @@ export function prepareHill(
   if (y !== undefined) return terraceLawn(x, z, y);
   return !!lawns[Math.floor((z - data.minZ) * 2) * stride + Math.floor((x - data.minX) * 2)];
  }
+ const fittings = group.getObjectByName('Hochberg fittings seen from nearby');
+ const reach = fittings && new THREE.Box3().setFromObject(fittings);
  return {
   terrain,
   group,
   setLayers,
+  /** Shows the terraces' small fittings within the reach of a landmark's own. */
+  detail(camera: THREE.PerspectiveCamera, maximum: boolean) {
+   if (!fittings || !reach) return;
+   const distance = (reach.distanceToPoint(camera.position) * Math.tan((camera.fov * Math.PI) / 360)) / 0.445;
+   fittings.visible = maximum || distance < (fittings.visible ? 300 : 270);
+  },
   lawn,
   stairFloor: (x: number, z: number) => stairCafeFloor(x, z) ?? stair.floor(x, z),
   ids: new Set(data.replaced)

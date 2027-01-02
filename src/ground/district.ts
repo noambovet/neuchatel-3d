@@ -671,7 +671,11 @@ export function dressHouses(data: District, night: {value: number}) {
     const nearCafe = Math.hypot(p[0] + 121, p[2] + 151) < 36;
     // Give the local cut limestone its own mineral finish instead of timber grain.
     const finish = color === stone && nearCafe ? cafeStone : batch;
-    finish.add(new V(p[0] + nz * u + nx * d, p[1] + v, p[2] - nx * u + nz * d), new V(w, h, depth), color, angle);
+    const center = new V(p[0] + nz * u + nx * d, p[1] + v, p[2] - nx * u + nz * d);
+    finish.add(center, new V(w, h, depth), color, angle);
+    // The finish shows on approach. From afar the same stone is drawn with
+    // the other sills, a hair smaller so that it stays inside up close.
+    if (finish === cafeStone) batch.add(center, new V(w, h, depth).multiplyScalar(0.98), color, angle);
    }
    for (const p of chart.windows) {
     const tint = random() > 0.55 ? 0x435865 : 0x293c46;
@@ -779,14 +783,14 @@ export function dressHouses(data: District, night: {value: number}) {
   group.visible = maximum || distance < (group.visible ? 590 : 531);
   louvers.visible = maximum || distance < (louvers.visible ? 190 : 171);
   frames.count = maximum || distance < (frames.count === full ? 100 : 90) ? full : coarse;
+  // About 300 m in an ordinary view, like the terrace fittings beside it.
+  cafeTrim.visible =
+   maximum || Math.hypot(camera.position.x + 121, camera.position.z + 151) * scale < (cafeTrim.visible ? 134 : 120);
  };
  const limestone = new THREE.MeshStandardMaterial({roughness: 0.89});
  limestone.onBeforeCompile = shader => patina(shader, 'cameraPosition-vViewPosition*mat3(viewMatrix)');
- group.add(
-  frames,
-  cafeStone.build('Limestone trim near the café', box, limestone),
-  windows.build('Casements', box, glass),
-  lit.build('Evening windows', box, glow)
- );
+ const cafeTrim = cafeStone.build('Limestone trim near the café', box, limestone);
+ cafeTrim.visible = false;
+ group.add(frames, cafeTrim, windows.build('Casements', box, glass), lit.build('Evening windows', box, glow));
  return {group, updateTrim};
 }
