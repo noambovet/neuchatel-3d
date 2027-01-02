@@ -43,6 +43,8 @@ Four fronts built this way in January 2027 needed the same few corrections. Chec
 - **Something may already stand there.** Look for an older hand-drawn front on the same wall, and for the generic 3D windows that `src/ground/district.ts` gives 14 old town houses. Both show through the new one. Add the wall to `modelledWalls` there; a test names the ones that are missing.
   Before measuring, run `node scripts/front-free.mjs 2DE534BB -40.99 -153.97 -36.25 -149.54` with the survey ID and the left and right ends (x, z) to check for open air and see which files already cover the wall.
 - **The roof cuts the corners.** Under a gable, keep the painted wall and the attic windows inside the surveyed slopes. Set a chimney where its foot shows in the photograph, often near the ridge.
+- **Keep the paint under the eaves.** Set the top of `wall` below the lowest point of the overhanging roof, or a pale line shows through the tiles.
+  The test catches more than 5 cm at any one spot or more than 1 cm along the whole wall.
 - **Judge colours in the view's own light**, next to the photograph. Evening light makes every red too strong.
 
 ## Evidence
