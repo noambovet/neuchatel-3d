@@ -100,11 +100,11 @@ export function motorcar(k: Kit, paint: number, style: number, parked = false) {
   for (const d of [-1, 1]) {
    const x = d * 1.34;
    if (parked) {
-    for (const [radius, z, depth, tone] of [
-     [0.322, 0.85, 0.205, trim],
-     [0.18, 0.959, 0.018, silver]
-    ])
-     k.add(new T.CylinderGeometry(radius, radius, depth, 12).rotateX(Math.PI / 2), [x, 0.322, z * s], tone);
+    // A parked wheel shows its tread and its outer face only: an open
+    // tyre, one disc to close it and one for the hub cap.
+    k.add(new T.CylinderGeometry(0.322, 0.322, 0.205, 12, 1, true).rotateX(Math.PI / 2), [x, 0.322, 0.85 * s], trim);
+    k.add(new T.CircleGeometry(0.322, 12), [x, 0.322, 0.9525 * s], trim);
+    k.add(new T.CircleGeometry(0.18, 12), [x, 0.322, 0.968 * s], silver);
     k.box([2.094 * d, 0.701, s * 0.557], [0.065, 0.125, 0.371], d > 0 ? 0xe6e2d5 : 0x982219);
     continue;
    }
