@@ -1,7 +1,7 @@
 import {cityData, cityJson} from '../data/cityData';
 import * as THREE from 'three';
 import {sampleGrid, type Geography, type TerrainGrid} from '../data/geography';
-import {roundBend, parvisPaving} from './parvis';
+import {roundBend, parvisPaving, stairBed} from './parvis';
 import {hillGround} from './hillGround';
 import {groundLight, lampsOn} from '../rendering/hillLight';
 import {releaseImageAfterUpload} from '../rendering/releaseCopies';
@@ -96,6 +96,8 @@ function construction(data: Hill) {
   return points.map(([x, z]) => new V(x, sampleGrid(data, x, z), z));
  }
  for (const curb of data.curbs) {
+  // The short surveyed strips here are flush with the cobbled landing.
+  if (curb[0][0] === -192.114 || curb[0][0] === -196.215) continue;
   const path = route(curb);
   for (let i = 0; i < path.length - 1; i++)
    // The survey path runs on under the castle gate. Its kerb stops at the wall.
@@ -124,7 +126,13 @@ function construction(data: Hill) {
   if (i < island.length - 2) quad(a, b, center, center, sett);
  }
  for (const wall of data.walls) {
+  if (wall.id === 31584674) continue; // Replaced by the pitched kerb below.
   const path = route(wall.points);
+  if (wall.id === 31584672) {
+   slab(path, 0, 0.46, 37.86, 37.86, 4.6, rock);
+   slab(path, 0, 0.5, 37.95, 37.95, 0.12, cap);
+   continue;
+  }
   for (let i = 0; i < path.length - 1; i++) {
    const cheek = wall.id === 31584671 || wall.id === 31584673;
    const y0 = cheek ? 43.88 : path[i].y + 0.84,
@@ -156,18 +164,56 @@ function construction(data: Hill) {
     b = path[i + 1];
    // Imported stair treads take precedence at the direct overlap.
    if (onHochberg(a.x, a.z) && onHochberg(b.x, b.z)) continue;
+   if (local) {
+    // One continuous granite surface. A bevel catches the light even
+    // below the pitch line, where only the risers can be seen.
+    // The surveyed rampart projects into the east side of the upper way.
+    const edges = [upper ? -1.42 : -1.6, f.width / 2 - 0.09];
+    const stone = new THREE.Color(0x979693).multiplyScalar(0.96 + 0.06 * Math.sin(i * 31.8));
+    const edge = (t: number, y: number) =>
+     [edges[0] + 0.1, edges[1] - 0.1].map(w =>
+      section(path, i, w)
+       .lerp(section(path, i + 1, w), t)
+       .setY(y + 0.02)
+     );
+    let row = edge(0, a.y - (i ? 0 : 0.35));
+    function strip(t: number, y: number, k: number) {
+     const next = edge(t, y);
+     quad(row[0], row[1], next[1], next[0], stone.clone().multiplyScalar(k));
+     row = next;
+    }
+    if (!i) strip(0, a.y, 0.8);
+    strip(a.y === b.y ? 0.035 : 0.14, a.y, 0.63);
+    if (a.y === b.y) strip(1, a.y, 1);
+    else {
+     strip(0.89, a.y, 1);
+     strip(0.94, a.y, 1.23);
+     strip(1, a.y - 0.016, 1.19);
+     strip(1, b.y + 0.018, 0.9);
+     strip(1, b.y - (i === path.length - 2 ? 0.28 : 0), 0.57);
+    }
+    if (!i || (upper && (i === 18 || i === 19))) {
+     const end = upper && i === 0 ? 18 : i === 18 ? 19 : path.length - 1;
+     const run = [a, path[end]];
+     for (const offset of edges) {
+      slab(run, 0, 0.22, a.y + 0.21, run[1].y + 0.21, 0.86, rock, rock, offset);
+      slab(run, 0, 0.26, a.y + 0.26, run[1].y + 0.26, 0.055, cap, rock, offset);
+     }
+    }
+    continue;
+   }
    const level = Math.max(a.y, b.y) + 0.035;
-   slab(path, i, f.width, level, level, local ? 0.85 : 0.57, local ? sett : tread, local ? tread : riser);
+   slab(path, i, f.width, level, level, 0.57, tread, riser);
    const lead = a.y > b.y ? b : a,
     back = lead === a ? b : a;
    const lip = [lead, lead.clone().lerp(back, 0.144)];
-   if (a.y !== b.y) slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, local ? tread : cap);
+   if (a.y !== b.y) slab(lip, 0, f.width - 0.06, level + 0.012, level + 0.012, 0.058, cap);
    for (const side of [-1, 1]) {
     const offset = side * (f.width / 2 - 0.09);
     slab(path, i, 0.22, a.y + 0.22, b.y + 0.22, 0.85, rock, rock, offset);
     // M15 coping caps follow the pitch without blocking the measured tread.
     slab(path, i, 0.24, a.y + 0.265, b.y + 0.265, 0.065, cap, rock, offset);
-    if (!f.rail || local) continue;
+    if (!f.rail) continue;
     slab(path, i, 0.055, a.y + 1.03, b.y + 1.03, 0.065, iron, iron, offset);
     for (const j of [i, i + 1]) {
      if (j === i ? i % 3 !== 0 : j !== f.count) continue;
@@ -238,7 +284,8 @@ function construction(data: Hill) {
    vec3 n=normalize(cross(dFdx(vBlock),dFdy(vBlock)));
    vec2 uv=abs(n.y)>.7?vBlock.xz:vec2(dot(vBlock.xz,normalize(vec2(-n.z,n.x)+.00001)),vBlock.y);
    bool stairs=vBlock.x< -187.&&vBlock.x> -204.&&vBlock.z> -142.&&vBlock.z< -118.;
-   bool rubble=vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
+   bool granite=stairs&&abs(diffuseColor.r-diffuseColor.b)<.035;
+   bool rubble=!granite&&vBlock.x> -204.&&vBlock.x< -181.&&vBlock.z> -142.&&vBlock.z< -118.&&abs(n.y)<.23;
    if(rubble){
     uv+=vec2(.038*sin(uv.y*12.+uv.x*2.),.021*sin(uv.x*4.+uv.y*5.));
     diffuseColor.rgb*=vec3(.78,.8,.83);
@@ -249,8 +296,8 @@ function construction(data: Hill) {
    if(rubble)tile.x*=.79+.53*fract(sin(floor(tile.y)*12.4)*1452.);
    vec2 edge=smoothstep(vec2(.012),aa+.025,min(fract(tile),1.-fract(tile)));
    float tone=fract(sin(dot(floor(tile),vec2(71.1,92.2)))*8732.);
-   float wear=fract(sin(dot(floor(uv*vec2(24.,31.)),vec2(17.1,73.2)))*43758.5)-.5;
-   diffuseColor.rgb*=1.+(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+.10*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
+   float wear=fract(sin(dot(floor(uv*(granite?vec2(106.):vec2(24.,31.))),vec2(17.1,73.2)))*43758.5)-.5;
+   diffuseColor.rgb*=1.+(granite?0.:1.)*(.27*(tone-.5)-.29*(1.-edge.x*edge.y))*(1.-smoothstep(.35,1.,max(aa.x,aa.y)))+(granite?.12:.10)*wear*(1.-smoothstep(.015,.045,length(fwidth(uv))));
    `
   );
  };
@@ -312,6 +359,7 @@ export function prepareHill(
    const border = Math.min(across * 2, (-180 - x) * 2, (z + 131) * 2, -118 - z);
    data.heights[i] = THREE.MathUtils.lerp(data.heights[i], 429 + road, THREE.MathUtils.smoothstep(border, 0, 1.8));
   }
+ for (const f of data.flights) stairBed(data, f);
  // This crown was centred on the old slope. Seat the trunk in the bed.
  const tree = district.trees.find(([x, z]) => x === -187.4 && z === -127.77);
  if (tree) tree.splice(0, tree.length, -187.4, -126.7, 3.23, 1, 0, 37.59);

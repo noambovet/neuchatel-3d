@@ -56,10 +56,11 @@ export function parvisPaving(ids: Uint8Array, w: number, curbs: number[][][]) {
   [-195, -127]
  ]);
  patch(76, [
-  [-195, -126],
+  [-200, -128],
+  [-195, -131],
   [-191, -128],
   [-187, -120],
-  [-191, -118]
+  [-195, -116]
  ]);
  const path = curbs.find(p => p.at(-1)?.[0] === -188.095);
  if (path) {
@@ -82,5 +83,38 @@ export function parvisPaving(ids: Uint8Array, w: number, curbs: number[][][]) {
   for (let i = 0; i < canvas.width; i++) {
    const n = 4 * (j * canvas.width + i);
    if (pixels[n + 3] > 127) ids[(21 * scale + j) * w + 57 * scale + i] = pixels[n];
+  }
+}
+
+// Fit the half-metre grid beneath the pitched runs, including a cell
+// beyond the visible tread so diagonal terrain faces stay inside stone.
+export function stairBed(
+ grid: import('../data/geography').TerrainGrid,
+ f: {id: number; points: number[][]; width: number; start: number; end: number}
+) {
+ const upper = f.id === 31584708;
+ if (!upper && f.id !== 31584711) return;
+ const [[x, z], [u, v]] = f.points,
+  dx = u - x,
+  dz = v - z,
+  d = Math.hypot(dx, dz);
+ for (let a = -205; a <= -187; a += 0.5)
+  for (let b = -143; b <= -118; b += 0.5) {
+   const t = ((a - x) * dx + (b - z) * dz) / (d * d),
+    side = ((a - x) * dz - (b - z) * dx) / d;
+   if (
+    t * d < (upper ? -0.8 : -4) ||
+    (t - 1) * d > (upper ? 0.5 : 1.2) ||
+    side > f.width / 2 + 0.67 ||
+    side < (upper ? -2.58 : -6.5)
+   )
+    continue;
+   const p = Math.max(0, Math.min(1, upper ? (t < 0.5 ? Math.min(t / 0.9, 0.5) : Math.max((t - 0.1) / 0.9, 0.5)) : t));
+   const i = ((b - grid.minZ) * grid.columns + a - grid.minX) * 2;
+   // Join the cobbled crossing to the upper foot with a gentle fall.
+   const level = 429 + f.start + (f.end - f.start) * p - (upper ? 0 : Math.min(0, t * d) * 0.065);
+   const blend = upper ? 1 : Math.min(1, (side + 6.5) / 1.8);
+   grid.heights[i] +=
+    (level - (t <= 0 || (side < -2.38 && !upper) ? 0 : Math.min(0.105, t * d * 0.28)) - grid.heights[i]) * blend;
   }
 }

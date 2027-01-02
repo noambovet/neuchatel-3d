@@ -138,7 +138,7 @@ function staircase(k: Kit) {
  ]) {
   const side = new T.Vector3(a.z - b.z, 0, b.x - a.x).normalize();
   for (const s of [-1, 1]) {
-   const edge = s * (a.y < 38 ? 1.6 : 1.9);
+   const edge = a.y < 38 ? s * 1.6 : s < 0 ? -1.42 : 1.9;
    const post = (t: number, h: number): P =>
     a
      .clone()
@@ -148,7 +148,6 @@ function staircase(k: Kit) {
      .toArray();
    k.bar(post(0, 1), post(1, 1), 0.026, iron);
    for (let i = 0; i <= 4; i++) k.bar(post(i / 4, 0.22), post(i / 4, 1), 0.022, iron);
-   k.bar(post(0, 0.09), post(1, 0.09), 0.082, 0x897c68, 6);
   }
  }
  const top: P = [-194.2, 42.28, -127.9];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {roundBend} from '../../src/ground/parvis.ts';
+import {roundBend, stairBed} from '../../src/ground/parvis.ts';
 
 test('the Collégiale walk eases the bend without detaching either end or changing neighbouring kerbs', () => {
  const {curbs} = JSON.parse(readFileSync('public/data/hill.json', 'utf8'));
@@ -18,4 +18,45 @@ test('the Collégiale walk eases the bend without detaching either end or changi
   );
  assert.ok(bend(walk.slice(-25)) < bend(source.slice(-25)) * 0.5);
  for (const [i, [x, z]] of walk.entries()) assert.ok(Math.hypot(x - source[i][0], z - source[i][1]) < 1.5);
+});
+
+test('terrain faces stay below the Collégiale steps and intermediate landing', () => {
+ const grid = JSON.parse(readFileSync('public/data/hill.json', 'utf8'));
+ const bytes = readFileSync('public/data/hill-heights.bin');
+ grid.heights = Array.from(new Uint16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2), v => 429 + v / 1000);
+ const flights = grid.flights.filter(f => [31584708, 31584711].includes(f.id));
+ assert.equal(flights.length, 2);
+ for (const f of flights) stairBed(grid, f);
+ // PlaneGeometry splits each cell at the bottom-left to top-right diagonal.
+ function surface(x, z) {
+  const u = 2 * (x - grid.minX),
+   v = 2 * (z - grid.minZ),
+   i = Math.floor(u) + Math.floor(v) * grid.columns;
+  const a = u % 1,
+   b = v % 1,
+   h = grid.heights,
+   n = grid.columns;
+  return (
+   (a + b < 1
+    ? h[i] * (1 - a - b) + a * h[i + 1] + b * h[i + n]
+    : h[i + n + 1] * (a + b - 1) + (1 - a) * h[i + n] + (1 - b) * h[i + 1]) - 429
+  );
+ }
+ for (const f of flights) {
+  const [[x, z], [u, v]] = f.points,
+   dx = u - x,
+   dz = v - z,
+   d = Math.hypot(dx, dz);
+  const upper = f.id === 31584708;
+  for (let i = 0; i <= 1000; i++) {
+   const t = i / 1000,
+    progress = upper ? (t <= 0.45 ? t / 0.9 : t < 0.55 ? 0.5 : (t - 0.1) / 0.9) : t;
+   const y = f.start + ((f.end - f.start) * Math.floor(progress * f.count)) / f.count + 0.02;
+   for (let j = -8; j <= 8; j++) {
+    const offset = (j / 8) * (f.width / 2 - 0.2);
+    const ground = surface(x + t * dx + (offset * dz) / d, z + t * dz - (offset * dx) / d);
+    assert.ok(ground < y - 0.01, f.id + ' at ' + t + ' across ' + offset + ' expected ' + ground + ' below ' + y);
+   }
+  }
+ }
 });
