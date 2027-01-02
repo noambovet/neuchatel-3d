@@ -180,7 +180,36 @@ The compiler considers up to 18 nearby directed projections per stop. It penaliz
 left-side platforms, lateral distance and ways outside the line's relations.
 It carries competing arrivals through successive stops and follows the network's
 bus permissions and turn rules. All 59 distinct line and stop sequences have
-continuous paths. Every in-core call projects within 25 m of its feed position.
+continuous paths. Every in-core call projects within 25 m of its feed position,
+or of its reviewed platform.
+
+The feed places some stops well away from their platform. At Bas-de-la-Main
+both directions share one spot, while the platforms stand about 40 m apart.
+`scripts/transn-platforms.mjs` lists the 18 stops where the bus calls at the
+OpenStreetMap node instead. Five were checked against SWISSIMAGE for a shelter,
+a raised kerb or a standing bus: Bas-de-la-Main in both directions, Poste,
+St-Nicolas MEN towards Place Pury and Rue de la Côte. The maintainer confirmed
+thirteen more on the aerial image: Boine and Oriette in both directions, Plan,
+Rochettes, Régional, Liserons, Croix-du-Marché and Place Pury bays C, F, G and H.
+At Croix-du-Marché and one side of Boine only a point on the lane is mapped.
+Towards Place Pury at Bas-de-la-Main the node marks the far end of the painted
+bay, so the front of the bus stops level with it.
+
+The compiler matches a listed stop on its node, and only on a street that
+passes within 15 m with the node on the kerb side or on the lane. For most
+trips this moves the call along the same streets by 11 to 42 m. A trip that
+starts at Place Pury bay G or H begins one street section earlier to reach
+its bay. Five rare patterns that first or last call at Place Pury bay F, G or H
+used to stand on the wrong side of the square. They now go round to their bay
+like the regular trips.
+
+One call rests on an assumption. The feed sends night line 151 towards Marin
+to Rocher platform 4, which stands on the other side of the street. The bus
+calls at bay F on its own side, where line 107 stops in that direction.
+
+Node positions were read on 2 January 2027
+and converted with swisstopo's approximate formulas, good to about a metre.
+Add a stop only after the same check.
 The audit prints path index, line, direction, stop pair, metres, ratio to direct
 distance, metres without same-line way evidence and structure IDs. Legs recur
 across variants. Counts below include external anchors. A full match means
