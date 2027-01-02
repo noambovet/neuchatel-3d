@@ -4,18 +4,29 @@ import test from 'node:test';
 import {Raycaster, Vector3} from 'three';
 import {createSeyon} from '../../src/history/shore/seyon.ts';
 
-test('the diversion removes the water, banks and bridges together on jumps in either direction', () => {
+const dispose = mesh => {
+ for (const piece of mesh.children) piece.geometry.dispose();
+ mesh.children[0].material.dispose();
+};
+
+test('the diversion dries the bed and each bridge leaves in its own year, on jumps in either direction', () => {
  const {mesh, update} = createSeyon();
- const geometry = mesh.geometry;
+ const [water, bed, ...decks] = mesh.children;
  assert.equal(mesh.visible, false);
- for (const year of [1776, 1830, 1843, 1842.9, 1946, 1850, 1769, 1768, 1776, 2023]) {
+ assert.equal(decks.length, 5);
+ // Petites-Boucheries, Boutiques, the central crossing, Poste and Pont-Neuf.
+ const ends = [1846, 1847, 1850, 1850, 1850];
+ for (const year of [1776, 1830, 1843, 1842.9, 1946, 1850, 1845.5, 1846, 1847, 1849.9, 1769, 1768, 1776, 2023]) {
   update(year);
-  assert.equal(mesh.visible, year >= 1769 && year < 1843);
-  assert.equal(mesh.geometry, geometry);
+  assert.equal(mesh.visible, year >= 1769 && year < 1850);
+  assert.equal(water.visible, year >= 1769 && year < 1843);
+  assert.equal(bed.visible, year >= 1843 && year < 1850);
+  decks.forEach((deck, i) => assert.equal(deck.visible, year >= 1769 && year < ends[i], `crossing ${i} in ${year}`));
  }
- assert.ok(geometry.index.count / 3 < 500);
- geometry.dispose();
- mesh.material.dispose();
+ assert.ok(mesh.children.reduce((sum, piece) => sum + piece.geometry.index.count / 3, 0) < 700);
+ // The dry bed keeps the banks of the river and stops at the last crossing.
+ assert.equal(bed.geometry.index.count, water.geometry.index.count - 18);
+ dispose(mesh);
 });
 
 test('the open water follows the street survey and passes beneath five distinct crossings', () => {
@@ -65,6 +76,5 @@ test('the open water follows the street survey and passes beneath five distinct 
   assert.equal(new Set(levels(x, z).map(h => h.toFixed(3))).size, 1);
   assert.deepEqual(levels(x + 6, z), []);
  }
- mesh.geometry.dispose();
- mesh.material.dispose();
+ dispose(mesh);
 });

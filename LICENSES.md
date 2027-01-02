@@ -69,6 +69,8 @@ The 1776 reconstruction uses three published reproductions of David Colin’s pl
 
 The [1769 scene](docs/history-1769.md) uses facts from J.-J. Berthoud's bird's-eye plan (1769, MahN H 1151, and its lithograph) and from Patrice Allanfranchini, *Neuchâtel 1642–1942, Trois siècles d'iconographie*, entries 19, 21 and 22. No image of either is distributed.
 
+The Chavannes tower, the old town hall and the [Seyon bridges after the diversion](docs/history-seyon.md) use dates, sizes and descriptions from the same book (Éditions de la Chatière, 2005), cited by entry and page in [the 1769 scene](docs/history-1769.md), [the 1776 buildings](docs/history-1776-buildings.md) and [the finishes](docs/history-finishes.md). Facts only. No picture from the book is reproduced.
+
 Ostervald (© 2026 SITN – http://www.ne.ch/sitn) informs the estimated early shore and eastern approaches. The Siegfried atlas, SWISSIMAGE HIST 1946, [LUBIS aerials from 1935 and 1946](https://www.swisstopo.admin.ch/en/application-lubis-viewer) and swissBUILDINGS3D (© swisstopo), the Wagner & Debes plan and municipal accounts inform [lost buildings](docs/history-lost.md), streets, station approaches and the Maladière harbour. Modern road alignments © OpenStreetMap contributors. The source and licence terms below and above also apply to these interpretations.
 
 The [station and stadium reconstruction](docs/history-venues.md) uses reports from L’Impartial and L’Express and visual references by Claude Rapp, Tribune Nord and Tribune Sud, 24 April 2004 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). No photographs or articles are distributed.
